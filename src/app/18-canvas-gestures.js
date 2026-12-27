@@ -942,7 +942,8 @@ function nearestSide(n, wx, wy){
 }
 
 /* Resizing a box: the live record updates as you go and opts.size is written
-   once on release. */
+   once on release, by a rebuild that keeps every other entry's drawing
+   ({moved}: only the size and place changed). */
 let nodeResizeState = null;
 window.addEventListener('mousemove', e=>{
   if(!nodeResizeState) return;
@@ -976,38 +977,17 @@ window.addEventListener('mousemove', e=>{
   const floor = st.node.minSize;
   if(floor){ w = Math.max(w, floor.w); h = Math.max(h, floor.h); }
   if(st.node.lever) w = h = Math.max(w, h);
-  const place = (w, h)=>{
-    st.node.size = {w, h};
-    /* Pulling a top or left corner moves the origin, so the entry is marked as
-       placed by hand. */
-    if(c.sx < 0 || c.sy < 0){
-      const nx = c.sx < 0 ? st.originX + (st.originW - w) : st.originX;
-      const ny = c.sy < 0 ? st.originY + (st.originH - h) : st.originY;
-      // Both: `pos` for the next rebuild, `x`/`y` for this redraw.
-      st.node.pos = {x: nx, y: ny};
-      st.node.x = nx; st.node.y = ny;
-    }
-    renderNodes();
-  };
-  place(w, h);
-  /* A callout wraps to the width it is given, so a narrower one needs a
-     taller floor — known only once it has been laid out at that width. */
-  const again = st.node.minSize;
-  if(again && (again.w > w + 0.01 || again.h > h + 0.01)){
-    place(Math.max(w, again.w), Math.max(h, again.h));
-  }
-  redrawEdges();
-  applyVisibility();
-  if(selectedId && nodes.has(selectedId)) paintSelectionHighlight(selectedId);
-  paintMultiSelection();
-  followStyleBar();
-  /* A portrait's card is redrawn as its circle grows. */
-  drawBioCard();
+  /* Drawn at the next frame, however many moves come before it
+     (resizeFrame). */
+  st.want = {w, h};
+  if(!st.frame) st.frame = requestAnimationFrame(()=> resizeFrame(st));
 });
 window.addEventListener('mouseup', ()=>{
   const st = nodeResizeState;
   nodeResizeState = null;
   if(!st || !st.moved) return;
+  // The size the hand let go at, though its frame had not come yet.
+  if(st.frame){ cancelAnimationFrame(st.frame); resizeFrame(st, true); }
   const size = st.node.size;
   applyEdit(()=>{
     const found = workingEntry(st.node.id);
@@ -1024,7 +1004,7 @@ window.addEventListener('mouseup', ()=>{
       opts.pos = [opts.pos[0] - st.growShiftX, opts.pos[1] - st.growShift];
     }
     putEntry(found.index, found.entry, opts);
-  });
+  }, undefined, {moved: true});
 });
 
 /* Turning a caption by its handle. */

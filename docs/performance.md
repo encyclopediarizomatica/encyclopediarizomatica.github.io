@@ -681,3 +681,36 @@ the speed: `areaSelect` 5 ms in the middle, 19 at most, `setSelection`
 frame of 83 ms — so, as with the carry, what costs is the phone blurring
 the glow of everything lit on every frame. The glow is out while the
 frame is pulled (`markAreaMoving`), and `#fps` meters it ("frame: N fps").
+
+## What a resize and an edit pay on a chart placed by hand
+
+27.12 (0.45.1), desktop, no slowing: the last copy of the owner's chart
+kept in this repository, six times over side by side — 360 entries, 168
+lines, every entry placed by hand, 216 components — measured by a mouse
+pulling a box's corner and by presses on the style bar (Event Timing and
+the CPU profile).
+
+- **A resize drew the whole chart on every move**: `renderNodes()` 89 ms
+  and `redrawEdges()` 57 ms a move, 150–230 ms of every move in all. It
+  is now drawn once a frame (`resizeFrame`): the box alone
+  (`renderNodes({only})`), then the frame a carry of that one entry would
+  draw (`drawCarryFrame`), its own lines made again and the rest kept.
+  About 25 ms a frame, the frames at 60 a second, and the drop a rebuild
+  that keeps the other entries' drawings (`{moved}`).
+- **Every rebuild nudged apart boxes nobody sees**:
+  `resolveComponentOverlaps` (in `buildModel`) pushes the automatic
+  layout's components apart, four hundred rounds over every pair, and on
+  this chart they never settled — 220 of `buildModel`'s 280 ms, then
+  overridden entry by entry by the places set by hand. It is skipped when
+  no component holds an entry without a place; otherwise it runs over
+  plain numbers, with the same sums in the same order. Entries' places
+  compared with the old code on this chart and on one of forty trees laid
+  out by themselves: identical to the bit. `buildModel` 278 → 11 ms; a
+  press on the style bar 1080 → 550 ms, a drop after a resize 400 → 200.
+- **What a rebuild still pays** here: `renderNodes` ~150 ms, as every
+  entry is drawn again to be compared (`drawOrKeep`) — a pass that keys
+  entries without drawing them is the `{moved}` one, kept for moves since
+  a drawing also hangs on pictures and faces arriving; `redrawEdges` ~120;
+  the side tabs ~15. The menus and drawers themselves open within a frame
+  or two; picking an entry is ~90 ms, most of it the browser painting the
+  glow.

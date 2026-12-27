@@ -51,40 +51,48 @@ function queueDragRedraw(st){
   }
   dragRedrawFrame = requestAnimationFrame(()=>{
     dragRedrawFrame = 0;
-    const began = performance.now();
-    // Where the carried entries stood when these routes were drawn; see
-    // connectorAlignments, which has to allow for the pointer being ahead.
-    if(st && st.node) st.drawnOff = {x: st.node.x - st.originX, y: st.node.y - st.originY};
-    // The connectors joined to nothing carried keep their routes; see heldRoute.
-    if(st && !st.routeMemo) st.routeMemo = seedCarryRoutes();
-    const moving = new Set(st ? st.members.map(m=> m.id) : []);
-    // The frames round what is carried, which move with it.
-    refitArraysForDrag([...moving]).forEach(id=> moving.add(id));
-    const budget = st ? carryBudget(st) : null;
-    if(st && !st.routeOrigin) st.routeOrigin = st.members.filter(m=> m.node)
-      .map(m=> ({id: m.id, x: m.originX, y: m.originY, w: m.node.w, h: m.node.h}));
-    dragRouteHold = st ? {memo: st.routeMemo, moving, budget, origin: st.routeOrigin} : null;
-    try{ redrawEdges(); }
-    finally{ dragRouteHold = null; }
-    applyVisibility({edgesOnly: true});
-    /* Connectors are rebuilt each frame, so the highlight saying which belong
-       to the picked entry is put back. */
-    if(selectedId && nodes.has(selectedId)) paintSelectionHighlight(selectedId, {edgesOnly: true});
-    /* …and which the far view keeps drawn round the selection frame
-       (markLodKept). */
-    if(document.body.classList.contains('lod-keeping')) markLodKept(lodKept());
-    // A portrait's card travels with its circle; any card shown, not only the
-    // hovered one.
-    if(st.members.some(m=>{
-         const n = m.node;
-         return n && ((m.id === bioCardNodeId) || (hasSideCard(n) && n.bioCard));
-       })) drawBioCard();
-    followStyleBar();
-    if(st){ st.redrawEnd = performance.now(); st.redrawCost = st.redrawEnd - began; }
+    const budget = drawCarryFrame(st);
     /* A line that waited is drawn by a frame of its own if the hand has
        stopped: it waits for a frame, not for the next move. */
     if(budget && budget.waited && nodeDragState === st) queueDragRedraw(st);
   });
+}
+/* One frame of a carry's drawing: the lines of what is in the hand, the
+   rest kept as last drawn (heldRoute). A box resized by hand is drawn by
+   the same frame, as a carry of one entry (resizeFrame). Says what the
+   frame's budget left waiting. */
+function drawCarryFrame(st){
+  const began = performance.now();
+  // Where the carried entries stood when these routes were drawn; see
+  // connectorAlignments, which has to allow for the pointer being ahead.
+  if(st && st.node) st.drawnOff = {x: st.node.x - st.originX, y: st.node.y - st.originY};
+  // The connectors joined to nothing carried keep their routes; see heldRoute.
+  if(st && !st.routeMemo) st.routeMemo = seedCarryRoutes();
+  const moving = new Set(st ? st.members.map(m=> m.id) : []);
+  // The frames round what is carried, which move with it.
+  refitArraysForDrag([...moving]).forEach(id=> moving.add(id));
+  const budget = st ? carryBudget(st) : null;
+  if(st && !st.routeOrigin) st.routeOrigin = st.members.filter(m=> m.node)
+    .map(m=> ({id: m.id, x: m.originX, y: m.originY, w: m.node.w, h: m.node.h}));
+  dragRouteHold = st ? {memo: st.routeMemo, moving, budget, origin: st.routeOrigin} : null;
+  try{ redrawEdges(); }
+  finally{ dragRouteHold = null; }
+  applyVisibility({edgesOnly: true});
+  /* Connectors are rebuilt each frame, so the highlight saying which belong
+     to the picked entry is put back. */
+  if(selectedId && nodes.has(selectedId)) paintSelectionHighlight(selectedId, {edgesOnly: true});
+  /* …and which the far view keeps drawn round the selection frame
+     (markLodKept). */
+  if(document.body.classList.contains('lod-keeping')) markLodKept(lodKept());
+  // A portrait's card travels with its circle; any card shown, not only the
+  // hovered one.
+  if(st.members.some(m=>{
+       const n = m.node;
+       return n && ((m.id === bioCardNodeId) || (hasSideCard(n) && n.bioCard));
+     })) drawBioCard();
+  followStyleBar();
+  if(st){ st.redrawEnd = performance.now(); st.redrawCost = st.redrawEnd - began; }
+  return budget;
 }
 /* A frame of a carry draws only as many lines as it can afford: entries follow
    every frame, a line to redraw may wait a frame or two as last drawn. */
@@ -369,6 +377,53 @@ function beginNodeResize(ev, n, g, corner){
 }
 /* A card's picture with no size of its own is drawn as large as its band
    allows; resizing a card resizes the card. */
+/* One frame of a box resized by hand: the box at the size the hand last
+   asked for, then the frame a carry of that one entry would draw — its own
+   lines made again, every other line kept as last drawn (heldRoute). It
+   was the whole chart drawn again on every move of the mouse: on a chart
+   of 360 entries, 150–230 ms a move. `last` is the drop's: the
+   size put in place, nothing drawn that the rebuild after it draws. */
+function resizeFrame(st, last){
+  st.frame = 0;
+  if(!last && nodeResizeState !== st) return;
+  const c = st.corner, n = st.node, want = st.want;
+  if(!want) return;
+  const place = (w, h)=>{
+    n.size = {w, h};
+    /* Pulling a top or left corner moves the origin, so the entry is marked as
+       placed by hand. */
+    if(c.sx < 0 || c.sy < 0){
+      const nx = c.sx < 0 ? st.originX + (st.originW - w) : st.originX;
+      const ny = c.sy < 0 ? st.originY + (st.originH - h) : st.originY;
+      // Both: `pos` for the next rebuild, `x`/`y` for this redraw.
+      n.pos = {x: nx, y: ny};
+      n.x = nx; n.y = ny;
+    }
+    renderNodes({only: [n.id]});
+  };
+  if(st.drawn !== want){
+    place(want.w, want.h);
+    /* A callout wraps to the width it is given, so a narrower one needs a
+       taller floor — known only once it has been laid out at that width. */
+    const again = n.minSize;
+    if(again && (again.w > want.w + 0.01 || again.h > want.h + 0.01)){
+      place(Math.max(want.w, again.w), Math.max(want.h, again.h));
+    }
+    st.drawn = want;
+  }
+  if(last) return;
+  if(!st.carry) st.carry = {node: n, originX: st.originX, originY: st.originY,
+    members: [{id: n.id, node: n, originX: st.originX, originY: st.originY}]};
+  syncField(st.carry);
+  const budget = drawCarryFrame(st.carry);
+  applyVisibility();
+  if(selectedId && nodes.has(selectedId)) paintSelectionHighlight(selectedId);
+  paintMultiSelection();
+  /* A portrait's card is redrawn as its circle grows. */
+  drawBioCard();
+  // A line the frame's budget left for later gets a frame of its own.
+  if(budget && budget.waited) st.frame = requestAnimationFrame(()=> resizeFrame(st));
+}
 function cardPictureAsDrawn(n){
   if(!n || !n.card || !n.image || (n.cardImgW != null && n.cardImgH != null)) return null;
   const band = n.cardImgBand;
