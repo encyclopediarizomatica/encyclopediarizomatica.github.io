@@ -1033,7 +1033,8 @@ function applyNodeRotation(n, g, deg){
   const a = ((Math.round(deg) % 360) + 360) % 360;
   n.rot = a || undefined;
   if(!g) return a;
-  const t = a ? `rotate(${a},${(n.x + n.w/2).toFixed(2)},${(n.y + n.h/2).toFixed(2)})` : '';
+  const m = turnMiddleOf(n, n.w, n.h);
+  const t = a ? `rotate(${a},${m.x.toFixed(2)},${m.y.toFixed(2)})` : '';
   if(t){ g.dataset.rotTransform = t; g.setAttribute('transform', t); }
   else { delete g.dataset.rotTransform; g.removeAttribute('transform'); }
   return a;

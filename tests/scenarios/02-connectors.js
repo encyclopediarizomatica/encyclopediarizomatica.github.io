@@ -1296,9 +1296,8 @@
       out.straightAt20 = el ? (el.getAttribute('d').match(/Q/g) || []).length : -1;
     }
 
-    /* Where the offset is too large to absorb, the knee is anchored to the
-       entry the connector LEAVES — so dragging the far entry lengthens the
-       far leg and leaves the corner where it was. */
+    /* Where the offset is too large to absorb, the knee is halfway between
+       the ports, wherever the far entry is carried. */
     const kneeOf = async (y)=>{
       applyEdit(()=>{
         const f = workingNodes.find(t=> t[0] === 'knB');
@@ -1308,13 +1307,13 @@
       const el = document.querySelector('path.edge.struct[data-from="knA"][data-to="knB"]');
       const n = (el.getAttribute('d').match(/-?[\d.]+/g) || []).map(Number);
       // The first turn's y: the path starts M x,y then runs to the corner.
-      return {knee: n[3], corners: (el.getAttribute('d').match(/Q/g) || []).length};
+      const a = nodes.get('knA'), b = nodes.get('knB');
+      return {knee: n[3], mid: (a.y + a.h + b.y) / 2, corners: (el.getAttribute('d').match(/Q/g) || []).length};
     };
     const k1 = await kneeOf(-1300);
     const k2 = await kneeOf(-1150);
-    out.kneeHeld = k1.corners === 2 && k2.corners === 2 &&
-                   Math.abs(k1.knee - k2.knee) < 0.6;
-    out.kneeNearSource = Math.abs(k1.knee - (nodes.get('knA').y + nodes.get('knA').h)) < 60;
+    out.kneeHeld = k1.corners === 2 && k2.corners === 2;
+    out.kneeNearSource = [k1, k2].every(k=> Math.abs(k.knee - k.mid) < 8);
 
     /* An arrowhead meeting a rippled border is a whole triangle standing on
        the wave — drawn above the entry, where its own fill cannot take a
@@ -1370,7 +1369,7 @@
   });
   check('twenty pixels out of true is a step, and the ports have not moved',
         r25.straightAt20 === 2, String(r25.straightAt20));
-  check('and where a step is needed its knee stays put as the far entry moves',
+  check('and where a step is needed its knee is halfway, wherever the far entry moves',
         r25.kneeHeld && r25.kneeNearSource,
         JSON.stringify({held:r25.kneeHeld, near:r25.kneeNearSource}));
   check('an arrowhead on a rippled border is whole, and goes under the entry',
@@ -7431,9 +7430,10 @@
       const on = EDGE_STYLES.find(t=> t.from === dot && t.to === 'lt_s2');
       const kept = [].concat(into.bends || [], on.bends || []);
       const halves = [drawnRoutes.get(calloutEdgeKey('lt_s1', dot)), drawnRoutes.get(calloutEdgeKey(dot, 'lt_s2'))];
-      // Every corner the whole line turned at, the halves still turn at.
+      /* Every corner the whole line turned at, the halves still turn at, give
+         or take the room the head now at the split needs before its last turn. */
       const corners = whole.slice(2, -2);
-      const turned = corners.every(c=> halves.some(h=> h.pts.some(p=> Math.hypot(p.x - c.x, p.y - c.y) < 1)));
+      const turned = corners.every(c=> halves.some(h=> h.pts.some(p=> Math.hypot(p.x - c.x, p.y - c.y) < 2.5)));
       out.splitBends = kept.length >= 3 && turned;
       out.splitBendsAt = [whole.length, kept.length];
       connectNodes(dot, 'lt_s3');
@@ -7948,8 +7948,8 @@
     applyEdit(()=>{
       workingNodes.push(['hpL', 'Level from', null, null, null, null, {pos:[X, Y]}]);
       workingNodes.push(['hpR', 'Level to', 'hpL', null, null, null, {pos:[X + 800, Y + 300]}]);
-      workingNodes.push(['hpT', 'Upright from', null, null, null, null, {pos:[X + 400, Y - 120], tags:['hop-probe']}]);
-      workingNodes.push(['hpB', 'Upright to', 'hpT', null, null, null, {pos:[X + 400, Y + 420]}]);
+      workingNodes.push(['hpT', 'Upright from', null, null, null, null, {pos:[X + 640, Y - 120], tags:['hop-probe']}]);
+      workingNodes.push(['hpB', 'Upright to', 'hpT', null, null, null, {pos:[X + 640, Y + 420]}]);
     });
     await wait(120);
     /* The hop is in the line's own path: no arch beside it, no hole cut in it. */
@@ -8351,14 +8351,12 @@
       out.legRule = ARROW_LEG === 2 * ARROW_LEN + EDGE_CORNER_R && Z_GAP === STUB + ARROW_LEG;
       /* 1: every way round, two entries joined by the router: wherever the
          line turns before the far entry, the stretch into it holds the
-         head, its corner and line between; and while the far entry moves
-         away, the stub out of the near one stays as it was. */
+         head, its corner and line between; and a step turns halfway. */
       const short = [], grew = [];
       const len = (a, b)=> Math.hypot(b.x - a.x, b.y - a.y);
       for(const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]){
         for(const swap of [false, true]){
           for(const off of [30, 60, 120]){
-            let stub0 = null;
             for(const deep of [36, 42, 50, 60, 80, 120, 200]){
               const along = swap ? [deep, off] : [off, deep];
               workingNodes = workingNodes.filter(e=> !['rq', 'rw'].includes(e[0]));
@@ -8372,11 +8370,12 @@
                 const last = len(pts[pts.length - 2], pts[pts.length - 1]);
                 if(last < ARROW_LEG - 0.5) short.push([sx, sy, swap, off, deep, +last.toFixed(1)]);
               }
-              /* A step between ports facing each other: its first stretch. */
+              /* A step between ports facing each other turns halfway, unless
+                 the head's stretch needs more. */
               if(deep >= 60 && pts.length === 4){
-                const s = len(pts[0], pts[1]);
-                if(stub0 === null) stub0 = s;
-                else if(Math.abs(s - stub0) > 0.5) grew.push([sx, sy, swap, off, deep, +s.toFixed(1), +stub0.toFixed(1)]);
+                const s = len(pts[0], pts[1]), l = len(pts[2], pts[3]);
+                if(s > l + 0.5 || (Math.abs(s - l) > 0.5 && l > ARROW_LEG + 0.5))
+                  grew.push([sx, sy, swap, off, deep, +s.toFixed(1), +l.toFixed(1)]);
               }
             }
           }
@@ -8460,7 +8459,7 @@
       return out;
     });
     check('the stretch into an entry holds its head, its corner and line between, every way round', r.legRule && !r.short.length, JSON.stringify(r.short.slice(0, 8)));
-    check('the stub out of the near entry stays as the far entry moves away', !r.grew.length, JSON.stringify(r.grew.slice(0, 8)));
+    check('a step between facing ports turns halfway, unless the head needs more', !r.grew.length, JSON.stringify(r.grew.slice(0, 8)));
     check('carried, the long stretch grows and a short stub at the other entry stays', r.stubStays);
     check('Save is square, the way out is a square over the face\'s corner, and the way in stands where the face does', r.saveSquare && r.doorOnFace && r.doorHome, JSON.stringify(r));
     check('the reading button, the kinds in My files and the hops wear their new marks', r.rubyFace && r.fileMarks && r.hopsMark, JSON.stringify(r));
@@ -9416,13 +9415,13 @@
       out.flat = hops(); out.flatOrder = order();
       delete SETTINGS.hops;
       out.kept = EDGE_STYLES.find(s => s.from === 'pl1').plane;
-      out.button = !!document.querySelector('#styleBar [data-group="edgePlane"] button[data-value="front"]');
+      out.button = document.querySelectorAll('#styleBar [data-group="edgePlane"] button[data-value]').length === 1;
       return out;
     });
     check('two lines crossing: the level one hops, as ever', out.plain === 'pl1>pl2', JSON.stringify(out));
     check('…the level one set behind: the upright one hops over it, and is drawn over it', out.back === 'pu1>pu2' && out.backOrder === 'upright over', JSON.stringify(out));
     check('…with no hops, a line set in front is drawn over the one it crosses', out.flat === '' && out.flatBefore === 'upright over' && out.flatOrder === 'level over', JSON.stringify(out));
-    check('…and the choice is kept in the chart, from a button of the style bar', out.kept === 'front' && out.button, JSON.stringify(out));
+    check('…and the choice is kept in the chart, from one button of the style bar', out.kept === 'front' && out.button, JSON.stringify(out));
   });
 
 
@@ -9539,7 +9538,7 @@
         workingNodes.push(['pq3', 'K', 'pq2', null, null, null, {pos: [X + 400, Y + 300]}]);
       });
       rebuildChart(); await wait(80); nodeControlsOn('pq2');
-      /* …drawn and caught as a portrait's are: a thin strip on each side touching the dot, the whole side long. */
+      /* …drawn and caught as a portrait's are: a thin strip on each side touching the dot as it is grown under the pointer, the whole side long. */
       const r = +document.querySelector('.node[data-id="pq2"] > circle.bio-ring').getAttribute('r');
       const pn = nodes.get('pq2'), mx = pn.x + pn.w / 2, my = pn.y + pn.h / 2;
       out.split = [...document.querySelectorAll('.node[data-id="pq2"] .split-port')].map(h => {
@@ -9547,7 +9546,7 @@
         const bw = +band.getAttribute('width'), bh = +band.getAttribute('height');
         const bx = +band.getAttribute('x'), by = +band.getAttribute('y');
         const gap = bw < bh ? Math.min(Math.abs(bx - mx), Math.abs(bx + bw - mx)) - r : Math.min(Math.abs(by - my), Math.abs(by + bh - my)) - r;
-        return band.tagName === 'rect' && hit.tagName === 'rect' && Math.min(bw, bh) <= 1 && Math.abs(gap) < 0.01 && Math.abs(Math.max(bw, bh) - 2 * r - SPLIT_PORT_W) < 0.01;
+        return band.tagName === 'rect' && hit.tagName === 'rect' && Math.min(bw, bh) <= 1 && Math.abs(gap - (SPLIT_HOVER_GROW - 1) * r) < 0.01 && Math.abs(Math.max(bw, bh) - 2 * SPLIT_HOVER_GROW * r - SPLIT_PORT_W) < 0.01;
       }).join();
       return out;
     });
@@ -9556,5 +9555,5 @@
     check('…a line drawn to the other border near it takes the nearest port open there, and its own border may still share it', out.ringPick === 1 && out.samePick === 0, JSON.stringify(out));
     check('…the corner grips are drawn over the tabs', out.gripsLast, JSON.stringify(out));
     check('…each border\'s port dots wear its colour, and grown they do not reach the next border\'s', out.dotInks === 'rgb(32, 36, 43)|rgb(42, 157, 143)' && out.apart, JSON.stringify(out));
-    check('a split\'s ports are a portrait\'s: thin strips touching its dot, the whole side long, caught along each side', out.split === 'true,true,true,true', JSON.stringify(out));
+    check('a split\'s ports are a portrait\'s: thin strips touching its dot grown under the pointer, the whole side long, caught along each side', out.split === 'true,true,true,true', JSON.stringify(out));
   });

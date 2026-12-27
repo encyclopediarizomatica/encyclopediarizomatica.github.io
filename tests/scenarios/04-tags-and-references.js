@@ -481,20 +481,19 @@
       const wait = ms=> new Promise(ok=> setTimeout(ok, ms));
       const out = {};
       const btn = document.getElementById('langToggle');
-      /* A language is offered once most of the page is written in it
-         (0.27.1: Russian was offered with nothing translated, and choosing
-         it changed nothing). With English alone there is no button. */
+      /* A language may be chosen once most of the page is written in it;
+         before that it is in the menu but cannot be chosen. */
       const kept = LANG_TABLES.ru;
       LANG_TABLES.ru = {name: 'Русский', strings: {'Save': 'Сохранить'}, total: 10};
       syncLangOffer();
-      out.notReady = btn.hidden && !langReady('ru');
+      out.notReady = !btn.hidden && document.querySelector('#langMenu [data-lang="ru"]').disabled && !langReady('ru');
       setPageLang('ru');
       out.notChosen = pageLang === 'en';
       LANG_TABLES.ru = {name: 'Русский', total: 5, strings: {
         'Save': 'Сохранить', 'Undo (Ctrl+Z)': 'Отменить (Ctrl+Z)', 'About this project': 'О проекте',
         'Imported {0} {1}. Press Save to keep it.': 'Импортировано: {1} — {0}. Нажмите Сохранить.'}};
       syncLangOffer();
-      out.ready = !btn.hidden && langReady('ru');
+      out.ready = !btn.hidden && !document.querySelector('#langMenu [data-lang="ru"]').disabled && langReady('ru');
       /* Flags: the button wears the flag of
          the language spoken, English the American one — the emoji an
          entry's language tab wears, in the emoji face. */
@@ -536,7 +535,7 @@
       undoLastEdit(); await wait(100);
       return out;
     });
-    check('a language nearly all untranslated is not offered, and with English alone there is no button', r.notReady && r.notChosen && r.ready, JSON.stringify(r));
+    check('the language button is always there, and a language nearly all untranslated is shown but cannot be chosen', r.notReady && r.notChosen && r.ready, JSON.stringify(r));
     check('a language button on the top bar opens a menu of the languages, each in its own words', r.button && r.menu, JSON.stringify(r));
     check('…chosen, the page says its own words in it, and is remembered', r.ru && r.stored, JSON.stringify(r));
     check('…including what it writes later, its pieces where the translation puts them, and a title written again', r.later && r.rewritten, JSON.stringify(r));

@@ -277,8 +277,8 @@ function buildStudio(){
   const on = (id, fn)=>{ const e = document.getElementById(id); if(e) e.addEventListener('click', fn); };
   on('studioAdd', ()=> editScenarios(l=>{ l.push({when: {type: 'press', node: selectedId || undefined}, then: [{do: 'show'}]}); }));
   on('studioClose', ()=> setStudio(false));
-  /* Play is the reader's view, from the beginning; the studio stays open
-     over it, and Play again goes back to editing. */
+  /* Play is the reader's view, from the beginning; the studio is hidden
+     there and comes back with editing. */
   on('studioPlay', ()=>{ scenariosReset(); setReaderPreview(!readerPreview); applyVisibility(); scenariosStart(); });
   on('studioReset', ()=>{ scenariosReset(); applyVisibility(); scenariosStart(); });
 })();

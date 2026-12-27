@@ -410,14 +410,11 @@ function amalgamStem(geo, from, pnodes){
     return portOnSide(b, s, 2*t - 1, 1, ring);
   };
   const toward = (dir)=> ux ? (dir > 0 ? 'left' : 'right') : (dir > 0 ? 'top' : 'bottom');
-  /* Where the crossing turns: the last leg gets the head and a corner first,
-     the first leg the rest. */
-  /* …and where the gap is deep enough, a stub's length out of the bar and fixed
-     there, so the stretch out of the bar does not jitter with the entry. */
+  /* Where the crossing turns: halfway, unless the last leg needs more for the
+     head and a corner. */
   const knee = (j, f)=>{
     const g = f - j, sg = Math.sign(g) || 1, need = ARROW_LEN + R + 2;
-    if(Math.abs(g) - STUB >= Math.max(need, ARROW_LEG)) return j + sg * STUB;
-    if(Math.abs(g) / 2 >= need) return (j + f) / 2;
+    if(Math.abs(g) / 2 >= Math.max(need, ARROW_LEG)) return (j + f) / 2;
     return f - sg * Math.max(Math.abs(g) / 2, Math.min(need, Math.abs(g) - R));
   };
   /* The entry wholly on one side of the bar: in by the facing side, at its
@@ -706,7 +703,7 @@ function beadAround(m, off){
   const j = m.joints.find(j=> Math.abs(j.at - off) < 0.75);
   return j ? {c: j.at, r: AMALGAM_JOINT_R} : {c: off, r: 0};
 }
-function barEndCut(style){ return style.barEnd === 'tout' ? TEE_CUT : style.barEnd === 'oout' ? OPEN_CUT : ARROW_TRIM; }
+function barEndCut(style){ return style.barEnd === 'tout' ? TEE_CUT : ARROW_TRIM; }
 function barEndOf(m, style, from, endOff){
   if(!style.barEnd) return null;
   const s = Math.sign(endOff - from);
@@ -730,6 +727,15 @@ function pointEndOf(m, style, prev, at, off){
   const back = len - r > ARROW_LEN ? r : 0;
   return {x: at.x - dx*back, y: at.y - dy*back, ang: Math.atan2(dy, dx) * 180 / Math.PI,
           cut: back + barEndCut(style)};
+}
+/* Where the lineage that runs on to the junction puts its head: at the first
+   landing or joint on its way there, so it lies over no other point or stretch. */
+function nearestOnTheWay(m, i, from, to){
+  const s = Math.sign(to - from);
+  if(!s) return to;
+  const on = [...m.landings.filter((_, k)=> k !== i), ...m.joints.map(j=> j.at)]
+    .filter(x=> s * (x - from) > 0.75 && s * (to - x) > 0.75);
+  return on.length ? on.reduce((a, x)=> s * (x - a) < 0 ? x : a) : to;
 }
 function lastBefore(pts, at){
   let k = pts.length - 1;
@@ -788,7 +794,7 @@ function drawBarLineage(m, e, i){
   const cutIn = mergeMemberCutIn(style, p1, e.from);
   /* Its end at the bar: along its stretch, at the junction for the one that
      runs on, or at its landing. */
-  const tail = i === m.reachK ? barEndOf(m, style, o, junction)
+  const tail = i === m.reachK ? barEndOf(m, style, o, nearestOnTheWay(m, i, o, junction))
     : bar ? barEndOf(m, style, o, inward)
     : pointEndOf(m, style, lastBefore(pts, land), land, o);
   if(tail) m.barEnds.set(i, tail);
@@ -1112,8 +1118,8 @@ function drawMergedArrow(b, stem, colors, ring, side){
   /* Its own ends: head, T or nothing into the entry; head, T or nothing at the
      bar. */
   const headOut = os.arrow !== false, teeOut = headOut && os.teeOut;
-  const cutOut = !headOut ? 0 : teeOut ? TEE_CUT + teeBack(head, b.id) : os.openOut ? OPEN_CUT : ARROW_TRIM;
-  const cutIn = !os.arrowIn ? 0 : os.teeIn ? TEE_CUT : os.openIn ? OPEN_CUT : ARROW_TRIM;
+  const cutOut = !headOut ? 0 : teeOut ? TEE_CUT + teeBack(head, b.id) : ARROW_TRIM;
+  const cutIn = !os.arrowIn ? 0 : os.teeIn ? TEE_CUT : ARROW_TRIM;
   let d, from;
   if(os.sinusoid){
     d = wavyPath(route, cutIn, cutOut, false, edgeCornerR(os));

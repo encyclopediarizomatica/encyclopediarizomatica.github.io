@@ -292,6 +292,7 @@ function cleanSettings(o){
   });
   if(typeof o.logo === 'string' && pictureSrcOk(o.logo)) out.logo = o.logo;
   if(LOGO_PLACES.includes(o.logoPlace) && o.logoPlace !== 'left') out.logoPlace = o.logoPlace;
+  if(Number.isFinite(o.logoSize) && o.logoSize >= LOGO_SIZE_MIN && o.logoSize <= LOGO_SIZE_MAX && o.logoSize !== 100) out.logoSize = Math.round(o.logoSize);
   return out;
 }
 /* Puts a file's settings in place of the open chart's: what the file does

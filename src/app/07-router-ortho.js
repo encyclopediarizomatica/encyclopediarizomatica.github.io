@@ -283,12 +283,10 @@ function squareUp(pts, p1, p2){
   return out;
 }
 // Every reasonable way to join two stubs; the scoring picks.
-/* How far past its run-out a connector turns on an open run: near the source,
-   so a drag lengthens the far leg instead of sliding the corner. Short runs use
-   the midpoint. */
+/* How far past its run-out a connector turns when its middle is blocked. */
 const ELBOW_LEAD = 34;
-/* Where each connector's crossbar was last drawn. Offered first, so a drag
-   lengthens a leg instead of moving the bar. Cleared with the model. */
+/* Where each connector's crossbar was last drawn, offered when its middle is
+   blocked. Cleared with the model. */
 function routeBarKey(p1, p2){
   if(!p1 || !p2 || !p1.owner || !p2.owner) return null;
   return `${p1.owner}\u0000${p1.side}\u0000${p2.owner}\u0000${p2.side}`;
@@ -308,12 +306,19 @@ function joinCandidates(s1, s2, extraLanes, remembered, hold){
      run-out comes first (see orthPointsAvoiding). */
   if(hold === 'v') list.push([s1, {x:s2.x, y:s1.y}, s2]);
   else if(hold === 'h') list.push([s1, {x:s1.x, y:s2.y}, s2]);
-  /* The remembered bar first, so it wins ties. */
+  /* The middle first: a plain step bends halfway, and a drag moves the
+     bend with it rather than letting it jump between lanes. */
+  list.push(
+    [s1, {x:mx,y:s1.y}, {x:mx,y:s2.y}, s2],   // H–V–H through a vertical lane
+    [s1, {x:s1.x,y:my}, {x:s2.x,y:my}, s2],   // V–H–V through a horizontal lane
+    [s1, {x:s2.x,y:s1.y}, s2],                // single elbow, horizontal first
+    [s1, {x:s1.x,y:s2.y}, s2]                 // single elbow, vertical first
+  );
+  /* Where the middle is blocked: the bar last drawn, then bars by either end. */
   if(remembered){
     if(remembered.axis === 'x') list.push([s1, {x:remembered.v, y:s1.y}, {x:remembered.v, y:s2.y}, s2]);
     else list.push([s1, {x:s1.x, y:remembered.v}, {x:s2.x, y:remembered.v}, s2]);
   }
-  /* Anchored bars before midpoint ones, so they win ties. */
   const dx = s2.x - s1.x, dy = s2.y - s1.y;
   if(Math.abs(dx) > ELBOW_LEAD*3){
     const ax = s1.x + Math.sign(dx)*ELBOW_LEAD;
@@ -323,8 +328,6 @@ function joinCandidates(s1, s2, extraLanes, remembered, hold){
     const ay = s1.y + Math.sign(dy)*ELBOW_LEAD;
     list.push([s1, {x:s1.x,y:ay}, {x:s2.x,y:ay}, s2]);
   }
-  /* The bar anchored to the far end too, for when the source is dragged.
-     Offered second. */
   if(Math.abs(dx) > ELBOW_LEAD*3){
     const bx = s2.x - Math.sign(dx)*ELBOW_LEAD;
     list.push([s1, {x:bx,y:s1.y}, {x:bx,y:s2.y}, s2]);
@@ -333,12 +336,6 @@ function joinCandidates(s1, s2, extraLanes, remembered, hold){
     const by = s2.y - Math.sign(dy)*ELBOW_LEAD;
     list.push([s1, {x:s1.x,y:by}, {x:s2.x,y:by}, s2]);
   }
-  list.push(
-    [s1, {x:mx,y:s1.y}, {x:mx,y:s2.y}, s2],   // H–V–H through a vertical lane
-    [s1, {x:s1.x,y:my}, {x:s2.x,y:my}, s2],   // V–H–V through a horizontal lane
-    [s1, {x:s2.x,y:s1.y}, s2],                // single elbow, horizontal first
-    [s1, {x:s1.x,y:s2.y}, s2]                 // single elbow, vertical first
-  );
   // Offset lanes keep parallel connectors from merging into one line.
   (extraLanes||[]).forEach(off=>{
     list.push([s1, {x:mx+off,y:s1.y}, {x:mx+off,y:s2.y}, s2]);

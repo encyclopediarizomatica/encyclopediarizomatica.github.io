@@ -373,7 +373,9 @@ function cardPictureAsDrawn(n){
   if(!n || !n.card || !n.image || (n.cardImgW != null && n.cardImgH != null)) return null;
   const band = n.cardImgBand;
   if(!band || !(band.h > 0.5)) return null;
-  const bw = n.cardImgW != null ? n.cardImgW : n.w, bh = n.cardImgH != null ? n.cardImgH : band.h;
+  /* The room it is drawn in, which on a figure card is inside the outline. */
+  const bw = n.cardImgW != null ? n.cardImgW : (band.roomW != null ? band.roomW : n.w);
+  const bh = n.cardImgH != null ? n.cardImgH : (band.roomH != null ? band.roomH : band.h);
   const r = imageAspect(n.image);
   if(!r || n.cardCrop) return {w: round2(bw), h: round2(bh)};
   const w = Math.min(bw, bh / r);

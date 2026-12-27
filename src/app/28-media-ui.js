@@ -514,16 +514,19 @@ function syncLabelFieldForShape(select){
 const editPopCardField = document.getElementById('editPopCardField');
 const editPopCardCheck = document.getElementById('editPopCardCheck');
 const editPopText = document.getElementById('editPopText');
-/* A portrait's card, or any box's pop-up card once asked for: kept open,
-   and on which side. */
+/* A portrait's card, or the pop-up card of an entry made with one (a kind
+   of the author's that had it on): kept open, and on which side. Whether an
+   entry has one is its kind's, so there is no switch for it here. */
 function syncBioCardField(select){
   if(!editBioCardField) return;
   const shape = (select && select.value) || 'rect';
   const portrait = shape === 'ellipse';
   const sel = selectedId != null ? nodes.get(selectedId) : null;
-  const boxed = boxMayHaveCard(shape, sel && sel.figure);
+  const boxed = !!(sel && sel.popCard) && boxMayHaveCard(shape, sel && sel.figure);
   if(editPopCardField) editPopCardField.style.display = boxed ? '' : 'none';
-  const pop = boxed && editPopCardCheck && editPopCardCheck.checked;
+  const row = editPopCardCheck && editPopCardCheck.closest('label');
+  if(row) row.style.display = 'none';
+  const pop = boxed;
   if(editPopText) editPopText.style.display = pop ? '' : 'none';
   editBioCardField.style.display = (portrait || pop) ? '' : 'none';
 }

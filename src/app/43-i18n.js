@@ -187,16 +187,15 @@ function wearFlag(holder, lang){
   if(f && f.dataset.flag !== lang){ f.textContent = flagForCode(LANG_FLAG_CODES[lang] || '') || ''; f.dataset.flag = lang; }
 }
 if(langMenu) langMenu.querySelectorAll('[data-lang]').forEach(b=> wearFlag(b, b.dataset.lang));
-/* The menu holds the languages ready to speak; with English the only one,
-   there is nothing to choose and the button is not shown. */
+/* Every language is in the menu; one not yet translated is shown but cannot
+   be chosen, since choosing it would change nothing. */
 function syncLangOffer(){
-  let offered = 0;
   if(langMenu) langMenu.querySelectorAll('[data-lang]').forEach(b=>{
     const ready = langReady(b.dataset.lang);
-    b.hidden = !ready;
-    if(ready) offered++;
+    b.disabled = !ready;
+    b.title = ready ? '' : 'Not translated yet';
   });
-  if(langToggle) langToggle.hidden = offered < 2;
+  if(langToggle) langToggle.hidden = false;
 }
 function syncLangButton(){
   syncLangOffer();

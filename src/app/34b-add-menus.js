@@ -71,6 +71,7 @@ specialsOverlay.id = 'specialsOverlay';
   specialsOverlay.addEventListener('mousedown', ev=> ev.stopPropagation());
   const home = document.getElementById('aboutOverlay');
   (home ? home.parentNode : document.body).appendChild(specialsOverlay);
+  leavesAsWindows(specialsOverlay);
 }
 document.addEventListener('keydown', ev=>{
   if(ev.key === 'Escape' && specialsOverlay.classList.contains('open')){ ev.stopPropagation(); openSpecialsMenu(false); }
