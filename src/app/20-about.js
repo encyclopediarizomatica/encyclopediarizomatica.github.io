@@ -3,9 +3,13 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.45.0';
+const APP_VERSION = '0.45.1';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.45.1', date:'2026-12-27', title:'At once', notes:[
+'A box resized by hand follows the mouse at once. Every move of the mouse drew the whole chart again, 150 to 230 ms a move on a chart of 360 entries even on a desktop; now the box is drawn once a frame, with its own lines, and every other entry and line keeps its drawing until the mouse is let go.',
+'Every edit is quicker on a chart whose entries are all placed by hand. Each rebuild spent most of its time nudging apart the boxes the automatic layout would have given, which a place set by hand then overrides: 270 of 280 ms of working out the chart on one of 360 entries, so a press on the style bar took a second. It is skipped when it could change nothing, and works as before, a little quicker and to the same result, when some entries are laid out by themselves.'
+]},
   {v:'0.45.0', date:'2026-12-26', title:'Lines of their own', notes:[
 'The chart\'s file is form 8: each line is a record of its own in connectors, from one entry to another with how it is drawn, rather than an entry naming its parent with its look kept apart in edgeStyles. A second line between the same two says again: 2, and an entry\'s word for its line is each line\'s label.',
 'A chart of an older form opens as before and is written in form 8 at its next Save or Export, each of the owner\'s charts on its own; a draft, a Save waiting in the outbox and a look back at an old save read as they did.',

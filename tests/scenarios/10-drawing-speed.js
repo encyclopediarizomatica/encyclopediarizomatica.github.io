@@ -1472,3 +1472,42 @@
     check('while the frame is pulled the glow of what it picks is out, and the meter counts its frames', during.moving && during.picked > 1 && during.glowing === 0 && /^frame: \d+ fps/.test(during.meter), JSON.stringify(during));
     check('…and it is back once the hand lets go, on what the frame picked', !after.moving && after.picked === during.picked && after.glowing > 0 && /^frame: \d+ fps · longest frame/.test(after.meter), JSON.stringify(after));
   });
+
+  await scenario("a box resized by hand draws itself and its own lines once a frame, and nothing else", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+      applyEdit(() => {
+        workingNodes.push(['rq1', 'Grow', null, null, null, null, {pos: [81000, -1400], size: [120, 60]}]);
+        workingNodes.push(['rq2', 'Child', 'rq1', null, null, null, {pos: [81000, -1200]}]);
+        workingNodes.push(['rq3', 'Far', null, null, null, null, {pos: [83000, -1400]}]);
+        workingNodes.push(['rq4', 'Far child', 'rq3', null, null, null, {pos: [83000, -1200]}]);
+      });
+      rebuildChart(); await wait(300);
+      const g = id => document.querySelector(`#canvas .node[data-id="${id}"]`);
+      const line = (a, b) => qEdges(`.edge[data-from="${a}"][data-to="${b}"]`)[0];
+      const far = g('rq3'), farLine = line('rq3', 'rq4'), nearD = line('rq1', 'rq2') && line('rq1', 'rq2').getAttribute('d');
+      const n0 = nodes.get('rq1');
+      nodeControlsOn('rq1');
+      let whole = 0, one = 0;
+      const was = renderNodes;
+      renderNodes = function(opts){ if(opts && opts.only) one++; else whole++; return was.apply(this, arguments); };
+      try{
+        beginNodeResize({button: 0, clientX: 0, clientY: 0, stopPropagation(){}, preventDefault(){}},
+                        n0, g('rq1'), {key: 'se', sx: 1, sy: 1});
+        // Five moves before a frame comes: the box is drawn once, at the last.
+        for(let i = 1; i <= 5; i++) window.dispatchEvent(new MouseEvent('mousemove', {clientX: i * 12 * vs, clientY: i * 8 * vs, bubbles: true}));
+        const before = one;
+        await frame(); await frame();
+        const during = {whole, drawn: one - before, w: nodes.get('rq1').w, farKept: g('rq3') === far, farLineKept: line('rq3', 'rq4') === farLine,
+          nearRedrawn: !!line('rq1', 'rq2') && line('rq1', 'rq2').getAttribute('d') !== nearD};
+        window.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
+        await wait(200);
+        const found = workingEntry('rq1'), size = found && entryOpts(found.entry).size;
+        return {during, size, w: nodes.get('rq1').w, h: nodes.get('rq1').h};
+      } finally { renderNodes = was; }
+    });
+    check('a box resized by hand is drawn once for the moves before a frame, and the chart is not drawn again', out.during.whole === 0 && out.during.drawn >= 1 && out.during.drawn <= 2 && out.during.w > 120, JSON.stringify(out));
+    check('…its own line follows it, and what it does not touch keeps its drawing', out.during.nearRedrawn && out.during.farKept && out.during.farLineKept, JSON.stringify(out.during));
+    check('…and the size let go at is the one written down', Array.isArray(out.size) && Math.abs(out.size[0] - out.w) < 0.01 && Math.abs(out.size[1] - out.h) < 0.01 && out.w >= 180, JSON.stringify(out));
+  });
