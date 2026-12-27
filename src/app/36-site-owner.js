@@ -240,6 +240,7 @@ function takeLiveChart(){
     siteBase = body.sha;
     if(savedParts) savedParts = snapshotParts();
     rebuildChart();
+    scenariosAfresh();
     // An address naming an entry of a chart that came only now (`?c=`) is answered now.
     if(!selectedId) openEntryFromHash();
     return true;
