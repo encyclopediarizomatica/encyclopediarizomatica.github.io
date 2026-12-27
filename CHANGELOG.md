@@ -6,6 +6,25 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.45.2 — "Halfway" (2026-12-27)
+
+- Suggestions and About close on their own button again, and a button pressed on the top bar while one of them is open closes it and opens its own.
+- A connector that steps between two entries turns halfway between them and moves its step with the middle as either entry is carried, instead of turning by the source and jumping between lanes; the line out of a merge or a sum turns halfway too. A short gap still leaves the head its whole stretch.
+- The numbers of a sum go anywhere they are carried, past their result too; only an amalgam's lineages stay on their side of the bar.
+- A lineage running along a merge's bar puts its head at the first point on its way, rather than over the other points and stretches.
+- A switch turns about its value's block and is picked by it, not by its words.
+- The logo and the tagline are written as typed, in capitals only where their own formatting says so; the logo has a size, set in About; the name and the tagline change on the top bar as they are typed.
+- In front of the lines or behind them is one button on the style bar, turned in three steps.
+- A split's ports show when the pointer is on it, as an entry's do.
+- More shapes no longer shakes as it opens.
+- The scripts studio is not shown in the reader's view.
+- An open arrowhead is the filled one's outline, the same size and in the same place.
+- The language button is always on the top bar; a language with almost nothing translated is listed but cannot be chosen.
+- Only an entry made with a pop-up card has one: the switch is gone from the panel of every other.
+- An entry's scenery tags are styled from its own style bar, with the tags it applies to named beside the row, instead of from a bar of their own.
+- Picking an entry joined through a split keeps the split's other parents and children lit too.
+- The lists in an entry's panel, Medium among them, are drawn as the panel's fields are again; the Node manager and the maker of a node of your own fade as they close on the site too; and a figure card's picture is resized as a plain card's is, smaller than the figure's room as well.
+
 ## 0.45.1 — "At once" (2026-12-27)
 
 - A box resized by hand follows the mouse at once. Every move of the mouse drew the whole chart again, 150 to 230 ms a move on a chart of 360 entries even on a desktop; now the box is drawn once a frame, with its own lines, and every other entry and line keeps its drawing until the mouse is let go.

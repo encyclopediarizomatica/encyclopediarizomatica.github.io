@@ -1,7 +1,7 @@
 {
   "$comment": "What a reader downloads, gzipped, in bytes, and every change of it with why. Read and written by tools/weight.py; held by tests/build_guard.py both ways (see tools/weight.py).",
-  "reader": 223333,
-  "page": 21157,
+  "reader": 224252,
+  "page": 21198,
   "ledger": [
     {
       "date": "2026-11-21",
@@ -271,6 +271,13 @@
       "reader": 223333,
       "page": 21157,
       "why": "0.42.4 and 0.42.5: a figure card's picture in its room, cut at the rule with the picture growing out of the cut; a card picture's least depth; port dots by border; split ports as a portrait's; template words in the roomiest place"
+    },
+    {
+      "date": "2026-12-27",
+      "version": "0.45.2",
+      "reader": 224252,
+      "page": 21198,
+      "why": "0.45.2, the owner's list of 27.12: the logo's size, a scenery row on the entry's own bar, a split's relatives lit, the window watch for late parts; each a few lines every reader's page runs"
     }
   ]
 }

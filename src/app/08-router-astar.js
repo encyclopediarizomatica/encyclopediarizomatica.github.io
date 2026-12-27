@@ -325,6 +325,7 @@ function orthPointsAvoiding(p1, p2, excludeIds, lane, curve){
      the middle instead of letting it jump; a short gap serves the head first. */
   /* A curve keeps the bar in the middle, where it can swing. */
   let hold = null;
+  const s1Plain = s1;
   if(!curve && !goRound && n1 && n2 && n1.x === -n2.x && n1.y === -n2.y
      && typeof p2.stub !== 'number'){
     const room = (p2.x - p1.x) * n1.x + (p2.y - p1.y) * n1.y;
@@ -361,6 +362,8 @@ function orthPointsAvoiding(p1, p2, excludeIds, lane, curve){
   };
   const barKey = routeBarKey(p1, p2);
   consider(joinCandidates(s1, s2, lanes, barKey ? routeBars.get(barKey) : null, hold));
+  /* A middle that runs through another entry gives way to the usual shapes. */
+  if(!bestClear && hold) consider(joinCandidates(s1Plain, s2, lanes, barKey ? routeBars.get(barKey) : null, null));
   // The search runs only when no stock shape clears, against the full obstacle
   // set.
   if(!bestClear){
