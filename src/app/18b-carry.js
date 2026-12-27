@@ -428,6 +428,7 @@ function cardPictureAsDrawn(n){
   if(!n || !n.card || !n.image || (n.cardImgW != null && n.cardImgH != null)) return null;
   const band = n.cardImgBand;
   if(!band || !(band.h > 0.5)) return null;
+  if(band.picW != null) return {w: round2(band.picW), h: round2(band.picH)};
   /* The room it is drawn in, which on a figure card is inside the outline. */
   const bw = n.cardImgW != null ? n.cardImgW : (band.roomW != null ? band.roomW : n.w);
   const bh = n.cardImgH != null ? n.cardImgH : (band.roomH != null ? band.roomH : band.h);
@@ -498,6 +499,12 @@ function beginConnectorDrag(ev, n, side, ring, ringColor, port){
     start: own != null ? portOnSide(n, side, own, n.ports[side], ring || 0) : portOnSide(n, side, 0, 1, ring || 0)
   };
   svg.classList.add('connector-dragging');
+  const handle = ev.target && ev.target.closest && ev.target.closest('.node-handle');
+  if(handle) handle.classList.add('drawn-from');
+  if(own != null){
+    const dot = svg.querySelector(`.node[data-id="${cssEscape(n.id)}"] .fixed-port[data-port="${side}-${own}"][data-ring="${ring || 0}"]`);
+    if(dot) dot.classList.add('drawn-from');
+  }
   // The rubber band wears the colour the finished connector will have.
   rubberBand.setAttribute('stroke', ringColor || 'var(--accent)');
   rubberBand.style.display = '';

@@ -6925,6 +6925,9 @@
       out.openStored = edgeStyleFor('tf_a','tf_b').openOut === true && /"openOut":true/.test(chartFileText());
       const head = document.querySelector('.edge-arrow.edge-open[data-from="tf_a"][data-to="tf_b"]');
       out.openDrawn = !!head && head.querySelector('path') && head.querySelector('path').getAttribute('fill') === 'none';
+      /* …two sides and no base, on the chart and on its button alike. */
+      out.noBase = !!head && !/z/i.test(head.querySelector('path').getAttribute('d')) &&
+        !!oout && [...oout.querySelectorAll('path')].every(p => !/z/i.test(p.getAttribute('d')));
       closeStyleBar();
       closeEdgePopover();
 
@@ -7046,6 +7049,7 @@
         r.dropping && r.pressable, JSON.stringify({d:r.dropping, p:r.pressable, at:r.atInstead}));
   check('either end of a connector may be an open arrowhead, drawn as a stroke and saved as such',
         r.openOffered && r.openStored && r.openDrawn, JSON.stringify({o:r.openOffered, s:r.openStored, d:r.openDrawn}));
+    check('…an open head is its two sides with no base, and so is its button', r.noBase, JSON.stringify({n:r.noBase}));
   check('Shift picks a second connector, and a change from the bar is made to both',
         r.picked && r.bothDashed, JSON.stringify({p:r.picked, d:r.bothDashed}));
   check('…and Delete removes every picked connector in one step of undo, letting the picks go',
@@ -8727,7 +8731,9 @@
       await wait(80);
       const span = id => { const n = nodes.get(id); return round2(langChipsSpan(n, n.langTabs) + 4); };
       out.wide = nodes.get('r9A').w >= span('r9A') - 0.01;
-      out.turned = nodes.get('r9B').h >= span('r9B') - 0.01;
+      // The chips stand on the top as drawn, a turned box's too.
+      out.turned = nodes.get('r9B').w >= span('r9B') - 0.01 &&
+        nodes.get('r9B').chipRight <= nodes.get('r9B').x + nodes.get('r9B').w + 0.01;
       openBioCard('r9P', true); await wait(60);
       const boxW = () => +((document.querySelector('.bio-card-g[data-id="r9P"]') || {dataset: {}}).dataset.box || '0 0 0').split(' ')[2];
       const w0 = boxW();
@@ -8815,11 +8821,10 @@
       out.glow = face ? getComputedStyle(face).filter : '';
       deselect(); await wait(30);
 
-      /* Its ports are an entry's edges: a band each side, in the line's colour. */
+      /* Its ports are an entry's own ports: a point each side, shown when pointed at. */
       nodeControlsOn(dot);
-      const bands = [...document.querySelectorAll(`.node[data-id="${dot}"] .split-port .node-handle-band`)];
-      out.port = [bands.length, bands[0] ? Math.min(+bands[0].getAttribute('width'), +bands[0].getAttribute('height')) + 'px' : '', bands[0] ? getComputedStyle(bands[0]).opacity : '',
-                  bands[0] ? bands[0].style.fill : ''];
+      const pts = [...document.querySelectorAll(`.node[data-id="${dot}"] .split-port .split-port-dot`)];
+      out.port = [pts.length, pts[0] ? getComputedStyle(pts[0]).opacity : ''];
 
       /* A character's card and its line at the rim's weight. */
       const widths = id => {
@@ -8843,8 +8848,8 @@
     });
     check('a picked split steps nothing else back', r.dimmed === 0, String(r.dimmed));
     check('…and glows as a picked line does', /drop-shadow|sel-halo/.test(r.glow), r.glow);
-    check('a split\'s ports are four thin bands, washed in only when pointed at',
-          r.port[0] === 4 && r.port[1] === '0.6px' && r.port[2] === '0' && !!r.port[3], JSON.stringify(r.port));
+    check('a split\'s ports are four points, shown only when pointed at',
+          r.port[0] === 4 && r.port[1] === '0', JSON.stringify(r.port));
     check('a character\'s card and its line are as heavy as the portrait\'s rim, at any weight',
           r.plain.every(w => Math.abs(w - r.plain[0]) < 0.01) && r.heavy.every(w => Math.abs(w - r.heavy[0]) < 0.01) && r.heavy[0] > r.plain[0],
           JSON.stringify([r.plain, r.heavy]));
@@ -9009,14 +9014,16 @@
       /* 1: switches keep their light in a set, the pill with its box. */
       setSelection(['u1L', 'u1W', 'u1P']);
       await wait(80);
-      out.leverLit = getComputedStyle(document.querySelector('.node[data-id="u1L"] .lever-face')).filter;
+      out.leverLit = getComputedStyle(document.querySelector('.node[data-id="u1L"] > :is(rect, path):not(.node-hover-pad)')).filter;
       out.pillLit = getComputedStyle(document.querySelector('.node[data-id="u1W"] .switch-bg')).filter;
       deselect();
       /* 4: a lever turned with its box; a wavy one draws no box. */
       const face = document.querySelector('.node[data-id="u1R"] .lever-face');
       out.turned = face && face.getAttribute('transform');
       const wave = document.querySelector('.node[data-id="u1L"] > path:not(.node-hover-pad)');
-      out.noBox = !wave || getComputedStyle(wave).stroke === 'rgba(0, 0, 0, 0)' || getComputedStyle(wave).stroke === 'transparent';
+      out.noBox = !!wave && getComputedStyle(wave).stroke !== 'rgba(0, 0, 0, 0)';
+      const rn = nodes.get('u1R');
+      out.aboutMiddle = !!face && face.getAttribute('transform').includes(`rotate(90,${(rn.x + rn.w / 2).toFixed(2)},${(rn.y + rn.h / 2).toFixed(2)})`);
       /* 3: a heavier line's light is thinned by its weight. */
       applyEdit(() => {
         workingNodes.push(['u3a', 'A', null, null, null, null, {pos: [9300, 7800]}]);
@@ -9061,7 +9068,13 @@
       const real = Object.getOwnPropertyDescriptor(window, 'visualViewport');
       Object.defineProperty(window, 'visualViewport', {configurable: true, value: {height: innerHeight - 300, offsetTop: 0, scale: 1, addEventListener(){}}});
       measureSheetRoom();
+      out.away = getComputedStyle(document.getElementById('detail')).getPropertyValue('--sheet-lift');
+      // Written in, it rises; the keyboard for a field elsewhere leaves it where it is.
+      const field = document.createElement('input');
+      document.getElementById('detail').appendChild(field); field.focus();
+      measureSheetRoom();
       out.lift = getComputedStyle(document.getElementById('detail')).getPropertyValue('--sheet-lift');
+      field.remove();
       if(real) Object.defineProperty(window, 'visualViewport', real); else delete window.visualViewport;
       measureSheetRoom();
       return out;
@@ -9070,11 +9083,12 @@
     check('…its light is a trace under every connector', r.under.trace && /url/.test(r.under.lit) && r.under.below, JSON.stringify(r.under));
     check('a split\'s dot is its lines\' colour, with no rim of another', r.dotInk[0] === 'rgb(204, 34, 34)' && r.dotInk[1] === 'none', JSON.stringify(r.dotInk));
     check('a lever and a switch\'s pill keep their glow in a set', /drop-shadow/.test(r.leverLit) && /drop-shadow/.test(r.pillLit), JSON.stringify([r.leverLit, r.pillLit]));
-    check('a lever turns with its box, and a wavy one draws no box round it', /rotate\(90/.test(r.turned || '') && r.noBox, JSON.stringify(r.turned));
+    check('a lever turns with its box about the box\'s middle, and a wavy one draws its box rippled', /rotate\(90/.test(r.turned || '') && r.aboutMiddle && r.noBox, JSON.stringify(r.turned));
     check('a line three times as heavy wears a fainter light, so the glow looks the same', r.glows[0] && r.glows[1] && parseFloat(r.glows[1]) < parseFloat(r.glows[0]), JSON.stringify(r.glows));
     check('a curve on a merge carries its callout on the curve', r.onCurve >= 0 && r.onCurve < 1, String(r.onCurve));
     check('a card on its side is met at its outline, not in the air beside the picture', r.met >= 0 && r.met < 2, String(r.met));
-    check('with the keyboard up the entry\'s sheet stands on the keys', /300px/.test(r.lift), r.lift);
+    check('with the keyboard up for one of its fields, the entry\'s sheet stands on the keys', /300px/.test(r.lift), r.lift);
+    check('…and for a field elsewhere it stays under them', /^\s*0px/.test(r.away), r.away);
   });
 
   await scenario("a split all colour, a glow from the border, hops over, ends onto other entries, a sum's sign", async () => {
@@ -9108,13 +9122,13 @@
       out.moved = JSON.stringify(moved) === '{"from":"l3c","to":"l3e"}' && resolveExplicitParents(workingEntry('l3e').entry).includes('l3c')
         && !resolveExplicitParents(workingEntry('l3d').entry).length && edgeStyleFor('l3c', 'l3e').toSide === 'left';
       out.splitRefused = !!endMoveRefusal({from: 'l3s', to: 'l3b', end: 'to', id: 'l3b'}, 'l3e');
-      /* 3: a lever's lines meet its block. */
+      /* 3: a lever's lines meet its box, as any box's do. */
       applyEdit(() => {
         workingNodes.push(['l3v', '', null, null, null, null, {pos: [X, Y + 600], switch: {look: 'lever'}, size: [LEVER_SIZE, LEVER_SIZE]}]);
       });
       await wait(80);
       const v = nodes.get('l3v'), b = leverBaseOf(v), pt = portOnSide(v, 'top', 0, 1, 0);
-      out.lever = Math.abs(pt.y - b.y) < 0.01 && pt.y > v.y + 1;
+      out.lever = Math.abs(pt.y - v.y) < 0.01 && b.y > v.y + 1;
       /* 4: a sum's sign is one grid cell, chosen on its bar, which has no side or along. */
       applyEdit(() => {
         workingNodes.push(['l3m', '1', null, null, null, null, {pos: [X, Y + 900], math: 'number'}]);
@@ -9145,7 +9159,7 @@
     check('a split\'s dot is one disc of colour, with no rim', out.rimless, JSON.stringify(out));
     check('a hop is drawn over the line it crosses', out.hopOver, JSON.stringify(out));
     check('an end carried to another entry\'s port goes there, keeping its look; a split\'s stays', out.moved && out.splitRefused, JSON.stringify(out));
-    check('a lever\'s connectors meet the block with its value', out.lever, JSON.stringify(out));
+    check('a lever\'s connectors meet its box, not the block with its value', out.lever, JSON.stringify(out));
     check('a sum\'s sign is one grid cell, chosen on its own bar with no side or along', out.cell && out.bar && out.picked && out.noDrop, JSON.stringify(out));
     check('the connector\'s panel drops the page\'s own list, and routes again by the drawn reset', out.dressed, JSON.stringify(out));
   });
@@ -9501,7 +9515,7 @@
   });
 
 
-  await scenario("an entry's own ports are one set across its borders, a split's ports are a portrait's, the grips over the tabs", async () => {
+  await scenario("an entry's own ports are one set across its borders, a split's ports are points, the grips over the tabs", async () => {
     const out = await page.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const X = 45000, Y = 45000, out = {};
@@ -9531,23 +9545,25 @@
       const g = document.querySelector('.node[data-id="pr1"]');
       const kids = [...g.children];
       out.gripsLast = kids.indexOf(g.querySelector(':scope > .node-grips')) > kids.indexOf(g.querySelector(':scope > .lang-chips'));
-      /* A split's ports are the four sides of a square round the dot. */
+      /* A split's ports are four points round the dot, drawn as an entry's own ports. */
       applyEdit(() => {
         workingNodes.push(['pq1', 'P', null, null, null, null, {pos: [X + 400, Y]}]);
         workingNodes.push(['pq2', '', 'pq1', null, null, 'split', {pos: [X + 400, Y + 150]}]);
         workingNodes.push(['pq3', 'K', 'pq2', null, null, null, {pos: [X + 400, Y + 300]}]);
       });
       rebuildChart(); await wait(80); nodeControlsOn('pq2');
-      /* …drawn and caught as a portrait's are: a thin strip on each side touching the dot as it is grown under the pointer, the whole side long. */
-      const r = +document.querySelector('.node[data-id="pq2"] > circle.bio-ring').getAttribute('r');
       const pn = nodes.get('pq2'), mx = pn.x + pn.w / 2, my = pn.y + pn.h / 2;
       out.split = [...document.querySelectorAll('.node[data-id="pq2"] .split-port')].map(h => {
-        const band = h.querySelector('.node-handle-band'), hit = h.querySelector('.node-handle-hit');
-        const bw = +band.getAttribute('width'), bh = +band.getAttribute('height');
-        const bx = +band.getAttribute('x'), by = +band.getAttribute('y');
-        const gap = bw < bh ? Math.min(Math.abs(bx - mx), Math.abs(bx + bw - mx)) - r : Math.min(Math.abs(by - my), Math.abs(by + bh - my)) - r;
-        return band.tagName === 'rect' && hit.tagName === 'rect' && Math.min(bw, bh) <= 1 && Math.abs(gap - (SPLIT_HOVER_GROW - 1) * r) < 0.01 && Math.abs(Math.max(bw, bh) - 2 * SPLIT_HOVER_GROW * r - SPLIT_PORT_W) < 0.01;
+        const dot = h.querySelector('.split-port-dot');
+        return !!dot && Math.abs(Math.hypot(+dot.getAttribute('cx') - mx, +dot.getAttribute('cy') - my) - SPLIT_PORT_OUT) < 0.01;
       }).join();
+      /* …and the port a line is drawn from stays lit, with no pointer over it. */
+      const from = document.querySelector('.node[data-id="pq2"] .split-port[data-side="right"]');
+      const at = from.querySelector('.node-handle-hit').getBoundingClientRect();
+      from.querySelector('.node-handle-hit').dispatchEvent(new MouseEvent('mousedown', {bubbles: true, button: 0, clientX: at.left + at.width / 2, clientY: at.top + at.height / 2}));
+      out.drawnFrom = from.classList.contains('drawn-from') && getComputedStyle(from.querySelector('.split-port-dot')).transform !== 'none';
+      window.dispatchEvent(new MouseEvent('mouseup', {bubbles: true, clientX: at.left + 300, clientY: at.top + 300}));
+      out.letGo = !document.querySelector('.drawn-from');
       return out;
     });
     check('a port taken on one border is closed on the others, its mark gone from every border',
@@ -9555,5 +9571,20 @@
     check('…a line drawn to the other border near it takes the nearest port open there, and its own border may still share it', out.ringPick === 1 && out.samePick === 0, JSON.stringify(out));
     check('…the corner grips are drawn over the tabs', out.gripsLast, JSON.stringify(out));
     check('…each border\'s port dots wear its colour, and grown they do not reach the next border\'s', out.dotInks === 'rgb(32, 36, 43)|rgb(42, 157, 143)' && out.apart, JSON.stringify(out));
-    check('a split\'s ports are a portrait\'s: thin strips touching its dot grown under the pointer, the whole side long, caught along each side', out.split === 'true,true,true,true', JSON.stringify(out));
+    check('a split\'s ports are four points round its dot, drawn as an entry\'s own ports', out.split === 'true,true,true,true', JSON.stringify(out));
+    check('…and the port a line is drawn from stays lit until it is let go, with no pointer over it', out.drawnFrom && out.letGo, JSON.stringify(out));
+  });
+  await scenario("past a split, a child is kin to its parent alone and the parent to every child", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      applyEdit(() => { workingNodes.push(['skP', 'P', null, null, null, null, {pos: [52000, 52000]}], ['skS', '', 'skP', null, null, 'split', {pos: [52000, 52100]}],
+        ['skA', 'A', 'skS', null, null, null, {pos: [51900, 52200]}], ['skB', 'B', 'skS', null, null, null, {pos: [52100, 52200]}]); });
+      rebuildChart(); await wait(150);
+      const lit = () => ['skP', 'skA', 'skB'].filter(id => !document.querySelector(`#nodeLayer .node[data-id="${id}"]`).classList.contains('dim')).join(' ');
+      selectNode('skA'); await wait(50); const child = lit();
+      selectNode('skP'); await wait(50); const parent = lit();
+      return {child, parent};
+    });
+    check('a child past a split lights its parent and not its siblings', out.child === 'skP skA', JSON.stringify(out));
+    check('…and the parent lights every child past it', out.parent === 'skP skA skB', JSON.stringify(out));
   });

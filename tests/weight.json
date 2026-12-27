@@ -1,7 +1,7 @@
 {
   "$comment": "What a reader downloads, gzipped, in bytes, and every change of it with why. Read and written by tools/weight.py; held by tests/build_guard.py both ways (see tools/weight.py).",
-  "reader": 225646,
-  "page": 21198,
+  "reader": 225841,
+  "page": 21197,
   "ledger": [
     {
       "date": "2026-11-21",
@@ -286,6 +286,13 @@
       "reader": 225646,
       "page": 21198,
       "why": "0.46.1, the owner's list of 27.12: the logo's size, a scenery row on the entry's own bar, a split's relatives lit, the window watch for late parts; each a few lines every reader's page runs"
+    },
+    {
+      "date": "2026-12-27",
+      "version": "0.46.2",
+      "reader": 225841,
+      "page": 21197,
+      "why": "0.46.2: the second list of 27.12 — scenario off switch, scenery rows per tag with tag chips, split port dots, figure editor field, hop fallback, touch tap closes the text toolbar"
     }
   ]
 }

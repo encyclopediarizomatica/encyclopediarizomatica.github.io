@@ -603,7 +603,9 @@ function measureSheetRoom(){
      on a phone whose address bar or keyboard is up. */
   const host = entrySheet.offsetParent;
   const floor = host ? host.getBoundingClientRect().bottom : window.innerHeight;
-  const lift = Math.max(0, Math.round(floor - seen));
+  /* Only for its own fields: writing elsewhere leaves it under the keyboard. */
+  const own = entrySheet.contains(document.activeElement);
+  const lift = own ? Math.max(0, Math.round(floor - seen)) : 0;
   entrySheet.style.setProperty('--sheet-lift', lift + 'px');
   entrySheet.style.setProperty('--sheet-room', Math.max(160, Math.round(seen - Math.max(top, vv ? vv.offsetTop : 0) - 8)) + 'px');
 }
@@ -658,6 +660,8 @@ if(entrySheet && entrySheetHead){
   const toggle = document.getElementById('detailEditToggle');
   if(toggle) toggle.addEventListener('click', unfold, true);
   entrySheet.addEventListener('focusin', ev=>{ if(!entrySheetHead.contains(ev.target)) unfold(); });
+  entrySheet.addEventListener('focusin', measureSheetRoom);
+  entrySheet.addEventListener('focusout', ()=> setTimeout(measureSheetRoom));
 
   /* The heading is a handle: the sheet follows the finger and settles on folded
      or open, or goes if pulled past its fold. */

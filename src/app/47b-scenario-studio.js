@@ -7,7 +7,7 @@ function setStudio(open){
   p.hidden = !open;
   if(b){ b.classList.toggle('active', open); b.setAttribute('aria-pressed', open ? 'true' : 'false'); }
   if(!open){ scnPick = null; document.body.classList.remove('scn-picking'); }
-  if(open){ buildStudio(); placeStudio(); }
+  if(open){ closeToolbarMenus('studioPanel'); buildStudio(); placeStudio(); }
 }
 /* On a computer the studio opens under its own key; a phone keeps it full
    width. */
@@ -244,6 +244,16 @@ function buildStudio(){
     }));
     name.addEventListener('keydown', ev=>{ if(ev.key === 'Enter') name.blur(); ev.stopPropagation(); });
     top.appendChild(name);
+    // Off, it is kept as written and does nothing until it is on again.
+    const on = scnEl('label', 'toggle-switch scn-on');
+    on.title = s.off ? 'Off: switch this scenario on' : 'On: switch this scenario off';
+    on.innerHTML = '<input type="checkbox"><span class="toggle-track"></span><span class="toggle-thumb"></span>';
+    const box = on.querySelector('input');
+    box.checked = !s.off;
+    box.setAttribute('aria-label', 'This scenario is on');
+    box.addEventListener('change', ()=> editScenarios(l=>{ if(box.checked) delete l[si].off; else l[si].off = true; }));
+    top.appendChild(on);
+    if(s.off) card.classList.add('off');
     const del = scnEl('button', 'scn-x', '✕');
     del.type = 'button'; del.title = 'Remove this scenario';
     del.addEventListener('click', ()=> confirmThen('Remove this scenario?', 'Its conditions and actions go with it.', ()=>

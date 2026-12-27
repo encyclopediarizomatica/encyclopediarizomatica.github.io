@@ -37,10 +37,11 @@ function langChipsSpan(n, tabs){
   const labels = [DEFAULT_LANG_CHIP, ...tabs.map(t=> flagForCode(t.tag) || t.tag)];
   const isFlag = (lbl)=> lbl === DEFAULT_LANG_CHIP || /^(\uD83C[\uDDE6-\uDDFF]){2}$/.test(lbl);
   let span = 2;
+  const grow = tabGrowOf(n);
   labels.forEach((lbl, idx)=>{
     const k = (idx === 0 ? null : idx - 1) === active ? 1 : CHIP_IDLE;
     const textW = measureText(lbl, {fontSize: CHIP_FS * k, family: isFlag(lbl) ? EMOJI_FAMILY : undefined});
-    span += Math.max(CHIP_TAB_H * k, textW + CHIP_PAD * k * 2) + CHIP_GAP;
+    span += Math.max(CHIP_TAB_H * k, textW + CHIP_PAD * k * 2) + grow * 2 + CHIP_GAP;
   });
   return span;
 }
@@ -137,7 +138,8 @@ function drawLangChipRow(n, g, base, o){
       applyVisibility();
       animateLangSwitch(n.id, was);
     });
-    cursorX += chipW + CHIP_GAP;
+    // …and a heavier outline keeps them as far apart.
+    cursorX += chipW + CHIP_GAP + grow;
   });
   chipGroup.chipRight = cursorX;
   return chipGroup;
@@ -209,10 +211,8 @@ function imageAspect(src){
   }catch(e){}
   return 0;
 }
-/* What an entry turns about: a lever about the block its value is written
-   in, anything else about the middle of its upright box. */
+/* What an entry turns about: the middle of its upright box. */
 function turnMiddleOf(n, w, h){
-  if(n.lever){ const b = leverBaseOf(n); return {x: b.x + b.w / 2, y: b.y + b.h / 2}; }
   return {x: n.x + w / 2, y: n.y + h / 2};
 }
 /* Turns an entry's drawing (group, scenery, ground) about turnMiddleOf. Each piece takes the turn itself rather than going into a
@@ -446,16 +446,8 @@ function keepKeyFocus(attr, id){
   if(again && again !== document.activeElement) again.focus({preventScroll: true});
 }
 const PORT_CATCH_R = 6;
-const SPLIT_PORT_W = 0.6;
-/* How much a split's dot grows under the pointer (the style sheet's scale). */
-const SPLIT_HOVER_GROW = 1.6;
-/* A side's strip as thin as a split's, on the same middle line. */
-function splitBand(band, side){
-  const show = Object.assign({}, band.show), level = side === 'top' || side === 'bottom';
-  const across = level ? 'height' : 'width', at = level ? 'y' : 'x';
-  show[at] += (show[across] - SPLIT_PORT_W) / 2; show[across] = SPLIT_PORT_W;
-  return {show, hit: band.hit};
-}
+// A split's ports: how far out from its middle, how big, and the hand's reach.
+const SPLIT_PORT_OUT = 8, SPLIT_PORT_R = 2.2, SPLIT_PORT_HIT = 3.4;
 function litPortNear(g, side, ev, ring){
   g.querySelectorAll('.fixed-port.lit').forEach(c=> c.classList.remove('lit'));
   if(!side || !ev) return;
@@ -488,14 +480,15 @@ function flipSwitch(id){
     putEntry(w.index, w.entry, opts);
   });
 }
-/* The block a lever stands on, where its value is written and its
-   connectors meet it (portOnSide). Set so that everywhere the stick can lean
-   is centred in the box: a turned lever turns about its own middle. */
+/* The block a lever stands on, where its value is written. Set so that
+   everywhere the stick can lean is centred in the box. */
 function leverBaseOf(n){
   const L = n.lever, s = Math.min(n.w, n.h), h = n.h;
   const bw = Math.min(n.w * 0.7, s * 0.8), bh = Math.max(9, h * 0.2);
   const lean = L.count > 2 ? 60 : 45;
-  const len = Math.max(8, h * 0.94 - bh - s * 0.12), knobR = s * 0.085 * Math.sqrt(weightK(n));
+  const knobR = s * 0.085 * Math.sqrt(weightK(n));
+  // Clear of the box's frame however far it leans.
+  const len = Math.max(8, Math.min(h * 0.82 - bh - s * 0.12, (n.w / 2 - s * 0.12 - knobR) / Math.sin(lean * Math.PI / 180)));
   const rise = Math.max(...Array.from({length: Math.max(2, L.count)}, (_, i)=>
     Math.cos(lean * (i / (Math.max(2, L.count) - 1) * 2 - 1) * Math.PI / 180))) * len + knobR;
   const by = n.y + (h - bh - rise) / 2 + rise;
@@ -515,9 +508,8 @@ function drawLever(g, n, liveN){
   /* Under the entry's grips, so a picked lever can be resized. */
   const ctl = g.querySelector(':scope > .node-controls');
   if(ctl) g.insertBefore(fg, ctl);
-  /* The block its value is written in is what is pressed. */
-  { const b = leverBaseOf(n);
-    el('rect', {class: 'lever-hit', x: b.x.toFixed(2), y: b.y.toFixed(2), width: b.w.toFixed(2), height: b.h.toFixed(2)}, fg); }
+  // The whole box is what is pressed, as an entry is.
+  el('rect', {class: 'lever-hit', x: n.x.toFixed(2), y: n.y.toFixed(2), width: n.w.toFixed(2), height: n.h.toFixed(2)}, fg);
   /* One look: a thin stick with a ball on a low block showing its value. It
      travels left to right: first position leans left, last right, 45° either
      way for two positions, 60° for more. Slider and dial are drawn as this. */
@@ -769,9 +761,7 @@ const drawOne = (n)=>{
   const z = n.z || 0;
   const g = el('g',{class:'node', 'data-id':n.id},
                  isArray ? arrayLayer : z < 0 ? backLayer : z > 0 ? frontLayer : nodeLayer);
-  /* A lever is block and stick only; its box remains for picking, carrying and
-     connecting. */
-  /* Every lever, whatever look it was given: there is one. */
+  /* A lever is a box like any other, with the lever drawn in it. */
   if(n.lever) g.classList.add('node-lever');
   /* Behind every array drawn before it: those are the ones inside it. */
   if(isArray){ g.classList.add('node-array'); arrayLayer.insertBefore(g, arrayLayer.firstChild); }
@@ -985,15 +975,11 @@ const drawOne = (n)=>{
      typed into a box sized by hand grow it, rather than run across its
      border. */
   if(manual && minUpright && w < minUpright.w){ n.w = w = minUpright.w; }
-  /* …nor narrower than its chip row. */
-  /* A turned entry: the upright width holds the chips, so its turned floor is
-     the height. */
-  if(hasLangTabs && !isRound && !isFree && !isImage){
-    const need = round2(langChipsSpan(n, langTabList) + 4);
-    if(w < need) n.w = w = need;
-    const side = turned ? 'h' : 'w';
-    if(n.minSize && n.minSize[side] < need) n.minSize[side] = need;
-  }
+  /* …nor narrower than its chip row, which stands on the top as drawn: a
+     turned entry's is its upright height. */
+  const chipNeed = hasLangTabs && !isRound && !isFree && !isImage ? round2(langChipsSpan(n, langTabList) + 4) : 0;
+  if(chipNeed && !turned && w < chipNeed) n.w = w = chipNeed;
+  if(chipNeed && n.minSize && n.minSize.w < chipNeed) n.minSize.w = chipNeed;
 
   let h = isRound ? bioSide
           : isImage ? (manual ? manual.h : IMAGE_DEFAULT_H)
@@ -1004,6 +990,7 @@ const drawOne = (n)=>{
           : closesOnInk ? round2(maxTotalH + inkPad*2)
           : Math.max(NODE_FIT_MINH, Math.ceil(maxTotalH) + NODE_PAD_Y*2);
   if(manual && minUpright && h < minUpright.h) h = minUpright.h;
+  if(chipNeed && turned && h < chipNeed) h = chipNeed;
   /* A number or sum is never smaller than one grid step. */
   if(n.math && !manual){
     if(w < GRID){ n.w = w = GRID; if(!n.pos && typeof n.slotX === 'number') n.x = n.slotX + (n.slotW - w)/2; }
@@ -1032,9 +1019,6 @@ const drawOne = (n)=>{
   /* Every card's bands close on ink at textInsetFor's inset, which holds a
      ripple's depth. */
   /* Placed as the turned box (as saved); drawn upright at the same middle. */
-  /* A switch is always square: the larger
-     side, whatever size it was given or grew to. */
-  if(n.lever){ w = h = Math.max(w, h); n.w = w; }
   if(turned){ [w, h] = [h, w]; n.w = w; }
   n.h = h;
   /* A hand-placed entry grows about its middle: its position is read as the top
@@ -1085,7 +1069,9 @@ const drawOne = (n)=>{
   const cardImgDepth = !isCard ? 0
     /* …whatever size the picture itself has (cardImgW, cardImgH); the rest of
        the band is filled. */
-    : (manual && n.image) ? Math.max(0, cH - cardTextH)
+    /* …except a figure cut at its rule: its picture keeps its size and the
+       figure under it takes the room. */
+    : (manual && n.image && !(cardFig && n.cardCut && !n.cardCrop)) ? Math.max(0, cH - cardTextH)
     : Math.max(0, Math.min(cardImgH, cH - cardTextH));
   /* On a figure card the picture fills the figure from its top down to
      the rule, not only the inner box's share of it. */
@@ -1217,7 +1203,7 @@ const drawOne = (n)=>{
          wave repeated. Each ring is scaled per axis to cover that span. */
       const outer = own + HUB_ECHOES * HUB_ECHO_STEP;
       // The echo is drawn in the scenery's own pattern, as the stack is.
-      const echoStyle = decorStyleOf(n);
+      const echoStyle = decorStyleOf(n, HUB_TAG);
       const echoDash = (BORDER_STYLES[echoStyle] || BORDER_STYLES.solid).dash;
       // The rails of a double echo, as far apart as a double sheet's.
       const HUB_ECHO_GAP = 2.4;
@@ -1283,13 +1269,13 @@ const drawOne = (n)=>{
       }
       /* …the ripple with the rest of it: the stack waves when the stack
          is set to wave, not when the box in front of it does. */
-      const sheetWavy = decorStyleOf(n) === 'wavy';
+      const sheetWavy = decorStyleOf(n, LOCAL_TAG) === 'wavy';
       const sheetShape = (x, y)=> sheetWavy
         ? {tag:'path', attrs:{d: wavyRectPath(x, y, n.w, h, 0)}}
         : {tag:'rect', attrs:{x, y, width:n.w, height:h, rx:rad(sheetR)}};
       /* A sheet has a look of its own, solid unless chosen otherwise, so the
          stack's look is independent of the entry's. */
-      const sheetStyle = decorStyleOf(n);
+      const sheetStyle = decorStyleOf(n, LOCAL_TAG);
       const sheetDash = (BORDER_STYLES[sheetStyle] || BORDER_STYLES.solid).dash;
       const sheetDouble = sheetStyle === 'double';
       /* Moving, the sheets stream out like the echo's rings, one more than at
@@ -1423,7 +1409,7 @@ const drawOne = (n)=>{
         const a = below[at], b = below[(at + 1) % below.length];
         const lo = Math.min(a.x, b.x), hi = Math.max(a.x, b.x);
         const depth = cardImgB - ruleCut - n.y;
-        picW = Math.max(0, Math.min(hi - lo, depth / r)); picH = picW * r;
+        picW = Math.max(0, Math.min(hi - lo, depth / r, n.cardImgW == null ? Infinity : n.cardImgW)); picH = picW * r;
         picX = Math.min(Math.max(mid - picW / 2, lo), hi - picW);
         picY = cardImgB - ruleCut - picH;
         const L = {x: picX, y: cardImgB}, R = {x: picX + picW, y: cardImgB};
@@ -1480,6 +1466,8 @@ const drawOne = (n)=>{
     /* A picture pulled in from the sides stands in the middle of its band; at
        full width it reaches the border. */
     n.cardImgBand = {top: bandY - n.y, h: bandH, roomW: bandW, roomH};
+    // A figure's cut picture is held by a hand's resize at the size it shows.
+    if(figCutPts) Object.assign(n.cardImgBand, {picW, picH});
     if(n.image){
       /* Whatever of the band the picture leaves empty is filled with the same
          picture, enlarged and blurred, inside a viewport of the band so the
@@ -2021,25 +2009,19 @@ const drawOne = (n)=>{
     }
     /* A link to the entry, copied from beside it, so even a link node's address
        can be had. Just past the right edge near the top, shown with the grips. */
-    /* A split's ports are a portrait's: strips on the sides of the square its
-       dot is drawn in, caught along the whole side — outside the dot, which
-       carries the split along its line. */
+    /* A split's ports: four points round it, drawn as an entry's own port is,
+       come out when it is pointed at. A line is drawn out of one; the dot
+       itself only carries the split along its line. */
     if(isSplit){
       const ports = el('g', {class:'node-handles split-ports'}, controls);
-      const colour = portRingColor(n, 0) || (n.colors && n.colors[0]) || 'var(--ink)';
-      /* Thin strips touching the dot, as a portrait's touch its ring: the dot
-         as it is under the pointer, grown, since that is when they show. */
-      const dot = g.querySelector(':scope > circle.bio-ring');
-      const side0 = Math.max(n.w, n.h, dot ? 2 * SPLIT_HOVER_GROW * +dot.getAttribute('r') : 0) + SPLIT_PORT_W;
-      const box = {x: n.x + n.w/2 - side0/2, y: n.y + n.h/2 - side0/2, w: side0};
+      const cx = n.x + n.w/2, cy = n.y + n.h/2;
+      const colour = portRingColor(n, 0) || (n.colors && n.colors[0]) || null;
+      const away = {top: [0, -1], right: [1, 0], bottom: [0, 1], left: [-1, 0]};
       PORT_SIDES.forEach(side=>{
-        const band = splitBand(sideBandRect(box, side0, side, 0, BAND_HIT_DEFAULT), side);
-        const hit = Object.assign({}, band.hit), out = BAND_HIT_DEFAULT / 2;
-        if(side === 'top') hit.y -= out; else if(side === 'bottom') hit.y += out;
-        else if(side === 'left') hit.x -= out; else hit.x += out;
+        const x = cx + away[side][0] * SPLIT_PORT_OUT, y = cy + away[side][1] * SPLIT_PORT_OUT;
         const hg = el('g', {class:'node-handle split-port', 'data-side': side, 'data-ring': 0, 'data-id': n.id}, ports);
-        el('rect', Object.assign({class:'node-handle-hit'}, hit), hg);
-        el('rect', Object.assign({class:'node-handle-band split-port-band', style:`fill:${colour};`}, band.show), hg);
+        el('circle', {class:'node-handle-hit', cx: x.toFixed(2), cy: y.toFixed(2), r: SPLIT_PORT_HIT}, hg);
+        el('circle', {class:'split-port-dot', cx: x.toFixed(2), cy: y.toFixed(2), r: SPLIT_PORT_R}, hg);
         el('title', {}, hg).textContent = 'Drag from this port to draw a line out of the split';
         hg.addEventListener('mousedown', ev=> beginConnectorDrag(ev, liveN(), side, 0, colour));
         hg.addEventListener('click', ev=> ev.stopPropagation());

@@ -96,6 +96,7 @@ function cleanScenarios(v){
     const name = typeof s.name === 'string' ? s.name.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
     if(name) one.name = name;
     if(s.once === true && type !== 'start') one.once = true;
+    if(s.off === true) one.off = true;
     out.push(one);
   });
   return out;
@@ -103,6 +104,8 @@ function cleanScenarios(v){
 function scenarioList(){
   return (typeof SETTINGS !== 'undefined' && SETTINGS && Array.isArray(SETTINGS.scenarios)) ? SETTINGS.scenarios : [];
 }
+// What runs: a scenario switched off in the studio is kept, and does nothing.
+function scenariosOn(){ return scenarioList().filter(s=> !s.off); }
 /* Held back from this reader: shown by a scenario not yet fired, or hidden by
    one that has. Asked by nodeHidden, search and the text view; nothing during
    early start-up. */
@@ -110,7 +113,7 @@ function scenarioHeld(n){
   if(!n || !readOnlyView || !scnShown) return false;
   if(scnHidden.has(n.id)) return true;
   if(scnShown.has(n.id)) return false;
-  return scenarioList().some(s=> s.then.some(a=> a.do === 'show' && a.node === n.id));
+  return scenariosOn().some(s=> s.then.some(a=> a.do === 'show' && a.node === n.id));
 }
 /* Held back means not drawn at all, not a ghost. Run at the end of
    applyVisibility. */
@@ -137,7 +140,7 @@ function scenariosReset(){
    after any pass that changed a sum. */
 function scenariosMathCheck(){
   if(!readOnlyView || !scnShown) return;
-  scenarioList().forEach(s=>{
+  scenariosOn().forEach(s=>{
     if(s.when.type !== 'mathIs') return;
     const n = s.when.node && nodes.get(s.when.node);
     const v = !n || !n.math ? NaN : n.math === 'result' ? n.mathValue : mathNumberOf(n.label);
@@ -172,7 +175,7 @@ function predicateIs(p, type, node, value){
 /* Everything a trigger of this kind on this entry sets off. */
 function scenariosFire(type, node, depth, value){
   if(!readOnlyView || !scnShown || (depth || 0) > SCN_DEPTH) return;
-  scenarioList().forEach(s=>{
+  scenariosOn().forEach(s=>{
     const preds = [s.when].concat(s.also || []);
     const hit = preds.map((p, i)=> predicateIs(p, type, node, value) ? i : -1).filter(i=> i >= 0);
     if(!hit.length) return;
@@ -241,7 +244,7 @@ function playEntryAnim(id, anim, depth){
   });
   /* What follows an animation starts when it would end, timed, so the chain
      does not stop at a hidden entry. */
-  if(!scenarioList().some(s=> s.when.type === 'animEnd' && s.when.node === id)) return;
+  if(!scenariosOn().some(s=> s.when.type === 'animEnd' && s.when.node === id)) return;
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const t = setTimeout(()=>{
     scnTimers = scnTimers.filter(x=> x !== t);
@@ -393,13 +396,13 @@ function entryInSight(n){
 var scnViewAsked = false;
 function scenariosInView(){
   if(!readOnlyView || !scnShown || scnViewAsked) return;
-  if(!scenarioList().some(s=> s.when.type === 'inView' && !(s.once && scnSeen.has(s.id)))) return;
+  if(!scenariosOn().some(s=> s.when.type === 'inView' && !(s.once && scnSeen.has(s.id)))) return;
   scnViewAsked = true;
   requestAnimationFrame(()=>{
     scnViewAsked = false;
     if(!readOnlyView || !scnShown) return;
     const sight = new Map();
-    scenarioList().forEach(s=>{
+    scenariosOn().forEach(s=>{
       if(s.when.type !== 'inView') return;
       const id = s.when.node;
       if(!sight.has(id)) sight.set(id, entryInSight(nodes.get(id)));

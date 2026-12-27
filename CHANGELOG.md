@@ -6,6 +6,25 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.46.2 — "Each in its place" (2026-12-27)
+
+- A scenario can be switched off in the studio and kept; the pictures the scenarios show are listed in My files.
+- Writing in a figure, the field stands where its words are drawn, as a template's stand off its middle. On a phone the entry's sheet no longer rises with the keyboard for a field that is not in it, and a tap on open paper puts away the text toolbar.
+- A picture pop-up opens growing smoothly from the size it is given.
+- Each scenery tag has a row of its own on the style bar, under the tag drawn as a tag, between the bar's usual dividers, and a look of its own.
+- The scripts studio and the panels of the top bar close one another instead of standing on top of each other.
+- A figure cut to its picture, made larger, keeps its picture the size it was and grows under it.
+- A switch is a box like any other, its lever drawn inside it: it turns, takes ports and is picked as a box does, and the lever lies over its lines.
+- The logo's size is kept on a phone too.
+- With bridges on, every crossing at a right angle has one: where the level line cannot hop, the upright one does.
+- On a phone the port a line is being drawn from stays lit; a split's ports are its four points again.
+- In the reader's view on a phone the language button stands beside the owner's face, not over the title.
+- A lineage's head on a merge's bar may stop at the junction when that is the first point on its way.
+- An open arrowhead and its button are two sides with no base.
+- Past a split, a child is kin to its parent alone; the parent is kin to every child.
+- Many language tabs no longer overlap or run out of their entry: the entry widens for them.
+- A drawer grows out of its tab, with nothing appearing round it first.
+
 ## 0.46.1 — "Halfway" (2026-12-27)
 
 - Suggestions and About close on their own button again, and a button pressed on the top bar while one of them is open closes it and opens its own.

@@ -462,11 +462,10 @@
       await wait(80);
       const g = ()=> document.querySelector(`.node[data-id="${lv}"]`);
       /* Picked, it glows; no frame. */
-      out.leverPicked = /drop-shadow/.test(getComputedStyle(g().querySelector('.lever-face')).filter) &&
-        getComputedStyle(g().querySelector(':scope > rect:not(.node-hover-pad)')).strokeDasharray === 'none';
+      out.leverPicked = /drop-shadow/.test(getComputedStyle(g().querySelector(':scope > rect:not(.node-hover-pad)')).filter);
       deselect();
       const box = g().querySelector(':scope > rect:not(.node-hover-pad)');
-      out.leverBare = g().classList.contains('node-lever') && getComputedStyle(box).stroke === 'rgba(0, 0, 0, 0)' &&
+      out.leverBare = g().classList.contains('node-lever') && getComputedStyle(box).stroke !== 'rgba(0, 0, 0, 0)' &&
                       !g().querySelector('.lever-stop');
       out.leverNum = g().querySelector('.lever-num').textContent;
       g().querySelector('.lever-hit').dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
@@ -558,7 +557,7 @@
       openPresetMenu(null); closeAddFab();
       return out;
     });
-    check('a lever is a block with its position on it and a stick, with no box round it',
+    check('a lever is a box with a block showing its position and a stick in it',
           r.leverBare && r.leverPicked && r.leverNum === '1' && r.leverNum2 === '2', JSON.stringify([r.leverBare, r.leverPicked, r.leverNum, r.leverNum2]));
     check('the operator stands on the joint of its two lines, where its point was', r.overJoint);
     check('a number is its own size and opens no drawer; a sum stands over its middle with one operator, counts as it is typed, and goes with its line in one undo',
@@ -589,7 +588,7 @@
         const faint = getComputedStyle(probe).color; probe.remove();
         /* The morning's frame gave way to the glow by the evening's list. */
         out.frame = [cs.strokeDasharray, cs.stroke, faint];
-        out.leverFrame = cs.strokeDasharray === 'none' && cs.stroke === 'rgba(0, 0, 0, 0)' && /drop-shadow/.test(getComputedStyle(g().querySelector('.lever-face')).filter); }
+        out.leverFrame = cs.strokeDasharray === 'none' && cs.stroke !== 'rgba(0, 0, 0, 0)' && /drop-shadow/.test(cs.filter); }
       /* …and its menu has a range and a step: from 0 by 0.5 to 2 is five
          positions, and the block writes the value. */
       buildLeverMenu(lv);
@@ -700,7 +699,7 @@
       openPresetMenu(null);
       return out;
     });
-    check('a picked lever has no frame and glows, as any picked entry does', r.leverFrame, JSON.stringify(r.frame));
+    check('a picked lever is framed and glows as any picked entry does', r.leverFrame, JSON.stringify(r.frame));
     check('a figure picked in the maker takes away the pop-up card\'s whole row, unticked', r.popRow, JSON.stringify(r.popRow));
     check('a lever has a range and a step, which say how many positions there are, and its block writes the value',
           r.fields && r.rangeKept && r.inks && r.blockShows === '0' && r.blockNext === '0.5',
@@ -752,7 +751,7 @@
       closeSwitchMenu();
       /* …and lit as one drawing: the glow is the whole face's. */
       selectNode('lv1'); await wait(40);
-      out.oneGlow = /drop-shadow/.test(getComputedStyle(document.querySelector('.node[data-id="lv1"] .lever-face')).filter) &&
+      out.oneGlow = /drop-shadow/.test(getComputedStyle(document.querySelector('.node[data-id="lv1"] > :is(rect, path):not(.node-hover-pad)')).filter) &&
                     getComputedStyle(document.querySelector('.node[data-id="lv1"] .lever-knob')).filter === 'none';
       deselect();
 
@@ -879,7 +878,7 @@
     check('a switch travels from left to right, in one look, set up from its bar and not a right click',
           r.lean.every(Boolean) && r.noRightClick && r.onBar && r.menuOpen && r.leftKept && r.rightDropped && r.noLooks,
           JSON.stringify([r.lean, r.noRightClick, r.onBar, r.menuOpen, r.leftKept, r.rightDropped, r.noLooks]));
-    check('a picked switch glows as one drawing, whatever look it was given', r.oneGlow);
+    check('a picked switch glows as its box, whatever look it was given', r.oneGlow);
     check('each operator of a sum of three stands on a joint of its own', r.ownJoints, JSON.stringify(r.plates));
     check('a note carried round a bend keeps to its side of the line', JSON.stringify(r.turns) === '[-1,1,1]', JSON.stringify(r.turns));
     check('a picked connector stays picked when its end lands on another port', r.keptPicked);
@@ -1033,4 +1032,27 @@
     check('a picture grows to the screen\'s longer side, and goes', r.picture && r.cleared, JSON.stringify(r));
     check('a flight back returns to the view the first flight left', r.back, JSON.stringify(r));
     check('the studio writes a caption, a flight with no entry and a picture', r.studio, JSON.stringify(r));
+  });
+  await scenario("a scenario is switched off in the studio and kept, and its pictures are among the chart's files", async () => {
+    const r = await page.evaluate(async ()=>{
+      const wait = ms=> new Promise(res=> setTimeout(res, ms));
+      const c = document.createElement('canvas'); c.width = 4; c.height = 4;
+      const pic = c.toDataURL('image/png');
+      applyEdit(()=>{ SETTINGS.scenarios = [{id: 'so1', name: 'Opening', when: {type: 'start'}, then: [{do: 'picture', src: pic}]}]; });
+      setStudio(true); await wait(250);
+      const sw = document.querySelector('#studioPanel .scn-on input');
+      const was = sw && sw.checked;
+      if(sw) sw.click();
+      await wait(120);
+      const card = document.querySelector('#studioPanel .scn-card');
+      const out = {was, off: SETTINGS.scenarios[0].off === true, kept: SETTINGS.scenarios.length === 1,
+        dimmed: !!card && card.classList.contains('off'), running: scenariosOn().length,
+        stored: /"off":true/.test(chartFileText())};
+      setStudio(false);
+      out.file = chartFiles().some(f=> f.src === pic && f.name === 'Opening');
+      return out;
+    });
+    check('a scenario switched off in the studio stays in the chart, marked off, and runs no more',
+      r.was === true && r.off && r.kept && r.dimmed && r.running === 0 && r.stored, JSON.stringify(r));
+    check('…and a picture a scenario shows is listed among the chart\'s files, under the scenario\'s name', r.file, JSON.stringify(r));
   });
