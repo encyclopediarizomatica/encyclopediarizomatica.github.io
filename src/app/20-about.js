@@ -3,9 +3,14 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.45.0';
+const APP_VERSION = '0.46.0';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.46.0', date:'2026-12-27', title:'Over the screen', notes:[
+'Three new steps in the scenarios studio. Say puts words over the middle of the screen for some seconds, steady or blinking; a picture is one the owner chooses from a file, which turns as it grows from a point until it fills the screen. Both lie over everything and never in the way: the reader goes on panning, zooming and pressing entries under them.',
+'Fly to can take the view just past the outermost entries on one side of the chart, right, left, above or below, and back to where the first such flight left. Those flights glide, always in the same 1.2 s, so the step after one can wait just that long; a hand on the chart stops a flight where it is.',
+'A chart that reaches the page after it opened, such as the newest Save on the site, starts its scenarios again when they are not the ones that started.'
+]},
   {v:'0.45.0', date:'2026-12-26', title:'Lines of their own', notes:[
 'The chart\'s file is form 8: each line is a record of its own in connectors, from one entry to another with how it is drawn, rather than an entry naming its parent with its look kept apart in edgeStyles. A second line between the same two says again: 2, and an entry\'s word for its line is each line\'s label.',
 'A chart of an older form opens as before and is written in form 8 at its next Save or Export, each of the owner\'s charts on its own; a draft, a Save waiting in the outbox and a look back at an old save read as they did.',

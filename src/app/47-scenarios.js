@@ -24,7 +24,15 @@ var SCN_VALUED = ['switchAt', 'mathIs'];
 var scnMathWas = new Map();
 /* `set` puts a number into a number entry:
    for the reader, as their own presses of a lever are, never saved. */
-var SCN_ACTIONS = ['show', 'hide', 'fly', 'anim', 'set'];
+var SCN_ACTIONS = ['show', 'hide', 'fly', 'anim', 'set', 'say', 'picture'];
+/* Where a fly step takes the view: to its entry, just past one side of
+   everything drawn, or back to where the scenarios' first flight left. */
+var SCN_FLY_TO = ['entry', 'right', 'left', 'above', 'below', 'back'];
+/* Seconds a caption or a picture stays on the screen, unless it says. */
+/* A flight past an edge or back always takes the same time, so the step
+   after it can wait just that long. */
+var SCN_FLY_SECS = 1.2;
+var SCN_SAY_SECS = 3, SCN_PICTURE_SECS = 4, SCN_SHOW_MAX = 600;
 var SCN_ANIMS = ['pulse', 'glow', 'shake'];
 /* How long each animation runs (style.css, .node.scn-*), so what follows
    it can start when it ends even on an entry that is not drawn. */
@@ -62,6 +70,21 @@ function cleanScenarios(v){
       const b = {do: a.do};
       if(typeof a.node === 'string' && a.node) b.node = a.node;
       if(a.do === 'anim') b.anim = SCN_ANIMS.includes(a.anim) ? a.anim : 'pulse';
+      if(a.do === 'fly' && SCN_FLY_TO.includes(a.to) && a.to !== 'entry'){ b.to = a.to; delete b.node; }
+      if(a.do === 'say'){
+        b.text = typeof a.text === 'string' ? a.text.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+        if(a.blink === true) b.blink = true;
+      }
+      if(a.do === 'picture'){
+        if(typeof a.src === 'string' && pictureSrcOk(a.src)) b.src = a.src;
+        const turns = Number(a.turns);
+        if(Number.isFinite(turns) && turns !== 0) b.turns = Math.max(-20, Math.min(20, Math.round(turns * 100) / 100));
+      }
+      if(a.do === 'say' || a.do === 'picture'){
+        const secs = Number(a.secs);
+        if(Number.isFinite(secs) && secs > 0) b.secs = Math.min(SCN_SHOW_MAX, Math.round(secs * 10) / 10);
+        delete b.node;
+      }
       if(a.do === 'set') b.value = Number.isFinite(Number(a.value)) && a.value !== '' && a.value !== null ? Number(a.value) : 0;
       const w = Number(a.wait);
       if(Number.isFinite(w) && w > 0) b.wait = Math.min(SCN_WAIT_MAX, Math.round(w * 10) / 10);
@@ -107,6 +130,7 @@ function scenariosReset(){
   scnTimers = [];
   scnShown = new Set(); scnHidden = new Set(); scnSeen = new Set(); scnInside = new Map();
   scnMathWas = new Map();
+  scnStageClear();
   if(mathSets.size){ const set = [...mathSets.keys()]; mathSets.clear(); readerTurned(set); }
 }
 /* Every "holds the number" scenario whose entry just reached it, at opening and
@@ -178,6 +202,9 @@ function scenarioSteps(steps, depth){
   const appeared = [], went = [], anims = [];
   let counted = false;
   steps.forEach(a=>{
+    if(a.do === 'say'){ scnSay(a); return; }
+    if(a.do === 'picture'){ scnPicture(a); return; }
+    if(a.do === 'fly' && a.to){ scnFlyTo(a.to); return; }
     const n = a.node && nodes.get(a.node);
     if(!n) return;
     if(a.do === 'show'){
@@ -188,7 +215,7 @@ function scenarioSteps(steps, depth){
       const was = scenarioHeld(n);
       scnHidden.add(n.id);
       if(!was) went.push(n.id);
-    } else if(a.do === 'fly') flyToNode(n.id);
+    } else if(a.do === 'fly'){ scnKeepHome(); scnGlideOff(); flyToNode(n.id); }
     else if(a.do === 'anim') anims.push(a);
     else if(a.do === 'set' && n.math === 'number'){ mathSets.set(n.id, a.value); counted = true; }
   });
@@ -222,6 +249,116 @@ function playEntryAnim(id, anim, depth){
   }, reduced ? 0 : SCN_ANIM_MS[kind]);
   scnTimers.push(t);
 }
+/* ---- What a scenario puts over the screen and where it takes the view ----
+   Over everything and never in the way: the reader goes on using the chart
+   under a caption or a picture. */
+var scnStage = null;
+var scnGlide = null;          // the view on its way somewhere: {raf}
+var scnHome = null;           // the view the first flight left, for 'back'
+function scnReduced(){ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+function scnStageEl(){
+  if(scnStage && scnStage.isConnected) return scnStage;
+  scnStage = document.createElement('div');
+  scnStage.className = 'scn-stage';
+  scnStage.setAttribute('aria-live', 'polite');
+  document.body.appendChild(scnStage);
+  return scnStage;
+}
+function scnStageClear(){
+  scnGlideOff();
+  scnHome = null;
+  if(scnStage) scnStage.textContent = '';
+}
+/* On the stage for its seconds, then faded and gone; a timer like the
+   steps', so Reset takes it away too. */
+function scnOnStage(el, secs){
+  scnStageEl().appendChild(el);
+  const t = setTimeout(()=>{
+    scnTimers = scnTimers.filter(x=> x !== t);
+    el.classList.add('scn-going');
+    setTimeout(()=> el.remove(), 400);
+  }, secs * 1000);
+  scnTimers.push(t);
+}
+function scnSay(a){
+  if(!a.text) return;
+  const el = document.createElement('div');
+  el.className = 'scn-say' + (a.blink && !scnReduced() ? ' scn-blink' : '');
+  el.textContent = a.text;
+  scnOnStage(el, a.secs || SCN_SAY_SECS);
+}
+/* The picture turns as it grows from a point to the screen's longer side,
+   which it reaches as its seconds end. */
+function scnPicture(a){
+  if(!a.src) return;
+  const secs = a.secs || SCN_PICTURE_SECS;
+  const img = document.createElement('img');
+  img.className = 'scn-picture';
+  img.alt = '';
+  img.decoding = 'async';
+  img.src = shownSrc(a.src);
+  const side = Math.max(window.innerWidth || 0, window.innerHeight || 0, 1);
+  img.style.width = img.style.height = side + 'px';
+  const turn = (a.turns != null ? a.turns : 1) * 360;
+  if(img.animate && !scnReduced()){
+    img.animate([{transform: 'scale(0.02) rotate(0deg)'}, {transform: 'scale(1) rotate(' + turn + 'deg)'}],
+      {duration: secs * 1000, easing: 'ease-in', fill: 'forwards'});
+  } else img.style.transform = 'none';
+  scnOnStage(img, secs);
+}
+function scnKeepHome(){ if(!scnHome) scnHome = {vx, vy, vs}; }
+function scnGlideOff(){
+  if(scnGlide) cancelAnimationFrame(scnGlide.raf);
+  scnGlide = null;
+}
+/* Just past one side of every entry a reader is shown, at the scale the
+   view has; or back. */
+function scnFlyTo(to){
+  const r = svg.getBoundingClientRect();
+  if(!r.width || !r.height) return;
+  if(to === 'back'){
+    const home = scnHome;
+    scnHome = null;
+    if(home) scnGlideTo(home.vx, home.vy, home.vs);
+    return;
+  }
+  const shown = [...nodes.values()].filter(n=> !nodeHidden(n) && !scenarioHeld(n));
+  if(!shown.length) return;
+  scnKeepHome();
+  const gap = 24 / vs;
+  let cx = (r.width / 2 - vx) / vs, cy = (r.height / 2 - vy) / vs;
+  const halfW = r.width / 2 / vs, halfH = r.height / 2 / vs;
+  if(to === 'right') cx = Math.max(...shown.map(n=> n.x + n.w)) + gap + halfW;
+  else if(to === 'left') cx = Math.min(...shown.map(n=> n.x)) - gap - halfW;
+  else if(to === 'below') cy = Math.max(...shown.map(n=> n.y + n.h)) + gap + halfH;
+  else if(to === 'above') cy = Math.min(...shown.map(n=> n.y)) - gap - halfH;
+  scnGlideTo(r.width / 2 - cx * vs, r.height / 2 - cy * vs, vs);
+}
+/* The middle of the view travels and the scale changes by its ratio, so a
+   flight that zooms does not swing; a hand on the chart stops it there. */
+function scnGlideTo(tx, ty, ts){
+  scnGlideOff();
+  const r = svg.getBoundingClientRect();
+  const W = r.width / 2, H = r.height / 2;
+  const from = {x: (W - vx) / vs, y: (H - vy) / vs, s: vs};
+  const to = {x: (W - tx) / ts, y: (H - ty) / ts, s: ts};
+  const ms = scnReduced() ? 0 : SCN_FLY_SECS * 1000;
+  const t0 = performance.now();
+  const glide = {raf: 0};
+  const step = now=>{
+    const k = ms ? Math.min(1, (now - t0) / ms) : 1;
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    vs = from.s * Math.pow(to.s / from.s, e);
+    vx = W - (from.x + (to.x - from.x) * e) * vs;
+    vy = H - (from.y + (to.y - from.y) * e) * vs;
+    applyTransform();
+    if(k < 1 && scnGlide === glide) glide.raf = requestAnimationFrame(step);
+    else if(scnGlide === glide) scnGlide = null;
+  };
+  scnGlide = glide;
+  glide.raf = requestAnimationFrame(step);
+}
+['pointerdown', 'wheel', 'touchstart'].forEach(type=> svg.addEventListener(type, scnGlideOff, {capture: true, passive: true}));
 function scenariosPressed(id){
   if(!readOnlyView || !scnShown) return;
   scenariosFire('press', id, 0);
@@ -277,10 +414,18 @@ function scenariosInView(){
    cover an entry with the view still. */
 setInterval(scenariosInView, 300);
 /* The chart opened, or Play pressed: what is set off by opening it. */
+var scnStartedOn = null;
 function scenariosStart(){
   if(!readOnlyView || !scnShown) return;
+  scnStartedOn = JSON.stringify(scenarioList());
   scenariosFire('start', null, 0);
   scenariosInView();
+}
+/* A chart that came after the page opened (takeLiveChart) is opened
+   again, if its scenarios are not the ones that started. */
+function scenariosAfresh(){
+  if(!readOnlyView || !scnShown || JSON.stringify(scenarioList()) === scnStartedOn) return;
+  scenariosReset(); applyVisibility(); scenariosStart();
 }
 svg.addEventListener('click', ev=>{
   const g = ev.target && ev.target.closest && ev.target.closest('.node');

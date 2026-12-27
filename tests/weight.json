@@ -1,7 +1,7 @@
 {
   "$comment": "What a reader downloads, gzipped, in bytes, and every change of it with why. Read and written by tools/weight.py; held by tests/build_guard.py both ways (see tools/weight.py).",
-  "reader": 223333,
-  "page": 21157,
+  "reader": 224701,
+  "page": 21156,
   "ledger": [
     {
       "date": "2026-11-21",
@@ -271,6 +271,14 @@
       "reader": 223333,
       "page": 21157,
       "why": "0.42.4 and 0.42.5: a figure card's picture in its room, cut at the rule with the picture growing out of the cut; a card picture's least depth; port dots by border; split ports as a portrait's; template words in the roomiest place"
+    },
+    {
+      "date": "2026-12-27",
+      "version": "0.46.0",
+      "reader": 224701,
+      "page": 21156,
+      "why": "0.46.0: scenario steps over the screen — a caption (say), a picture that turns and grows, a flight past an edge of the chart and back, and scenarios started again for a chart that came after the page opened",
+      "notLazy": "scenarios play only for readers: the caption, the picture, the glide past an edge and back all run on every reader's page whose chart has them; only the studio's rows that write them went lazy (47b)"
     }
   ]
 }

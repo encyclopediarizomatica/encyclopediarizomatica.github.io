@@ -30,7 +30,8 @@ function setBackground(change, typed){
   applyEdit(()=>{ if(clean) SETTINGS.background = clean; else delete SETTINGS.background; });
   if(!typed) buildBackgroundMenu();
 }
-function backgroundFromFile(file, max = BG_IMAGE_MAX){
+/* `clear`: a picture whose ground shows through stays able to, as a PNG. */
+function backgroundFromFile(file, max = BG_IMAGE_MAX, clear = false){
   return new Promise((resolve, reject)=>{
     const reader = new FileReader();
     reader.onerror = ()=> reject(new Error('could not read "' + file.name + '".'));
@@ -46,7 +47,8 @@ function backgroundFromFile(file, max = BG_IMAGE_MAX){
         c.width = Math.max(1, Math.round(img.width * k));
         c.height = Math.max(1, Math.round(img.height * k));
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        resolve(c.toDataURL(/png/i.test(file.type) ? 'image/png' : 'image/jpeg', 0.88));
+        const png = /png/i.test(file.type) || (clear && !/jpe?g/i.test(file.type));
+        resolve(c.toDataURL(png ? 'image/png' : 'image/jpeg', 0.88));
       };
       img.src = reader.result;
     };

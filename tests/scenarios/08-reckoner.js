@@ -968,3 +968,65 @@
     check('a number takes its own colour from the bar, which no other entry shows', r.row && r.typed && r.notOthers, JSON.stringify(r));
   });
 
+
+  await scenario("a caption over the screen, a flight past the right edge and back, and a picture that turns and grows", async () => {
+    const r = await page.evaluate(async ()=>{
+      const out = {};
+      const wait = ms=> new Promise(res=> setTimeout(res, ms));
+      /* A ring of its own as the picture: rings, a seven-point star and dots. */
+      const star = [...Array(7)].map((_, i)=>{ const a = i * 4 * Math.PI / 7 - Math.PI / 2; return (50 + 40 * Math.cos(a)).toFixed(1) + ',' + (50 + 40 * Math.sin(a)).toFixed(1); }).join(' ');
+      const ring = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="#6a2c8a">'
+        + '<circle cx="50" cy="50" r="48"/><circle cx="50" cy="50" r="43"/><polygon points="' + star + '"/></svg>');
+      applyEdit(()=>{
+        workingNodes.push(['ovA', 'Left', null, null, null, null, {pos: [0, 0]}]);
+        workingNodes.push(['ovB', 'Right', null, null, null, null, {pos: [3000, 200]}]);
+        SETTINGS.scenarios = [{id: 'ov', when: {type: 'start'}, then: [
+          {do: 'say', text: 'Hello world!', blink: true, secs: 0.6},
+          {do: 'fly', to: 'right', node: 'ovA', wait: 0.6},
+          {do: 'picture', src: ring, secs: 0.8, turns: 2, wait: SCN_FLY_SECS},
+          {do: 'fly', to: 'back', wait: 0.8}
+        ]}];
+      });
+      out.cleaned = JSON.stringify(cleanScenarios(SETTINGS.scenarios)[0].then.map(a=> [a.do, a.to || a.text || (a.src ? 'src' : ''), a.secs || 0, a.node || '']));
+      vs = 1; vx = 100; vy = 80; applyTransform();
+      const home = {vx, vy, vs};
+      setReaderPreview(true); await wait(150);
+      scenariosReset(); applyVisibility(); scenariosStart(); await wait(60);
+      const say = document.querySelector('.scn-stage .scn-say');
+      out.say = !!say && say.textContent === 'Hello world!' && say.classList.contains('scn-blink')
+        && getComputedStyle(say).pointerEvents === 'none' && getComputedStyle(document.querySelector('.scn-stage')).pointerEvents === 'none';
+      /* Under the caption the chart still answers. */
+      const rect = svg.getBoundingClientRect();
+      const under = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      out.under = !!under && (under === svg || svg.contains(under));
+      await wait(1100);
+      out.sayGone = !document.querySelector('.scn-stage .scn-say');
+      await wait(900);
+      out.landed = !scnGlide;
+      const b = nodes.get('ovB');
+      const left = (0 - vx) / vs;
+      out.past = left > b.x + b.w && left < b.x + b.w + 60 / vs;
+      out.scale = vs === 1;
+      await wait(150);
+      const img = document.querySelector('.scn-stage .scn-picture');
+      out.picture = !!img && parseFloat(img.style.width) === Math.max(innerWidth, innerHeight);
+      await wait(2200);
+      out.back = Math.abs(vx - home.vx) < 0.5 && Math.abs(vy - home.vy) < 0.5 && vs === home.vs;
+      out.cleared = !document.querySelector('.scn-stage .scn-picture');
+      setReaderPreview(false); await wait(100);
+      /* The studio writes each of them. */
+      document.getElementById('studioToggle').click(); await wait(80);
+      const rows = [...document.querySelectorAll('#studioList .scn-action')];
+      out.studio = rows.length === 4 && !!rows[0].querySelector('.scn-text') && rows[1].querySelectorAll('.scn-chip').length === 0
+        && !!rows[2].querySelector('.scn-picture-pick img');
+      document.getElementById('studioToggle').click();
+      return out;
+    });
+    check('a scenario step keeps what a caption, a flight past an edge and a picture need, and nothing else',
+          r.cleaned === JSON.stringify([['say', 'Hello world!', 0.6, ''], ['fly', 'right', 0, ''], ['picture', 'src', 0.8, ''], ['fly', 'back', 0, '']]), r.cleaned);
+    check('a caption blinks over the middle of the screen, with the chart answering under it, and goes', r.say && r.under && r.sayGone, JSON.stringify(r));
+    check('a flight past the right edge leaves the screen\'s left edge just past the rightmost entry', r.landed && r.past && r.scale, JSON.stringify(r));
+    check('a picture grows to the screen\'s longer side, and goes', r.picture && r.cleared, JSON.stringify(r));
+    check('a flight back returns to the view the first flight left', r.back, JSON.stringify(r));
+    check('the studio writes a caption, a flight with no entry and a picture', r.studio, JSON.stringify(r));
+  });
