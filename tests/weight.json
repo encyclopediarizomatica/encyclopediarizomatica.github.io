@@ -1,6 +1,6 @@
 {
   "$comment": "What a reader downloads, gzipped, in bytes, and every change of it with why. Read and written by tools/weight.py; held by tests/build_guard.py both ways (see tools/weight.py).",
-  "reader": 224252,
+  "reader": 225646,
   "page": 21198,
   "ledger": [
     {
@@ -274,10 +274,18 @@
     },
     {
       "date": "2026-12-27",
-      "version": "0.45.2",
-      "reader": 224252,
+      "version": "0.46.0",
+      "reader": 224701,
+      "page": 21156,
+      "why": "0.46.0: scenario steps over the screen — a caption (say), a picture that turns and grows, a flight past an edge of the chart and back, and scenarios started again for a chart that came after the page opened",
+      "notLazy": "scenarios play only for readers: the caption, the picture, the glide past an edge and back all run on every reader's page whose chart has them; only the studio's rows that write them went lazy (47b)"
+    },
+    {
+      "date": "2026-12-27",
+      "version": "0.46.1",
+      "reader": 225646,
       "page": 21198,
-      "why": "0.45.2, the owner's list of 27.12: the logo's size, a scenery row on the entry's own bar, a split's relatives lit, the window watch for late parts; each a few lines every reader's page runs"
+      "why": "0.46.1, the owner's list of 27.12: the logo's size, a scenery row on the entry's own bar, a split's relatives lit, the window watch for late parts; each a few lines every reader's page runs"
     }
   ]
 }

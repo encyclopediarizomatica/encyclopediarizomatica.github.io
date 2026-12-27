@@ -4279,6 +4279,8 @@ body.reader-preview .studio-foot .scn-add{display:none;}
 .scn-not.on{border-style:solid;border-color:var(--accent);color:var(--accent);}
 .scn-also{margin-left:14px;}
 .scn-join{font-weight:600;}
+.scn-text{font:inherit;flex:1 1 9em;min-width:6em;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 4px;}
+.scn-picture-pick img.scn-pic{height:18px;width:18px;object-fit:contain;}
 .scn-wait{display:inline-flex;align-items:center;gap:3px;}
 .scn-secs{font:inherit;width:4.2em;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 4px;}
 .scn-x{font:inherit;margin-left:auto;background:none;border:0;color:var(--ink-faint);cursor:pointer;padding:2px 4px;}
@@ -4299,6 +4301,17 @@ body.scn-picking svg#canvas, body.scn-picking svg#canvas *{cursor:crosshair !imp
 @keyframes scn-glow{0%,100%{filter:none;}50%{filter:drop-shadow(0 0 8px var(--accent)) drop-shadow(0 0 3px var(--accent));}}
 @keyframes scn-shake{0%,100%{translate:0 0;}20%{translate:-6px 0;}40%{translate:6px 0;}60%{translate:-4px 0;}80%{translate:4px 0;}}
 @media (prefers-reduced-motion: reduce){ .node.scn-pulse, .node.scn-glow, .node.scn-shake{animation:none;} }
+/* What a scenario puts over the screen: never in the reader's way. */
+/* Centred by their own middle, as a picture larger than the screen is. */
+.scn-stage{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;}
+.scn-stage > *{position:absolute;left:50%;top:50%;translate:-50% -50%;pointer-events:none;transition:opacity .4s ease;}
+.scn-stage > .scn-going{opacity:0;}
+.scn-say{max-width:90vw;padding:.2em .5em;text-align:center;font-weight:700;font-size:clamp(28px, 8vw, 84px);line-height:1.1;
+  color:var(--ink);text-shadow:0 0 .12em var(--bg), 0 0 .3em var(--bg);overflow-wrap:anywhere;}
+.scn-say.scn-blink{animation:scn-blink 1s steps(1, end) infinite;}
+@keyframes scn-blink{0%{opacity:1;}50%{opacity:.12;}}
+.scn-picture{object-fit:contain;max-width:none;transform:scale(.02);will-change:transform;user-select:none;-webkit-user-select:none;}
+@media (prefers-reduced-motion: reduce){ .scn-picture{transform:none;} }
 
 /* A reading is words of its own over a word:
    it takes nothing of the word's look but its size. What it is given of

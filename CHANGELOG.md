@@ -6,7 +6,7 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
-## 0.45.2 — "Halfway" (2026-12-27)
+## 0.46.1 — "Halfway" (2026-12-27)
 
 - Suggestions and About close on their own button again, and a button pressed on the top bar while one of them is open closes it and opens its own.
 - A connector that steps between two entries turns halfway between them and moves its step with the middle as either entry is carried, instead of turning by the source and jumping between lanes; the line out of a merge or a sum turns halfway too. A short gap still leaves the head its whole stretch.
@@ -24,6 +24,13 @@ Releases before 0.9.0 were not numbered.
 - An entry's scenery tags are styled from its own style bar, with the tags it applies to named beside the row, instead of from a bar of their own.
 - Picking an entry joined through a split keeps the split's other parents and children lit too.
 - The lists in an entry's panel, Medium among them, are drawn as the panel's fields are again; the Node manager and the maker of a node of your own fade as they close on the site too; and a figure card's picture is resized as a plain card's is, smaller than the figure's room as well.
+
+## 0.46.0 — "Over the screen" (2026-12-27)
+
+- Three new steps in the scenarios studio. Say puts words over the middle of the screen for some seconds, steady or blinking; a picture is one the owner chooses from a file, which turns as it grows from a point until it fills the screen. Both lie over everything and never in the way: the reader goes on panning, zooming and pressing entries under them.
+- Fly to can take the view just past the outermost entries on one side of the chart, right, left, above or below, and back to where the first such flight left. Those flights glide, always in the same 1.2 s, so the step after one can wait just that long; a hand on the chart stops a flight where it is.
+- A chart that reaches the page after it opened, such as the newest Save on the site, starts its scenarios again when they are not the ones that started.
+- Picking a figure in the maker of entries hides the pop-up card's row and unticks it, as it was meant to; it threw an error instead and left the row standing.
 
 ## 0.45.1 — "At once" (2026-12-27)
 

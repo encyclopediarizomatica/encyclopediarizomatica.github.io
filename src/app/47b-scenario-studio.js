@@ -119,6 +119,82 @@ function scnPredicateParts(row, p, set){
     row.appendChild(num);
   }
 }
+/* Seconds something stays on the screen. */
+function scnSecsField(a, set, fallback){
+  const sec = scnEl('input', 'scn-secs');
+  sec.type = 'number'; sec.min = '0.1'; sec.max = String(SCN_SHOW_MAX); sec.step = '0.1';
+  sec.inputMode = 'decimal'; sec.placeholder = String(fallback);
+  sec.value = a.secs ? String(a.secs) : '';
+  sec.title = 'Seconds it stays on the screen';
+  sec.addEventListener('change', ()=>{
+    const v = parseFloat(String(sec.value).replace(',', '.'));
+    set(b=>{ if(v > 0) b.secs = v; else delete b.secs; });
+  });
+  sec.addEventListener('keydown', ev=> ev.stopPropagation());
+  const lab = scnEl('label', 'scn-wait');
+  lab.appendChild(scnEl('span', 'scn-word', 'for'));
+  lab.appendChild(sec);
+  lab.appendChild(scnEl('span', 'scn-word', 's'));
+  return lab;
+}
+/* A caption over the middle of the screen, steady or blinking. */
+function scnSayParts(row, a, set){
+  const t = scnEl('input', 'scn-text');
+  t.type = 'text'; t.maxLength = 200;
+  t.value = a.text || '';
+  t.placeholder = 'What it says';
+  t.title = 'Words shown over the middle of the screen; the chart can still be used under them';
+  t.addEventListener('change', ()=> set(b=>{ b.text = t.value; }));
+  t.addEventListener('keydown', ev=>{ if(ev.key === 'Enter') t.blur(); ev.stopPropagation(); });
+  row.appendChild(t);
+  row.appendChild(scnSelect(['steady', 'blink'], ['steady', 'blinking'], a.blink ? 'blink' : 'steady',
+    v=> set(b=>{ if(v === 'blink') b.blink = true; else delete b.blink; })));
+  row.appendChild(scnSecsField(a, set, SCN_SAY_SECS));
+}
+/* A picture of the owner's, best with a clear ground, that turns and grows
+   from the middle of the screen until it fills it. */
+const scnPictureFile = document.createElement('input');
+scnPictureFile.type = 'file';
+scnPictureFile.accept = 'image/png,image/webp,image/gif,image/svg+xml,image/jpeg';
+scnPictureFile.hidden = true;
+document.body.appendChild(scnPictureFile);
+var scnPictureFor = null;
+scnPictureFile.addEventListener('change', ()=>{
+  const f = scnPictureFile.files && scnPictureFile.files[0];
+  scnPictureFile.value = '';
+  const set = scnPictureFor;
+  scnPictureFor = null;
+  if(!f || !set) return;
+  backgroundFromFile(f, 1600, true).then(src=> set(b=>{ b.src = src; }))
+    .catch(err=> flashStatus(String(err && err.message || err)));
+});
+function scnPictureParts(row, a, set){
+  const pick = scnEl('button', 'scn-chip scn-picture-pick' + (a.src ? ' has-entry' : ' empty'));
+  pick.type = 'button';
+  if(a.src){
+    const img = scnEl('img', 'scn-pic');
+    img.src = shownSrc(a.src); img.alt = '';
+    pick.appendChild(img);
+    pick.appendChild(scnEl('span', 'scn-chip-id', 'replace…'));
+  } else pick.textContent = 'Choose a picture…';
+  pick.title = 'A picture from a file: PNG, WebP, GIF or SVG keep a clear ground';
+  pick.addEventListener('click', ()=>{ scnPictureFor = set; scnPictureFile.click(); });
+  row.appendChild(pick);
+  const turns = scnEl('input', 'scn-secs scn-value');
+  turns.type = 'number'; turns.step = '0.25'; turns.min = '-20'; turns.max = '20'; turns.inputMode = 'decimal';
+  turns.value = String(a.turns != null ? a.turns : 1);
+  turns.title = 'Turns it makes while it grows; less than nought turns it the other way';
+  turns.addEventListener('change', ()=>{
+    const v = parseFloat(String(turns.value).replace(',', '.'));
+    if(Number.isFinite(v)) set(b=>{ if(v === 1) delete b.turns; else b.turns = v; });
+  });
+  turns.addEventListener('keydown', ev=> ev.stopPropagation());
+  const tl = scnEl('label', 'scn-wait');
+  tl.appendChild(turns);
+  tl.appendChild(scnEl('span', 'scn-word', 'turns'));
+  row.appendChild(tl);
+  row.appendChild(scnSecsField(a, set, SCN_PICTURE_SECS));
+}
 /* NOT, pressed on and off before a predicate. */
 function scnNot(p, set){
   const b = scnEl('button', 'scn-not' + (p.not ? ' on' : ''), 'NOT');
@@ -211,11 +287,20 @@ function buildStudio(){
     card.appendChild(cond);
     s.then.forEach((a, ai)=>{
       const row = scnEl('div', 'scn-row scn-action');
-      row.appendChild(scnSelect(SCN_ACTIONS, ['show', 'hide', 'fly to', 'animate', 'set number'], a.do,
+      row.appendChild(scnSelect(SCN_ACTIONS, ['show', 'hide', 'fly to', 'animate', 'set number', 'say', 'show a picture'], a.do,
         v=> editScenarios(l=>{ l[si].then[ai].do = v; })));
+      const setA = fn=> editScenarios(l=>{ fn(l[si].then[ai]); });
+      if(a.do === 'fly'){
+        const to = scnSelect(SCN_FLY_TO, ['an entry', 'past the right edge', 'past the left edge', 'above the top', 'below the bottom', 'back where it began'],
+          a.to || 'entry', v=> setA(b=>{ if(v === 'entry') delete b.to; else b.to = v; }));
+        to.title = 'Where the view goes: an entry, just past the outermost entries on one side, or back to where the first flight left. A flight past an edge or back takes ' + SCN_FLY_SECS + ' s';
+        row.appendChild(to);
+      }
+      if(a.do === 'say') scnSayParts(row, a, setA);
+      if(a.do === 'picture') scnPictureParts(row, a, setA);
       /* Set number is for a number entry and nothing else: any other
          entry picked for it is not taken. */
-      row.appendChild(scnChip(a.node, id=>{
+      if(!(a.do === 'say' || a.do === 'picture' || (a.do === 'fly' && a.to))) row.appendChild(scnChip(a.node, id=>{
         if(a.do === 'set' && !(nodes.get(id) && nodes.get(id).math === 'number')){
           setSaveState('err', 'Set number is for a number entry');
           setTimeout(refreshSaveUI, 2600);

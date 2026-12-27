@@ -3,10 +3,10 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.45.2';
+const APP_VERSION = '0.46.1';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
-  {v:'0.45.2', date:'2026-12-27', title:'Halfway', notes:[
+  {v:'0.46.1', date:'2026-12-27', title:'Halfway', notes:[
 'Suggestions and About close on their own button again, and a button pressed on the top bar while one of them is open closes it and opens its own.',
 'A connector that steps between two entries turns halfway between them and moves its step with the middle as either entry is carried, instead of turning by the source and jumping between lanes; the line out of a merge or a sum turns halfway too. A short gap still leaves the head its whole stretch.',
 'The numbers of a sum go anywhere they are carried, past their result too; only an amalgam\'s lineages stay on their side of the bar.',
@@ -23,6 +23,12 @@ const VERSION_LOG = [
 'An entry\'s scenery tags are styled from its own style bar, with the tags it applies to named beside the row, instead of from a bar of their own.',
 'Picking an entry joined through a split keeps the split\'s other parents and children lit too.',
 'The lists in an entry\'s panel, Medium among them, are drawn as the panel\'s fields are again; the Node manager and the maker of a node of your own fade as they close on the site too; and a figure card\'s picture is resized as a plain card\'s is, smaller than the figure\'s room as well.']},
+  {v:'0.46.0', date:'2026-12-27', title:'Over the screen', notes:[
+'Three new steps in the scenarios studio. Say puts words over the middle of the screen for some seconds, steady or blinking; a picture is one the owner chooses from a file, which turns as it grows from a point until it fills the screen. Both lie over everything and never in the way: the reader goes on panning, zooming and pressing entries under them.',
+'Fly to can take the view just past the outermost entries on one side of the chart, right, left, above or below, and back to where the first such flight left. Those flights glide, always in the same 1.2 s, so the step after one can wait just that long; a hand on the chart stops a flight where it is.',
+'A chart that reaches the page after it opened, such as the newest Save on the site, starts its scenarios again when they are not the ones that started.',
+'Picking a figure in the maker of entries hides the pop-up card\'s row and unticks it, as it was meant to; it threw an error instead and left the row standing.'
+]},
   {v:'0.45.1', date:'2026-12-27', title:'At once', notes:[
 'A box resized by hand follows the mouse at once. Every move of the mouse drew the whole chart again, 150 to 230 ms a move on a chart of 360 entries even on a desktop; now the box is drawn once a frame, with its own lines, and every other entry and line keeps its drawing until the mouse is let go.',
 'Every edit is quicker on a chart whose entries are all placed by hand. Each rebuild spent most of its time nudging apart the boxes the automatic layout would have given, which a place set by hand then overrides: 270 of 280 ms of working out the chart on one of 360 entries, so a press on the style bar took a second. It is skipped when it could change nothing, and works as before, a little quicker and to the same result, when some entries are laid out by themselves.'
