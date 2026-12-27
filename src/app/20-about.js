@@ -9,7 +9,8 @@ const VERSION_LOG = [
   {v:'0.46.0', date:'2026-12-27', title:'Over the screen', notes:[
 'Three new steps in the scenarios studio. Say puts words over the middle of the screen for some seconds, steady or blinking; a picture is one the owner chooses from a file, which turns as it grows from a point until it fills the screen. Both lie over everything and never in the way: the reader goes on panning, zooming and pressing entries under them.',
 'Fly to can take the view just past the outermost entries on one side of the chart, right, left, above or below, and back to where the first such flight left. Those flights glide, always in the same 1.2 s, so the step after one can wait just that long; a hand on the chart stops a flight where it is.',
-'A chart that reaches the page after it opened, such as the newest Save on the site, starts its scenarios again when they are not the ones that started.'
+'A chart that reaches the page after it opened, such as the newest Save on the site, starts its scenarios again when they are not the ones that started.',
+'Picking a figure in the maker of entries hides the pop-up card\'s row and unticks it, as it was meant to; it threw an error instead and left the row standing.'
 ]},
   {v:'0.45.1', date:'2026-12-27', title:'At once', notes:[
 'A box resized by hand follows the mouse at once. Every move of the mouse drew the whole chart again, 150 to 230 ms a move on a chart of 360 entries even on a desktop; now the box is drawn once a frame, with its own lines, and every other entry and line keeps its drawing until the mouse is let go.',
