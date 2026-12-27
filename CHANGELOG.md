@@ -6,6 +6,11 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.45.1 — "At once" (2026-12-27)
+
+- A box resized by hand follows the mouse at once. Every move of the mouse drew the whole chart again, 150 to 230 ms a move on a chart of 360 entries even on a desktop; now the box is drawn once a frame, with its own lines, and every other entry and line keeps its drawing until the mouse is let go.
+- Every edit is quicker on a chart whose entries are all placed by hand. Each rebuild spent most of its time nudging apart the boxes the automatic layout would have given, which a place set by hand then overrides: 270 of 280 ms of working out the chart on one of 360 entries, so a press on the style bar took a second. It is skipped when it could change nothing, and works as before, a little quicker and to the same result, when some entries are laid out by themselves.
+
 ## 0.45.0 — "Lines of their own" (2026-12-26)
 
 - The chart's file is form 8: each line is a record of its own in connectors, from one entry to another with how it is drawn, rather than an entry naming its parent with its look kept apart in edgeStyles. A second line between the same two says again: 2, and an entry's word for its line is each line's label.
