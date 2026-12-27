@@ -21,6 +21,11 @@ const VERSION_LOG = [
 'A link to a chart added since the site was last built still opens it.',
 'The service\'s EDITORS are the people who may be given a chart; the owner names, in About, which charts each of them edits, the main one included. An editor named on none edits nothing.',
 'Adding, renaming or taking a chart off the list publishes the site again, so its page follows.']},
+  {v:'0.42.5', date:'2026-12-26', title:'Out of the cut', notes:[
+'A figure card cut to its picture is cut off at the rule, and the picture grows out of the cut as a box of its own proportions; the words stay in what is left of the figure.',
+'A card with a picture can no longer be made so small that the picture is gone.',
+'A split\'s ports are a portrait\'s: a thin strip on each side of a square round the dot, touching it, caught along the whole side.',
+'A template\'s words stand in the middle of the roomiest place the outline has for them, so the figure is no larger than it needs to be, and they keep clear of the outline.']},
   {v:'0.42.4', date:'2026-12-26', title:'Inside the figure', notes:[
 'A card laid out in a figure keeps its picture whole in the room the figure holds words in, so it grows and shrinks with the figure, and a template resized out of its proportion is drawn as its proportion makes it, bands and all.',
 'Cut the frame to the picture works on a figure card: the picture stands on the rule at its own proportions, with nothing filled round it.',
