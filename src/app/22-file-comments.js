@@ -591,6 +591,7 @@ function paintSuggestForm(){
 
 function openSuggestions(entry){
   if(!SUGGESTIONS_ON) return;
+  closeToolbarMenus('commentsOverlay');
   suggestEntry = entry && nodes.has(entry) ? entry : null;
   clearCommentMsg();
   paintSuggestForm();
@@ -834,7 +835,7 @@ if(SUGGESTIONS_ON){
   commentsToggle.style.display = '';
   if(detailSuggest) detailSuggest.hidden = false;
 }
-commentsToggle.onclick = ()=> openSuggestions(null);
+commentsToggle.onclick = ()=>{ if(commentsOverlay.classList.contains('open')) commentsOverlay.classList.remove('open'); else openSuggestions(null); };
 if(detailSuggest) detailSuggest.onclick = ()=> openSuggestions(selectedId);
 document.getElementById('commentsClose').onclick = ()=> commentsOverlay.classList.remove('open');
 commentsOverlay.addEventListener('click', e=>{ if(e.target===commentsOverlay) commentsOverlay.classList.remove('open'); });

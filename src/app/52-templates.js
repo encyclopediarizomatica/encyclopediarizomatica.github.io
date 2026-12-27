@@ -182,6 +182,7 @@ makerOverlay.addEventListener('mousedown', ev=> ev.stopPropagation());
 {
   const home = document.getElementById('aboutOverlay');
   (home ? home.parentNode : document.body).appendChild(makerOverlay);
+  leavesAsWindows(makerOverlay);
 }
 document.addEventListener('keydown', ev=>{
   if(ev.key === 'Escape' && makerOverlay.classList.contains('open')){ ev.stopPropagation(); closeMaker(); }

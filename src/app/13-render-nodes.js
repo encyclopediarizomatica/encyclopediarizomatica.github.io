@@ -209,11 +209,16 @@ function imageAspect(src){
   }catch(e){}
   return 0;
 }
-/* Turns an entry's drawing (group, scenery, ground) about the middle of its
-   upright box. Each piece takes the turn itself rather than going into a
+/* What an entry turns about: a lever about the block its value is written
+   in, anything else about the middle of its upright box. */
+function turnMiddleOf(n, w, h){
+  if(n.lever){ const b = leverBaseOf(n); return {x: b.x + b.w / 2, y: b.y + b.h / 2}; }
+  return {x: n.x + w / 2, y: n.y + h / 2};
+}
+/* Turns an entry's drawing (group, scenery, ground) about turnMiddleOf. Each piece takes the turn itself rather than going into a
    wrapper, which would break `.node > rect` styles. */
 function turnDrawing(n, g, turn, w, h){
-  const midX = n.x + w/2, midY = n.y + h/2;
+  const {x: midX, y: midY} = turnMiddleOf(n, w, h);
   const spin = `rotate(${turn},${midX.toFixed(2)},${midY.toFixed(2)})`;
   [...g.children].forEach(piece=>{
     if(piece.tagName === 'title') return;
@@ -229,7 +234,7 @@ function turnDrawing(n, g, turn, w, h){
   const ground = fanLayer.querySelector(`[data-ground="${CSS.escape(n.id)}"]`);
   if(ground){
     // The ground is drawn from the box's top-left, so its middle is local.
-    const local = `rotate(${turn},${(w/2).toFixed(2)},${(h/2).toFixed(2)})`;
+    const local = `rotate(${turn},${(midX - n.x).toFixed(2)},${(midY - n.y).toFixed(2)})`;
     [...ground.children].forEach(piece=>{
       piece.dataset.rotTransform = local;
       piece.setAttribute('transform', local);
@@ -442,6 +447,8 @@ function keepKeyFocus(attr, id){
 }
 const PORT_CATCH_R = 6;
 const SPLIT_PORT_W = 0.6;
+/* How much a split's dot grows under the pointer (the style sheet's scale). */
+const SPLIT_HOVER_GROW = 1.6;
 /* A side's strip as thin as a split's, on the same middle line. */
 function splitBand(band, side){
   const show = Object.assign({}, band.show), level = side === 'top' || side === 'bottom';
@@ -508,8 +515,9 @@ function drawLever(g, n, liveN){
   /* Under the entry's grips, so a picked lever can be resized. */
   const ctl = g.querySelector(':scope > .node-controls');
   if(ctl) g.insertBefore(fg, ctl);
-  /* The whole box is the press's, so it is not missed by a hair. */
-  el('rect', {class: 'lever-hit', x: n.x.toFixed(2), y: n.y.toFixed(2), width: n.w.toFixed(2), height: n.h.toFixed(2)}, fg);
+  /* The block its value is written in is what is pressed. */
+  { const b = leverBaseOf(n);
+    el('rect', {class: 'lever-hit', x: b.x.toFixed(2), y: b.y.toFixed(2), width: b.w.toFixed(2), height: b.h.toFixed(2)}, fg); }
   /* One look: a thin stick with a ball on a low block showing its value. It
      travels left to right: first position leans left, last right, 45° either
      way for two positions, 60° for more. Slider and dial are drawn as this. */
@@ -1471,7 +1479,7 @@ const drawOne = (n)=>{
     const bleed = isWavy ? POCKET_AMP + 1 : 0;
     /* A picture pulled in from the sides stands in the middle of its band; at
        full width it reaches the border. */
-    n.cardImgBand = {top: bandY - n.y, h: bandH};
+    n.cardImgBand = {top: bandY - n.y, h: bandH, roomW: bandW, roomH};
     if(n.image){
       /* Whatever of the band the picture leaves empty is filled with the same
          picture, enlarged and blurred, inside a viewport of the band so the
@@ -2019,9 +2027,10 @@ const drawOne = (n)=>{
     if(isSplit){
       const ports = el('g', {class:'node-handles split-ports'}, controls);
       const colour = portRingColor(n, 0) || (n.colors && n.colors[0]) || 'var(--ink)';
-      /* Thin strips touching the dot, as a portrait's touch its ring. */
+      /* Thin strips touching the dot, as a portrait's touch its ring: the dot
+         as it is under the pointer, grown, since that is when they show. */
       const dot = g.querySelector(':scope > circle.bio-ring');
-      const side0 = Math.max(n.w, n.h, dot ? 2 * +dot.getAttribute('r') : 0) + SPLIT_PORT_W;
+      const side0 = Math.max(n.w, n.h, dot ? 2 * SPLIT_HOVER_GROW * +dot.getAttribute('r') : 0) + SPLIT_PORT_W;
       const box = {x: n.x + n.w/2 - side0/2, y: n.y + n.h/2 - side0/2, w: side0};
       PORT_SIDES.forEach(side=>{
         const band = splitBand(sideBandRect(box, side0, side, 0, BAND_HIT_DEFAULT), side);

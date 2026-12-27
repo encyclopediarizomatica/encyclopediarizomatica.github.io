@@ -206,6 +206,22 @@ logoFile.addEventListener('change', ()=>{
 });
 document.getElementById('chartLogoPick').addEventListener('click', ()=> logoFile.click());
 document.getElementById('chartLogoClear').addEventListener('click', ()=> setChartLogo(''));
+/* The slider shows the size as it is dragged and the chart takes it when let go. */
+{
+  const size = document.getElementById('chartLogoSize');
+  const head = document.getElementById('brandHead');
+  if(size){
+    size.addEventListener('input', ()=>{ if(head) head.style.setProperty('--logo-k', String(+size.value / 100)); });
+    size.addEventListener('change', ()=>{
+      if(readOnlyView) return;
+      const v = Math.round(+size.value);
+      const was = Number.isFinite(SETTINGS.logoSize) ? SETTINGS.logoSize : 100;
+      if(v === was) return;
+      applyEdit(()=>{ if(v === 100) delete SETTINGS.logoSize; else SETTINGS.logoSize = v; });
+      showChartWords();
+    });
+  }
+}
 document.getElementById('chartLogoPlace').addEventListener('click', e=>{
   const b = e.target.closest('[data-logo-place]');
   if(!b || readOnlyView) return;

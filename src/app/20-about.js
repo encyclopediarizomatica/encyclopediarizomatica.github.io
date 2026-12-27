@@ -3,9 +3,26 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.46.0';
+const APP_VERSION = '0.46.1';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.46.1', date:'2026-12-27', title:'Halfway', notes:[
+'Suggestions and About close on their own button again, and a button pressed on the top bar while one of them is open closes it and opens its own.',
+'A connector that steps between two entries turns halfway between them and moves its step with the middle as either entry is carried, instead of turning by the source and jumping between lanes; the line out of a merge or a sum turns halfway too. A short gap still leaves the head its whole stretch.',
+'The numbers of a sum go anywhere they are carried, past their result too; only an amalgam\'s lineages stay on their side of the bar.',
+'A lineage running along a merge\'s bar puts its head at the first point on its way, rather than over the other points and stretches.',
+'A switch turns about its value\'s block and is picked by it, not by its words.',
+'The logo and the tagline are written as typed, in capitals only where their own formatting says so; the logo has a size, set in About; the name and the tagline change on the top bar as they are typed.',
+'In front of the lines or behind them is one button on the style bar, turned in three steps.',
+'A split\'s ports show when the pointer is on it, as an entry\'s do.',
+'More shapes no longer shakes as it opens.',
+'The scripts studio is not shown in the reader\'s view.',
+'An open arrowhead is the filled one\'s outline, the same size and in the same place.',
+'The language button is always on the top bar; a language with almost nothing translated is listed but cannot be chosen.',
+'Only an entry made with a pop-up card has one: the switch is gone from the panel of every other.',
+'An entry\'s scenery tags are styled from its own style bar, with the tags it applies to named beside the row, instead of from a bar of their own.',
+'Picking an entry joined through a split keeps the split\'s other parents and children lit too.',
+'The lists in an entry\'s panel, Medium among them, are drawn as the panel\'s fields are again; the Node manager and the maker of a node of your own fade as they close on the site too; and a figure card\'s picture is resized as a plain card\'s is, smaller than the figure\'s room as well.']},
   {v:'0.46.0', date:'2026-12-27', title:'Over the screen', notes:[
 'Three new steps in the scenarios studio. Say puts words over the middle of the screen for some seconds, steady or blinking; a picture is one the owner chooses from a file, which turns as it grows from a point until it fills the screen. Both lie over everything and never in the way: the reader goes on panning, zooming and pressing entries under them.',
 'Fly to can take the view just past the outermost entries on one side of the chart, right, left, above or below, and back to where the first such flight left. Those flights glide, always in the same 1.2 s, so the step after one can wait just that long; a hand on the chart stops a flight where it is.',
@@ -1159,12 +1176,25 @@ if(noteOverlay){
 const aboutOverlay = document.getElementById('aboutOverlay');
 renderVersionInfo();
 document.getElementById('aboutToggle').onclick = ()=>{
+  if(aboutOverlay.classList.contains('open')){ aboutOverlay.classList.remove('open'); return; }
   closeToolbarMenus('aboutOverlay');
   showChartWords();
   aboutOverlay.classList.add('open');
 };
 document.getElementById('aboutClose').onclick = ()=> aboutOverlay.classList.remove('open');
 aboutOverlay.addEventListener('click', e=>{ if(e.target===aboutOverlay) aboutOverlay.classList.remove('open'); });
+/* A panel's veil lies over the top bar, so a click on it over a key is the
+   key's: its own key closes the panel, another opens its own in its place. */
+document.addEventListener('click', e=>{
+  const veil = e.target;
+  if(!veil || !veil.classList || !veil.classList.contains('about-overlay') || !veil.classList.contains('open')) return;
+  const key = document.elementsFromPoint(e.clientX, e.clientY)
+    .map(el=> el.closest && el.closest('.topbar button')).find(Boolean);
+  if(!key) return;
+  veil.classList.remove('open');
+  e.stopPropagation();
+  if(key.id !== TOOLBAR_KEYS[veil.id]) key.click();
+}, true);
 
 /* What the chart is called and what it is about: the chart's settings, not the
    platform's. build.py writes them into <title> and the link preview. */
@@ -1310,7 +1340,13 @@ function showLogo(name){
   const logo = chartLogo();
   const place = logoPlace();
   const head = document.getElementById('brandHead');
-  if(head) head.dataset.place = place;
+  if(head){
+    head.dataset.place = place;
+    const k = SETTINGS && Number.isFinite(SETTINGS.logoSize) ? SETTINGS.logoSize / 100 : 1;
+    if(head.style.getPropertyValue('--logo-k') !== String(k)) head.style.setProperty('--logo-k', String(k));
+  }
+  const size = document.getElementById('chartLogoSize');
+  if(size && document.activeElement !== size) size.value = String(SETTINGS && Number.isFinite(SETTINGS.logoSize) ? SETTINGS.logoSize : 100);
   const src = logo ? shownSrc(logo) : '';
   const img = document.getElementById('brandLogo');
   const mark = document.getElementById('wordmark');
@@ -1348,6 +1384,15 @@ function showLogo(name){
     if(mark) mark.hidden = false;
   });
 })();
+/* The name on the top bar follows the field as it is typed; the chart takes
+   it when the field is left. */
+{
+  const f = document.getElementById('chartTitleField');
+  if(f) f.addEventListener('input', ()=>{
+    const mark = document.getElementById('wordmark');
+    if(mark) mark.innerHTML = wordmarkHtml(f.value.trim() || APP_NAME);
+  });
+}
 /* Taken when the field is left, as one edit. Empty means the setting is absent,
    so the platform's name returns. */
 [['chartTitleField', 'title'], ['chartDescField', 'description'], ['chartAboutField', 'about']].forEach(([id, key])=>{
@@ -1363,16 +1408,16 @@ function showLogo(name){
 });
 /* The line under the wordmark: settings.tagline, in an entry's markup, written
    in About with the same toolbar. */
-function showTagline(){
+function showTagline(typed){
   const sub = document.getElementById('brandTagline');
-  const own = SETTINGS && typeof SETTINGS.tagline === 'string' ? SETTINGS.tagline : '';
+  const own = typeof typed === 'string' ? typed : SETTINGS && typeof SETTINGS.tagline === 'string' ? SETTINGS.tagline : '';
   if(sub){
     sub.innerHTML = own.trim() ? inlineToHtml(own) : '';
     sub.hidden = !own.trim();
   }
   /* The field is a rich one only once part 24 has made it so
      (taglineFieldReady, set where it is made, in 25-figures.js). */
-  if(!taglineFieldReady) return;
+  if(!taglineFieldReady || typeof typed === 'string') return;
   const f = document.getElementById('chartTaglineField');
   const rec = f && richFields.get(f.id);
   if(f && !(rec && rec.surface.contains(document.activeElement))) setRichValue(f, own);
@@ -1584,8 +1629,15 @@ function leaveThenRemove(m){
   m.classList.add('leaving');
   setTimeout(()=> m.remove(), WINDOW_LEAVE_MS);
 }
+/* A window made after start-up (a lazy part's) is handed to the watch here. */
+let windowLeaveWatch = null;
+const windowsMadeLate = [];
+function leavesAsWindows(e){
+  if(windowLeaveWatch) windowLeaveWatch.observe(e, {attributes: true, attributeFilter: ['class'], attributeOldValue: true});
+  else windowsMadeLate.push(e);
+}
 setTimeout(()=>{
-  const watch = new MutationObserver(list=> list.forEach(m=>{
+  windowLeaveWatch = new MutationObserver(list=> list.forEach(m=>{
     const t = m.target;
     if(t.classList.contains('open')){ if(t.classList.contains('leaving')) t.classList.remove('leaving'); return; }
     if(!(m.oldValue || '').split(/\s+/).includes('open') || t.classList.contains('leaving')) return;
@@ -1593,8 +1645,9 @@ setTimeout(()=>{
     t.classList.add('leaving');
     setTimeout(()=> t.classList.remove('leaving'), WINDOW_LEAVE_MS);
   }));
-  document.querySelectorAll('.about-overlay, .ask-overlay, .crop-overlay, .file-popover, .free-menu, .edge-popover, .style-bar-drop').forEach(e=>
-    watch.observe(e, {attributes: true, attributeFilter: ['class'], attributeOldValue: true}));
+  const seen = new Set(windowsMadeLate);
+  document.querySelectorAll('.about-overlay, .ask-overlay, .crop-overlay, .file-popover, .free-menu, .edge-popover, .style-bar-drop').forEach(e=> seen.add(e));
+  seen.forEach(leavesAsWindows);
   /* Panels and menus shut by `hidden`, wherever and whenever they are made. */
   const HIDDEN_LEAVERS = '.studio-panel, .tag-menu, .bg-menu, .touch-menu';
   new MutationObserver(list=> list.forEach(m=>{

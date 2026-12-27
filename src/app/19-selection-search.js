@@ -66,6 +66,7 @@ function paintSelectionHighlight(id, opts){
   const multi = multiSelection.size > 1;
   try{ document.body.classList.toggle('multi-picked', multi); }catch(e){}
   const related = new Set([id]);
+  const crossed = new Set();
   if(!multi){
     n.parents.forEach(p=>related.add(p));
     n.children.forEach(c=>related.add(c));
@@ -76,6 +77,19 @@ function paintSelectionHighlight(id, opts){
       const a = nodes.get(r);
       if(a && isArrayNode(a)) arrayMembersDeep(a).forEach(m=> related.add(m));
     });
+    /* A split is a point on one line, not an entry: what is on the far side
+       of it is kin, through as many splits as stand in a row. */
+    const through = [...related].filter(r=> r !== id && isSplitNode(nodes.get(r)));
+    if(isSplitNode(n)) through.push(id);
+    while(through.length){
+      const sp = nodes.get(through.pop());
+      if(!sp || crossed.has(sp.id)) continue;
+      crossed.add(sp.id);
+      [...sp.parents, ...sp.children].forEach(r=>{
+        related.add(r);
+        if(isSplitNode(nodes.get(r))) through.push(r);
+      });
+    }
   }
   /* A callout is part of the connector it points at, lit with it. */
   nodes.forEach(c=>{
@@ -160,6 +174,7 @@ function paintSelectionHighlight(id, opts){
       : multi ? (src ? related.has(src) && related.has(dst) : related.has(dst)) ||
                 pickedAbout.has(end + '\u0000' + dst)
       : src===id || dst===id || aboutMe || (!src && related.has(dst)) ||
+        crossed.has(src) || crossed.has(dst) ||
         !!(held && held.has(src) && held.has(dst)) ||
         !!(sum && sum.has(dst) && (!src || sum.has(src)));
     p.classList.toggle('lit', lit);
@@ -332,7 +347,7 @@ function updateAddFabPosition(){
    ------------------------------------------------------------------ */
 /* One top-bar surface at a time: opening one closes the others. Looked up by id
    at call time, since they are created later. */
-const TOOLBAR_SURFACES = ['filePopover', 'stickerOverlay', 'cloudOverlay', 'aboutOverlay', 'textViewOverlay', 'historyOverlay', 'langMenu'];
+const TOOLBAR_SURFACES = ['filePopover', 'stickerOverlay', 'cloudOverlay', 'aboutOverlay', 'commentsOverlay', 'textViewOverlay', 'historyOverlay', 'langMenu'];
 function closeToolbarMenus(keep){
   TOOLBAR_SURFACES.forEach(id=>{
     if(id === keep) return;

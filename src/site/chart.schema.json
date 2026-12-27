@@ -285,6 +285,8 @@
                  "description": "The chart's own logo (0.41.0), a picture shown on the top bar with the name, where logoPlace says: media/<sha256>.<ext> or a data: URI, never an SVG file. Absent, the name alone."},
         "logoPlace": {"enum": ["right", "above", "below", "alone"],
                       "description": "Where the logo stands on the top bar (0.42.0): right of the name, above it, below it, or alone in place of it. Absent, left of the name."},
+        "logoSize": {"type": "number", "minimum": 50, "maximum": 300,
+                     "description": "How large the logo is on the top bar, in hundredths of its own height there. Absent, 100."},
         "about": {"type": "string",
                   "description": "What the chart is about, at the top of About (0.27.0), written in the markup a note is."}
       }

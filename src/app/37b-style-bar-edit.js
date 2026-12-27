@@ -12,9 +12,6 @@ function styleBarNode(){
   const t = styleBarTarget;
   return t && (t.kind === 'node' || t.kind === 'leader') ? nodes.get(t.id) : null;
 }
-function styleBarDecorNode(){
-  return styleBarTarget && styleBarTarget.kind === 'decor' ? nodes.get(styleBarTarget.id) : null;
-}
 // …and whether what it wears is the furniture bar rather than the box one.
 function styleBarFree(n){
   return !!n && isFreeShape(n.shape || '');
@@ -64,15 +61,24 @@ function syncStyleBarRows(){
      ((t.kind === 'note' || t.kind === 'edge') &&
       !((nodes.has(t.from) || (t.from === '' && isMergeNode(nodes.get(t.to)))) && nodes.has(t.to))) ||
      (t.kind === 'note' && !style.note) ||
-     (t.kind === 'decor' && !nodes.get(t.id)) ||
      (t.kind === 'leader' && !(callout && callout.leader))){
     closeStyleBar();
     return;
   }
-  const decorOn = styleBarDecorNode();
   const rows = {};
   styleBar.querySelectorAll('.style-bar-group').forEach(r=> rows[r.dataset.group] = r);
-  rows.decor.hidden = !decorOn;
+  /* An entry's scenery is styled from its own bar, named by the tags that
+     give it. */
+  const scenery = t.kind === 'node' ? sceneryTagsOf(n) : [];
+  rows.decor.hidden = !scenery.length;
+  if(scenery.length){
+    let cap = rows.decor.querySelector('.style-bar-caption');
+    if(!cap){ cap = document.createElement('span'); cap.className = 'style-bar-caption'; cap.translate = false; rows.decor.prepend(cap); }
+    const words = scenery.join(', ');
+    if(cap.textContent !== words) cap.textContent = words;
+    const face = rows.decor.querySelector('.style-bar-drop-face');
+    if(face) face.title = 'Scenery of ' + words;
+  }
   rows.borderW.hidden = true;
   const isLink = t.kind === 'node' && isLinkNode(n);
   rows.linkInk.hidden = rows.linkGoes.hidden = rows.linkMark.hidden = !isLink;
@@ -91,6 +97,7 @@ function syncStyleBarRows(){
       b.classList.toggle('on', b.dataset.value === value);
     });
   };
+  if(scenery.length) light(rows.decor, decorStyleOf(n));
   const isArr = isArrayNode(n);
   rows.hatch.hidden = rows.arrayInk.hidden = !isArr;
   rows.link.hidden = !isArr;
@@ -118,17 +125,6 @@ function syncStyleBarRows(){
     positionStyleBar();
     return;
   }
-  if(decorOn){
-    rows.align.hidden = true;
-    rows.border.hidden = rows.frame.hidden = rows.corners.hidden = true;
-    rows.leader.hidden = rows.leaderForm.hidden = true;
-    rows.edgeLine.hidden = rows.endIn.hidden = rows.endOut.hidden = rows.edgeW.hidden = rows.edgePlane.hidden = true;
-    rows.noteSide.hidden = rows.noteAlong.hidden = rows.noteBg.hidden = rows.cardBg.hidden = rows.mathOp.hidden = true;
-    light(rows.decor, decorStyleOf(decorOn));
-    styleBar.hidden = false;
-    positionStyleBar();
-    return;
-  }
   rows.leader.hidden = rows.leaderForm.hidden = !callout;
   rows.edgeLine.hidden = rows.endIn.hidden = rows.endOut.hidden = rows.edgeW.hidden = rows.edgePlane.hidden = t.kind !== 'edge';
   rows.noteSide.hidden = rows.noteAlong.hidden = rows.noteBg.hidden = t.kind !== 'note';
@@ -147,7 +143,9 @@ function syncStyleBarRows(){
     rows.corners.hidden = false;
     light(rows.edgeLine, style.sinusoid ? 'sinusoid' : style.dash);
     light(rows.edgeW, String(style.weight || 1));
-    light(rows.edgePlane, style.plane || '');
+    { const plane = PLANE_GLYPHS[style.plane] ? style.plane : '', b = rows.edgePlane.querySelector('button[data-value]');
+      light(rows.edgePlane, plane ? 'plane' : '');
+      if(b && b.dataset.plane !== plane){ b.dataset.plane = plane; b.innerHTML = PLANE_GLYPHS[plane || 'front']; b.title = PLANE_TITLES[plane]; } }
     /* A curve and a straight line have no elbows, and a wave is drawn
        through them; the corners are greyed where they would change
        nothing. */
@@ -247,7 +245,7 @@ function positionStyleBar(){
   styleBarPlacedFor = key;
   const host = document.querySelector('.app > .main').getBoundingClientRect();
   let left, top, bottom;
-  if(t.kind === 'node' || t.kind === 'decor'){
+  if(t.kind === 'node'){
     const n = nodes.get(t.id);
     if(!n){ closeStyleBar(); return; }
     const sr = svg.getBoundingClientRect();
@@ -309,7 +307,7 @@ function positionStyleBar(){
   keepClearOfEntryPanel(styleBar);
   /* The strip carrying the hand across the gap stays clear of the corner grips. */
   let bl = '', br = '';
-  if(t.kind === 'node' || t.kind === 'decor'){
+  if(t.kind === 'node'){
     const n = nodes.get(t.id);
     const sr = svg.getBoundingClientRect();
     const barLeft = host.left + parseFloat(styleBar.style.left);
@@ -330,7 +328,7 @@ function applyStyleBar(group, value){
     openSwitchMenu(r.left, r.bottom + 4, t.id);
     return;
   }
-  if(t.kind === 'decor'){
+  if(t.kind === 'node' && group === 'decor'){
     applyEdit(()=>{
       const found = workingEntry(t.id);
       if(!found) return;
@@ -404,7 +402,7 @@ function applyStyleBar(group, value){
       const kept = edgeStyleFor(from, to);
       const change = {};
       if(group === 'edgePlane'){
-        change.plane = here.plane === value ? undefined : value;
+        change.plane = PLANE_NEXT[PLANE_GLYPHS[here.plane] ? here.plane : ''] || undefined;
       } else if(group === 'edgeW'){
         change.weight = EDGE_WEIGHTS.includes(+value) ? +value : undefined;
       } else if(group === 'edgeLine'){

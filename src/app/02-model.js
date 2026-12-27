@@ -157,6 +157,14 @@ function ringCountOf(n){
 /* Written as a reader types and sees them. */
 const HUB_TAG = 'multiversal hub';
 const LOCAL_TAG = 'local multiverse';
+/* The tags whose scenery an entry wears (renderNodes draws it): none on a
+   portrait, a link, a split, an array or anything free-standing. */
+function sceneryTagsOf(n){
+  if(!n) return [];
+  const shape = n.shape || 'rect';
+  if(isFreeShape(shape) || ['ellipse', 'link', 'split', 'array'].includes(shape)) return [];
+  return [HUB_TAG, LOCAL_TAG].filter(t=> nodeHasTag(n, t));
+}
 /* Old spellings, so older charts keep their scenery. See migrateTagSpellings. */
 const TAG_RENAMES = {'multiversal-hub': HUB_TAG, 'local-multiverse': LOCAL_TAG};
 /* The grounds (drawn in 10-decor.js), declared here because the first chart is

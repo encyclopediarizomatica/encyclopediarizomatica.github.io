@@ -321,21 +321,21 @@ function orthPointsAvoiding(p1, p2, excludeIds, lane, curve){
       if(c1 && c2){ s1 = c1; s2 = c2; }
     }
   }
-  /* Facing ports not in line: a step whose bar runs a full run-out from the
-     source and stays there, so moving the far entry changes only the stretch
-     with the head. If the gap is short, the head's stretch is served first. */
+  /* Facing ports not in line step halfway, so a carry moves the step with
+     the middle instead of letting it jump; a short gap serves the head first. */
   /* A curve keeps the bar in the middle, where it can swing. */
   let hold = null;
+  const s1Plain = s1;
   if(!curve && !goRound && n1 && n2 && n1.x === -n2.x && n1.y === -n2.y
-     && typeof p1.stub !== 'number' && typeof p2.stub !== 'number'){
+     && typeof p2.stub !== 'number'){
     const room = (p2.x - p1.x) * n1.x + (p2.y - p1.y) * n1.y;
     const across = Math.abs((p2.x - p1.x) * n1.y) + Math.abs((p2.y - p1.y) * n1.x);
     if(across > 0.5 && room > 0){
-      const full = stubLength(p1, null);
       const len2 = stubLength(p2, p1);
-      let lead = full;
-      if(room - full < ARROW_LEG) lead = room - Math.max(len2, Math.min(ARROW_LEG, room - STUB_MIN));
-      if(lead >= STUB_MIN - 1e-6){
+      let lead = room / 2;
+      if(room - lead < Math.max(len2, ARROW_LEG)) lead = room - Math.max(len2, Math.min(ARROW_LEG, room - STUB_MIN));
+      /* A port that names its own run-out (a merge's bar) turns no sooner. */
+      if(lead >= Math.max(STUB_MIN, typeof p1.stub === 'number' ? p1.stub : 0) - 1e-6){
         s1 = {x: p1.x + n1.x * lead, y: p1.y + n1.y * lead, keep: true};
         hold = sideIsVertical(p1.side) ? 'v' : 'h';
       }
@@ -362,6 +362,8 @@ function orthPointsAvoiding(p1, p2, excludeIds, lane, curve){
   };
   const barKey = routeBarKey(p1, p2);
   consider(joinCandidates(s1, s2, lanes, barKey ? routeBars.get(barKey) : null, hold));
+  /* A middle that runs through another entry gives way to the usual shapes. */
+  if(!bestClear && hold) consider(joinCandidates(s1Plain, s2, lanes, barKey ? routeBars.get(barKey) : null, null));
   // The search runs only when no stock shape clears, against the full obstacle
   // set.
   if(!bestClear){

@@ -12,6 +12,8 @@ function amalgamBarClamp(st, offX, offY){
     if(!p || isMergeNode(p)) return;
     nodes.forEach(b=>{
       if(!isMergeNode(b) || !mergeMembersOf(b).includes(p.id)) return;
+      /* A sum's numbers go anywhere: its sign, not its result, holds the bar. */
+      if(b.math === 'result') return;
       // A merge being carried along with its lineage keeps its own shape.
       if(st.members.some(o=> o.id === b.id)) return;
       const bar = amalgamBars.get(b.id);

@@ -2610,14 +2610,14 @@
       document.getElementById('studioPlay').click(); await wait(200);
       const held = ()=> document.querySelector('.node[data-id="h22c"]').classList.contains('scn-held');
       out.readerHeld = readOnlyView && held() && !searchHits('held back').some(h=> h.n.id === 'h22c') && !textViewListed(nodes.get('h22c'));
-      out.studioOverPreview = !document.getElementById('studioPanel').hidden && getComputedStyle(document.getElementById('studioPanel')).display !== 'none';
+      out.studioOverPreview = getComputedStyle(document.getElementById('studioPanel')).display === 'none' && getComputedStyle(document.getElementById('studioToggle')).display === 'none';
       scenariosPressed('h22a'); await wait(60);
       out.shown = !held() && searchHits('held back').some(h=> h.n.id === 'h22c') &&
                   document.querySelector('.node[data-id="h22c"]').classList.contains('scn-pulse');
       document.getElementById('studioReset').click(); await wait(60);
       out.resetHolds = held();
       document.getElementById('studioPlay').click(); await wait(200);
-      out.backToEditing = !readOnlyView && !held();
+      out.backToEditing = !readOnlyView && !held() && getComputedStyle(document.getElementById('studioPanel')).display !== 'none';
       document.getElementById('studioClose').click();
       // Kept with the chart, and read back by Import.
       SETTINGS.refStyle = 'round'; setPresetField('link', 'colors', ['#3355aa']);
@@ -2651,7 +2651,7 @@
   check('a preset is what Default puts down, figures included, and each field has its way back',
         r.presetUsed && r.figureUsed && r.resetLive && r.presetGone, JSON.stringify([r.presetUsed, r.figureUsed, r.resetLive, r.presetGone]));
   check('a scenario: the editor sees everything, the studio lists it', r.editorSees && r.studioRows, JSON.stringify([r.editorSees, r.studioRows]));
-  check('…a reader does not see, find or read what it shows until it is pressed, and Reset holds it back again',
+  check('…a reader does not see, find or read what it shows until it is pressed, nor the studio, and Reset holds it back again',
         r.readerHeld && r.studioOverPreview && r.shown && r.resetHolds && r.backToEditing,
         JSON.stringify([r.readerHeld, r.studioOverPreview, r.shown, r.resetHolds, r.backToEditing]));
   check('…and it is kept with the chart, as are the presets and how references are written', r.scenarioSaved);

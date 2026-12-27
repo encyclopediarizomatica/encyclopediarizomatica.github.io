@@ -6860,11 +6860,14 @@
     // There is something to point at, and pointing at it offers its look.
     out.bands = document.querySelectorAll('.node-aura-hit').length;
     const band = document.querySelector('.node-aura-hit[data-id="scH"]');
-    openStyleBar({kind:'decor', id:'scH'});
+    if(band){ const r = band.getBoundingClientRect(); band.dispatchEvent(new MouseEvent('mouseover', {bubbles: true, clientX: r.left + 1, clientY: r.top + 1})); }
     await wait(150);
     out.menuGroups = [...styleBar.querySelectorAll('.style-bar-group:not([hidden])')]
       .map(g=> g.dataset.group).join(',');
-    out.menuIsDecor = !styleBar.hidden && out.menuGroups === 'decor';
+    const cap = styleBar.querySelector('.style-bar-group[data-group="decor"] .style-bar-caption');
+    out.menuIsDecor = !styleBar.hidden && styleBarTarget && styleBarTarget.kind === 'node' && styleBarTarget.id === 'scH' &&
+      out.menuGroups.split(',').includes('decor') && out.menuGroups.split(',').includes('border') &&
+      !!cap && cap.textContent === HUB_TAG;
 
     // …and choosing one changes the scenery and nothing else.
     applyStyleBar('decor', 'dashed');
@@ -6901,7 +6904,7 @@
   });
   check('an entry\'s scenery does not copy the entry\'s own outline',
         rS.plainEcho && rS.plainSheet, rS.sceneryWas);
-  check('the scenery can be pointed at, and pointing at it offers its look',
+  check('the scenery can be pointed at, and pointing at it opens its entry\'s bar with the scenery\'s look named by its tag',
         rS.bands === 2 && rS.menuIsDecor, JSON.stringify({bands:rS.bands, groups:rS.menuGroups}));
   check('a look chosen there is the scenery\'s, not the box\'s',
         rS.decorStored === 'dashed' && rS.borderKept === 'dashed' && rS.echoTookIt,

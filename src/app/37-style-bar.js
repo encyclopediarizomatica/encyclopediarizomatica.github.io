@@ -66,10 +66,15 @@ const STYLE_BAR_TURN = [['quarter', '<svg viewBox="0 0 16 16" width="15" height=
   '<path d="M3.4 5.6Q8 1.4 12.6 5.6"/><path d="M3.5 3.3L3.4 5.6L5.6 5.8"/><path d="M12.5 3.3L12.6 5.6L10.4 5.8"/>' +
   '<g transform="translate(' + round2(8 - strokeRun('90°').w * 0.4) + ' 8.2) scale(0.8 0.7)">' + strokeRun('90°').d + '</g></svg>',
   'Turn a quarter clockwise']];
-/* A connector over the lines it crosses, or under them. */
-const STYLE_BAR_EDGE_PLANE = [
-  ['front', barGlyph('<path d="M1.5 8h13"/><path d="M8 1.5v4M8 10.5v4" stroke-dasharray="1.6 1.6"/>'), 'In front of the lines it crosses — press again for neither'],
-  ['back', barGlyph('<path d="M8 1.5v13"/><path d="M1.5 8h4M10.5 8h4" stroke-dasharray="1.6 1.6"/>'), 'Behind the lines it crosses — press again for neither']];
+/* A connector over the lines it crosses, or under them: one button, each
+   press the next of neither, in front and behind, wearing the one it is. */
+const PLANE_GLYPHS = {
+  front: barGlyph('<path d="M1.5 8h13"/><path d="M8 1.5v4M8 10.5v4" stroke-dasharray="1.6 1.6"/>'),
+  back: barGlyph('<path d="M8 1.5v13"/><path d="M1.5 8h4M10.5 8h4" stroke-dasharray="1.6 1.6"/>')};
+const PLANE_NEXT = {'': 'front', front: 'back', back: ''};
+const PLANE_TITLES = {'': 'Over or under the lines it crosses: neither — press for in front',
+  front: 'In front of the lines it crosses — press for behind', back: 'Behind the lines it crosses — press for neither'};
+const STYLE_BAR_EDGE_PLANE = [['plane', PLANE_GLYPHS.front, PLANE_TITLES['']]];
 /* One button for the stack: lit, behind the chart; dark, over it. */
 const STYLE_BAR_STACK = [['behind', barGlyph('<rect x="2.5" y="2.5" width="7.5" height="7.5"/><path d="M10 6h3.5v7.5H6V10"/>'), 'Behind the entries and the arrows — press again to put it in front']];
 /* An entry's scenery has a look of its own (decorStyleOf): the same six styles. */
@@ -97,18 +102,15 @@ const STYLE_BAR_EDGE_LINE = [
   ['double', BAR_LOOK.double, 'Double line'], ['sinusoid', BAR_LOOK.wavy, 'Wavy line']
 ];
 /* Each end is one menu: arrow, open arrow, T or nothing; the start's on the
-   left, the end's on the right. The open arrow is drawn as the line draws it
-   (drawArrowHead). */
-const styleBarOpenGlyph = (d)=> '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" ' +
-  'stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
+   left, the end's on the right. The open arrow is the filled one's outline. */
 /* Nothing at an end is the line running on bare: the word "No" was the one letter in the menu. */
 const STYLE_BAR_END_IN = [['none', barGlyph('<path d="M1.5 8H14.5"/>'), 'Nothing at the start'],
                           ['in', barGlyph('<path d="M6 8H14.5"/>', 'M1.8 8L7 4.8V11.2Z'), 'Arrowhead at the start'],
-                          ['oin', styleBarOpenGlyph('M11.5 3L3.5 8L11.5 13'), 'Open arrowhead at the start'],
+                          ['oin', barGlyph('<path d="M7.7 8H14.5"/><path d="M2.4 8L7.7 5V11Z" stroke-width="1.1"/>'), 'Open arrowhead at the start'],
                           ['tin', barGlyph('<path d="M3 3.5V12.5M3 8H14.5"/>'), 'T at the start, stopped short of the entry']];
 const STYLE_BAR_END_OUT = [['none', barGlyph('<path d="M1.5 8H14.5"/>'), 'Nothing at the end'],
                            ['out', barGlyph('<path d="M1.5 8H10"/>', 'M14.2 8L9 4.8V11.2Z'), 'Arrowhead at the end'],
-                           ['oout', styleBarOpenGlyph('M4.5 3L12.5 8L4.5 13'), 'Open arrowhead at the end'],
+                           ['oout', barGlyph('<path d="M1.5 8H8.3"/><path d="M13.6 8L8.3 5V11Z" stroke-width="1.1"/>'), 'Open arrowhead at the end'],
                            ['tout', barGlyph('<path d="M13 3.5V12.5M1.5 8H13"/>'), 'T at the end, stopped short of the entry — broad strokes']];
 // What the same say on a merged lineage, whose end is at the bar.
 const STYLE_BAR_END_BAR = {none: 'Nothing where it joins the bar',
@@ -590,7 +592,7 @@ function notesOwnLine(line){
     const band = ev.target.closest && ev.target.closest('.node-aura-hit');
     if(band && !mine({id: band.dataset.id})) return;
     if(band){
-      openStyleBar({kind:'decor', id: band.dataset.id});
+      openStyleBar({kind:'node', id: band.dataset.id});
       return;
     }
     const lead = ev.target.closest && ev.target.closest('.leader-line-hit');
@@ -648,7 +650,7 @@ function notesOwnLine(line){
       (t.kind === 'edge' && ev.target.closest(`.edge-hit[data-from="${CSS.escape(t.from)}"][data-to="${CSS.escape(t.to)}"]`)) ||
       (t.kind === 'note' && ev.target.closest(`.edge-note[data-from="${CSS.escape(t.from)}"][data-to="${CSS.escape(t.to)}"]`)) ||
       (t.kind === 'leader' && ev.target.closest(`.leader-line-hit[data-id="${CSS.escape(t.id)}"]`)) ||
-      ((t.kind === 'node' || t.kind === 'decor') && ev.target.closest(`[data-id="${CSS.escape(t.id)}"]`)));
+      (t.kind === 'node' && ev.target.closest(`[data-id="${CSS.escape(t.id)}"]`)));
     if(!on) closeStyleBar();
   });
   // A pinned bar rides the wheel with what it stands on instead.

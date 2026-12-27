@@ -81,6 +81,8 @@ function siteUrl(path){ return CHART_SLUG ? withQuery(SITE_API + path, 'c=' + CH
 /* Where the chart's logo may stand against its name (settings.logoPlace);
    the first is where it stands when the chart does not say. */
 const LOGO_PLACES = ['left', 'right', 'above', 'below', 'alone'];
+/* How far the logo may be made smaller or larger, in hundredths (settings.logoSize). */
+const LOGO_SIZE_MIN = 50, LOGO_SIZE_MAX = 300;
 /* On the site a file beside the chart comes from the service, which answers
    the site's pages only; the chart keeps naming it `media/…`. */
 function shownSrc(src){

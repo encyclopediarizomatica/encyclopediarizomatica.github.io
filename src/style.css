@@ -118,7 +118,6 @@
     font-weight:800;
     font-size:26px;
     letter-spacing:0.5px;
-    text-transform:uppercase;
   }
   .brand .mark span{color:var(--accent);}
   .brand .mark[hidden], .brand .logo[hidden]{display:none;}
@@ -127,15 +126,16 @@
   .brand-head[data-place="right"]{flex-direction:row-reverse;justify-content:flex-end;}
   .brand-head[data-place="above"]{flex-direction:column;align-items:flex-start;gap:3px;}
   .brand-head[data-place="below"]{flex-direction:column-reverse;align-items:flex-start;gap:3px;}
-  .brand .logo{display:block;height:30px;width:auto;max-width:240px;object-fit:contain;object-position:left center;flex:0 0 auto;}
-  .brand-head[data-place="above"] .logo, .brand-head[data-place="below"] .logo{height:24px;}
-  .brand-head[data-place="alone"] .logo{height:34px;}
+  .brand .logo{display:block;height:calc(30px * var(--logo-k, 1));width:auto;max-width:calc(240px * var(--logo-k, 1));object-fit:contain;object-position:left center;flex:0 0 auto;}
+  .brand-head[data-place="above"] .logo, .brand-head[data-place="below"] .logo{height:calc(24px * var(--logo-k, 1));}
+  .brand-head[data-place="alone"] .logo{height:calc(34px * var(--logo-k, 1));}
+  .about-logo-size{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-dim);}
+  .about-logo-size input{width:120px;}
   .brand .sub[hidden]{display:none;}
   .brand .sub{
     font-family:'IBM Plex Mono',monospace,'Noto Color Emoji';
     font-size:10px;
     letter-spacing:1.2px;
-    text-transform:uppercase;
     color:var(--ink-faint);
     margin-top:2px;
   }
@@ -419,7 +419,7 @@
     border-top:1px solid var(--line);background:var(--panel);
   }
   body.read-only .toolrow{display:none;}
-  body.read-only:not(.reader-preview) #studioToggle{display:none;}
+  body.read-only #studioToggle{display:none;}
   .toolrow-sep{width:1px;height:18px;background:var(--line);margin:0 6px;flex:0 0 auto;}
   .tool-btn{
     position:relative;width:30px;height:28px;padding:0;flex:0 0 auto;
@@ -911,6 +911,11 @@
   svg.connector-dragging .node-handle-band{opacity:0.16;}
   .node-handle:hover .node-handle-band{opacity:0.6;}
   svg.connector-dragging .node-handle.drop-target .node-handle-band{opacity:0.9;}
+  /* A split's strips are hairlines beside an entry's bands, so they show
+     stronger to be seen at all. */
+  .node:hover .split-ports .node-handle-band,
+  svg.connector-dragging .split-ports .node-handle-band{opacity:0.55;}
+  .split-ports .node-handle:hover .node-handle-band{opacity:0.9;}
   /* The selection's frame, while its tool is in the hand (50-select-area.js). */
   .sel-area-frame{fill:rgba(194,59,34,0.06);stroke:var(--accent);stroke-dasharray:4 3;cursor:move;}
   .sel-area[data-mode="add"] .sel-area-frame{fill:rgba(46,125,50,0.07);}
@@ -1175,7 +1180,7 @@
     transform-box:fill-box;transform-origin:center;transition:transform 90ms ease-out;
   }
   .amalgam-bead.bead-carried, .node-split.dragging > circle:not(.split-hit):not(.node-hover-pad),
-  .node-split:hover > circle:not(.split-hit):not(.node-hover-pad){transform:scale(1.6);}
+  .node-split:hover > circle:not(.split-hit):not(.node-hover-pad){transform:scale(1.6);} /* SPLIT_HOVER_GROW */
   body.read-only .node-split:hover > circle:not(.split-hit):not(.node-hover-pad){transform:none;}
 
 
@@ -2186,8 +2191,10 @@
   .figure-turn:hover:not(:disabled){border-color:var(--accent);color:var(--accent);}
   .figure-turn:disabled{opacity:0.35;cursor:default;}
   .figure-pages{overflow:hidden;width:212px;touch-action:pan-y;}
-  .figure-track{display:flex;transition:transform 0.32s cubic-bezier(.3,.7,.2,1);will-change:transform;}
-  .figure-pages.swiping .figure-track{transition:none;}
+  /* A layer of its own only while dragged: made at the card's rising scale,
+     it was drawn again at the end and the shapes jumped. */
+  .figure-track{display:flex;transition:transform 0.32s cubic-bezier(.3,.7,.2,1);}
+  .figure-pages.swiping .figure-track{transition:none;will-change:transform;}
   /* On a computer the card is larger, and so is every figure in it: a palette read at a glance, not squinted at. */
   @media (min-width: 721px) and (pointer: fine){
     .add-fab-figures-grid{grid-template-columns:repeat(4, 64px);gap:5px;}
@@ -2552,8 +2559,8 @@
 
   /* Selects drawn like the inputs: no native chrome, a drawn chevron, the
      inputs' line-height. The chevron is a literal hex because a variable
-     cannot go into a background URL. */
-  .editor-field select{
+     cannot go into a background URL. A dressed select's face is drawn the same. */
+  .editor-field select, .editor-field .select-face{
     width:100%;font-family:'IBM Plex Mono',monospace,'Noto Color Emoji';font-size:12px;line-height:1.5;
     background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:5px;
     padding:7px 26px 7px 9px;
@@ -2562,8 +2569,10 @@
     background-repeat:no-repeat;
     background-position:right 9px center;
   }
-  .editor-field select:hover{border-color:var(--accent);}
-  .editor-field select:focus{outline:none;border-color:var(--accent);}
+  .editor-field select:hover, .editor-field .select-face:hover{border-color:var(--accent);}
+  .editor-field select:focus, .editor-field .select-face:focus-visible{outline:none;border-color:var(--accent);}
+  .editor-field .select-face{background-image:none;padding-right:9px;transition:border-color .15s;}
+  .editor-field .select-face.media-kind-select{margin-bottom:6px;}
 
   .editor-field input[type="color"]{
     width:38px;height:30px;padding:2px;border:1px solid var(--line);border-radius:5px;
@@ -2715,6 +2724,7 @@
      each by its flag and its own name. */
   .icon-btn.lang-toggle{display:inline-flex;align-items:center;justify-content:center;}
   .icon-btn.lang-toggle[hidden], .lang-menu [data-lang][hidden]{display:none;}
+  .lang-menu [data-lang]:disabled{opacity:.45;cursor:default;}
   /* A flag, the emoji an entry's language tab wears, in the emoji face. */
   .lang-flag{display:inline-block;font-family:var(--emoji);font-size:17px;line-height:1;}
   .lang-menu{flex-direction:column;gap:2px;padding:5px;min-width:150px;}
@@ -3959,6 +3969,7 @@
   body.read-only .picture-player{display:none;}
   /* A menu: its face on the bar, its choices unfolding under it, one per
      line, over whatever is below. */
+  .style-bar-caption{font-size:10px;color:var(--ink-dim);margin:0 3px 0 2px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis;align-self:center;}
   .style-bar-drop{position:relative;}
   .style-bar .style-bar-drop-face{width:30px;position:relative;padding-right:7px;}
   .style-bar .style-bar-drop-face::after{content:'▾';position:absolute;right:2px;bottom:2px;font-size:7px;opacity:0.7;}
@@ -4233,7 +4244,7 @@
 .studio-panel[hidden]{display:none;}
 /* Beside the entry drawer, not under it: both stand on the right. */
 .detail.open ~ .studio-panel{right:350px;}
-body.read-only:not(.reader-preview) .studio-panel{display:none;}
+body.read-only .studio-panel{display:none;}
 body.reader-preview .studio-list{opacity:.55;pointer-events:none;}
 body.reader-preview .studio-foot .scn-add{display:none;}
 .studio-head{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 6px;border-bottom:1px solid var(--line);}

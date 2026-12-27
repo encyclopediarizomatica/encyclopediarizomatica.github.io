@@ -572,6 +572,8 @@ document.querySelectorAll('[data-hex-reset]').forEach(btn=>{
   const rec = f && richFields.get(f.id);
   if(rec){
     setRichEnter(f.id, takeTagline);
+    /* The line on the top bar follows the field as it is written. */
+    rec.surface.addEventListener('input', ()=> showTagline(f.value));
     rec.surface.addEventListener('focusout', ev=>{
       const bar = document.getElementById('chartTaglineBar');
       if(bar && ev.relatedTarget && bar.contains(ev.relatedTarget)) return;
