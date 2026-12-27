@@ -473,7 +473,8 @@ function buildMaker(){
   section('Multi-connecting', d.opts.multi === true, on=> makerSet('multi', on ? true : undefined))
     .classList.add('maker-multi-switch');
   /* A card beside it, as a character has; its words are the entry's own. */
-  const popSwitch = section('A pop-up card', d.opts.popCard === true && !d.opts.figure, on=> makerSet('popCard', on ? true : undefined));
+  /* The row, not its box: a figure hides the whole row, and unticks the box in it. */
+  const popSwitch = section('A pop-up card', d.opts.popCard === true && !d.opts.figure, on=> makerSet('popCard', on ? true : undefined)).closest('.maker-switch');
   popSwitch.classList.add('maker-pop-switch');
   popSwitch.hidden = !!d.opts.figure;
   /* Its ports, side by side, once asked for: a count on any side fixes

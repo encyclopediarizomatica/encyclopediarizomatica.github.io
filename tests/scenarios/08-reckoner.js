@@ -678,6 +678,9 @@
       out.figures = figs.length > 5 && [...figs].every(b=> b.querySelector('svg') && !b.textContent.trim()) && !mk2.querySelector('select.maker-figure');
       out.noSize = !mk2.querySelector('.maker-w, .maker-h');
       mk2.querySelector('.maker-figure[data-value="decision"]').click();
+      /* A figure has no pop-up card: its whole row goes, unticked. */
+      const popRow = mk2.querySelector('.maker-pop-switch');
+      out.popRow = !!popRow && popRow.tagName === 'LABEL' && popRow.hidden && !popRow.querySelector('input').checked;
       const face = mk2.querySelector('.maker-border .style-bar-drop-face');
       face.click();
       const dashedPicture = barDrop.querySelector('button[data-value="dashed"]').innerHTML;
@@ -698,6 +701,7 @@
       return out;
     });
     check('a picked lever has no frame and glows, as any picked entry does', r.leverFrame, JSON.stringify(r.frame));
+    check('a figure picked in the maker takes away the pop-up card\'s whole row, unticked', r.popRow, JSON.stringify(r.popRow));
     check('a lever has a range and a step, which say how many positions there are, and its block writes the value',
           r.fields && r.rangeKept && r.inks && r.blockShows === '0' && r.blockNext === '0.5',
           JSON.stringify([r.fields, r.range, r.inks, r.blockShows, r.blockNext]));

@@ -1146,36 +1146,43 @@ componentMeta.forEach(comp=>{
    auto-computed boxes never overlap.
    ------------------------------------------------------------------ */
 (function resolveComponentOverlaps(){
+  /* An entry with a place of its own (opts.pos) is put there after this,
+     whatever the nudging did, and nothing else reads the boxes. So when no
+     component holds an entry without one, nothing it could do would show:
+     a chart placed wholly by hand spent most of every rebuild here —
+     220 ms of 280 on one of 360 entries in 216 components, the
+     four hundred rounds never settling. */
+  if(!componentMeta.some(cm=> cm.ids.some(id=>{ const n = nodes.get(id); return n && !n.pos; }))) return;
   const PAD = 70;
   const offsets = componentMeta.map(()=> ({dx:0,dy:0}));
-
-  function currentBox(i){
-    const cm = componentMeta[i], o = offsets[i];
-    return {
-      x0: cm.bbox.x0+o.dx, y0: cm.bbox.y0+o.dy,
-      x1: cm.bbox.x1+o.dx, y1: cm.bbox.y1+o.dy
-    };
-  }
+  /* The boxes as numbers, read as the objects were, in the same order and
+     with the same sums, so the nudging comes out the same to the last bit. */
+  const boxed = [], X0 = [], X1 = [], Y0 = [], Y1 = [];
+  componentMeta.forEach((cm, i)=>{
+    if(!cm.bbox) return;
+    boxed.push(i); X0[i] = cm.bbox.x0; X1[i] = cm.bbox.x1; Y0[i] = cm.bbox.y0; Y1[i] = cm.bbox.y1;
+  });
 
   for(let iter=0; iter<400; iter++){
     let moved = false;
-    for(let i=0;i<componentMeta.length;i++){
-      for(let j=i+1;j<componentMeta.length;j++){
-        if(!componentMeta[i].bbox || !componentMeta[j].bbox) continue;
-        const a = currentBox(i), b = currentBox(j);
-        const ax0=a.x0-PAD, ax1=a.x1+PAD, ay0=a.y0-PAD, ay1=a.y1+PAD;
-        const overlapX = Math.min(ax1,b.x1) - Math.max(ax0,b.x0);
-        const overlapY = Math.min(ay1,b.y1) - Math.max(ay0,b.y0);
-        if(overlapX>0 && overlapY>0){
+    for(let p=0;p<boxed.length;p++){
+      const i = boxed[p], oa = offsets[i];
+      for(let q=p+1;q<boxed.length;q++){
+        const j = boxed[q], ob = offsets[j];
+        const a0 = X0[i]+oa.dx, a1 = X1[i]+oa.dx, b0 = X0[j]+ob.dx, b1 = X1[j]+ob.dx;
+        const overlapX = Math.min(a1+PAD,b1) - Math.max(a0-PAD,b0);
+        if(!(overlapX>0)) continue;
+        const c0 = Y0[i]+oa.dy, c1 = Y1[i]+oa.dy, d0 = Y0[j]+ob.dy, d1 = Y1[j]+ob.dy;
+        const overlapY = Math.min(c1+PAD,d1) - Math.max(c0-PAD,d0);
+        if(overlapY>0){
           moved = true;
-          const oa = offsets[i], ob = offsets[j];
           if(overlapX < overlapY){
             const push = overlapX/2 + 1;
-            if(a.x0 < b.x0){ oa.dx -= push; ob.dx += push; }
+            if(a0 < b0){ oa.dx -= push; ob.dx += push; }
             else { oa.dx += push; ob.dx -= push; }
           } else {
             const push = overlapY/2 + 1;
-            if(a.y0 < b.y0){ oa.dy -= push; ob.dy += push; }
+            if(c0 < d0){ oa.dy -= push; ob.dy += push; }
             else { oa.dy += push; ob.dy -= push; }
           }
         }
