@@ -1334,8 +1334,9 @@
       out.headAboveEntry = !!head && head.parentNode.id === 'edgeLayer';
       const tri = head && head.querySelector('path');
       const n = tri ? (tri.getAttribute('d').match(/-?[\d.]+/g)||[]).map(Number) : [];
-      // Three whole corners, and a base the full width of an arrowhead.
-      out.headWhole = n.length === 6 && Math.abs(n[2] - n[4]) > 7;
+      // Three whole corners, and a base the full width of an arrowhead
+      // once its stroke is round it.
+      out.headWhole = n.length === 6 && Math.abs(n[2] - n[4]) + 2 * 1.6 > 7;
     }
 
     /* An entry may be created with nothing written in it, and comes out the
@@ -1547,7 +1548,7 @@
           const ringsHere = (typeof ringCountOf === 'function') ? ringCountOf(to) : 1;
           const wantLayer = ringsHere > 1 ? 'arrowLayer' : 'edgeLayer';
           if(head.parentNode.id !== wantLayer) faults.push(e.from + ':head@' + head.parentNode.id);
-          const hn = (head.querySelector('path').getAttribute('d').match(/-?[\d.]+/g)||[]).map(Number);
+          const hn = head.getAttribute('data-tip').split(',').map(Number);
           const gap = Math.hypot(end.x - hn[0], end.y - hn[1]);
           // The line ends exactly one head-trim short of the tip: no more
           // (a gap) and no less (line showing past the arrow).
@@ -2827,9 +2828,8 @@
       const prof = borderProfileOf(n, 0);
       const head = document.querySelector('.edge-arrow[data-to="ahP"]');
       const tri = head ? head.querySelector('path') : null;
-      const nums = ((tri && tri.getAttribute('d')) || '').match(/-?[\d.]+/g);
+      const nums = tri ? head.getAttribute('data-tip').split(',') : null;
       let tipY = null, tipX = null;
-      // The tip is the first point of the triangle: M is the tip itself.
       if(nums && nums.length >= 2){ tipX = +nums[0]; tipY = +nums[1]; }
       // Outward from a top side is upward, so the drop comes off n.y.
       const want = n.y - (prof ? prof.offsetAt('top', tipX, n.y) : 0);
@@ -3299,8 +3299,7 @@
          one AT the rippled entry is found by where its tip is. */
       let near = Infinity;
       [...document.querySelectorAll('.edge-arrow')].forEach(h=>{
-        const hd = h.querySelector('path').getAttribute('d');
-        const tip = hd.match(/-?[\d.]+/g).slice(0, 2).map(Number);
+        const tip = h.getAttribute('data-tip').split(',').map(Number);
         if(Math.hypot(tip[0] - (n.x + n.w/2), tip[1] - (n.y + n.h/2)) > n.w) return;
         drawn.forEach(q=>{ near = Math.min(near, Math.hypot(q.x - tip[0], q.y - tip[1])); });
       });
@@ -6925,9 +6924,13 @@
       out.openStored = edgeStyleFor('tf_a','tf_b').openOut === true && /"openOut":true/.test(chartFileText());
       const head = document.querySelector('.edge-arrow.edge-open[data-from="tf_a"][data-to="tf_b"]');
       out.openDrawn = !!head && head.querySelector('path') && head.querySelector('path').getAttribute('fill') === 'none';
-      /* …its button drawn as the head is: a closed outline the line stops at. */
-      out.noBase = !!head && /z/i.test(head.querySelector('path').getAttribute('d')) &&
-        !!oout && [...oout.querySelectorAll('path')].map(p => p.getAttribute('d')).join(' ') === 'M1.5 8H9 M14.2 8L9 4.8V11.2Z';
+      /* …the filled head's own sides, unclosed, the line running into its
+         point; its button drawn the same. */
+      const filled = document.querySelector('.edge-arrow:not(.edge-open) path');
+      const openD = head && head.querySelector('path').getAttribute('d');
+      out.noBase = !!openD && !/z/i.test(openD) && !!filled &&
+        /z$/i.test(filled.getAttribute('d')) && getComputedStyle(filled).strokeWidth === getComputedStyle(head.querySelector('path')).strokeWidth &&
+        !!oout && [...oout.querySelectorAll('path')].map(p => p.getAttribute('d')).join(' ') === 'M1.5 8H13.1 M9 4.8L14.2 8L9 11.2';
       closeStyleBar();
       closeEdgePopover();
 
@@ -7049,7 +7052,7 @@
         r.dropping && r.pressable, JSON.stringify({d:r.dropping, p:r.pressable, at:r.atInstead}));
   check('either end of a connector may be an open arrowhead, drawn as a stroke and saved as such',
         r.openOffered && r.openStored && r.openDrawn, JSON.stringify({o:r.openOffered, s:r.openStored, d:r.openDrawn}));
-    check('…an open head\'s button is the head as the line draws it, the filled one\'s outline', r.noBase, JSON.stringify({n:r.noBase}));
+    check('…an open head is the filled one\'s sides with no base, the line running into it, and its button is drawn the same', r.noBase, JSON.stringify({n:r.noBase}));
   check('Shift picks a second connector, and a change from the bar is made to both',
         r.picked && r.bothDashed, JSON.stringify({p:r.picked, d:r.bothDashed}));
   check('…and Delete removes every picked connector in one step of undo, letting the picks go',

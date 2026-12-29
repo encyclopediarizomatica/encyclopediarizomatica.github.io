@@ -512,9 +512,13 @@ function drawLever(g, n, liveN){
   const a = lean * (frac * 2 - 1) * Math.PI / 180, px = cx, py = n.y;
   const tip = [px + Math.sin(a) * len, py - Math.cos(a) * len];
   const k = weightK(n);
+  /* Under the box, as it stood under its block: its foot is hidden by the
+     box, never over the value. */
+  const stick = el('g', {class: 'lever-stick', style: `--lever-ink:${n.color || 'var(--ink)'};`}, g);
+  g.insertBefore(stick, g.firstChild);
   el('line', {class: 'lever-handle', x1: px.toFixed(2), y1: py.toFixed(2), x2: tip[0].toFixed(2), y2: tip[1].toFixed(2),
-              'stroke-width': (Math.max(1.5, s * 0.24) * k).toFixed(2)}, fg);
-  el('circle', {class: 'lever-knob', cx: tip[0].toFixed(2), cy: tip[1].toFixed(2), r: knobR.toFixed(2)}, fg);
+              'stroke-width': (Math.max(1.5, s * 0.24) * k).toFixed(2)}, stick);
+  el('circle', {class: 'lever-knob', cx: tip[0].toFixed(2), cy: tip[1].toFixed(2), r: knobR.toFixed(2)}, stick);
   /* The value is the box's words, set as they are aligned. */
   const pad = s * 0.3, nx = n.align === 'left' ? n.x + pad : n.align === 'right' ? n.x + n.w - pad : cx;
   el('text', {class: 'lever-num', x: nx.toFixed(2), y: (n.y + n.h / 2).toFixed(2), 'font-size': (s * 0.6).toFixed(2),
@@ -523,17 +527,19 @@ function drawLever(g, n, liveN){
   /* A reader moves it with one press; an editor with a double press, so one
      press still picks it. */
   let down = null;
-  fg.addEventListener('pointerdown', ev=>{ down = {x: ev.clientX, y: ev.clientY}; });
-  fg.addEventListener('click', ev=>{
-    const d = down;
-    down = null;
-    if(!readOnlyView || !d || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 4) return;
-    ev.stopPropagation();
-    flipLever(liveN().id);
-  });
-  fg.addEventListener('dblclick', ev=>{
-    ev.stopPropagation();
-    if(!readOnlyView) flipLever(liveN().id);
+  [fg, stick].forEach(part=>{
+    part.addEventListener('pointerdown', ev=>{ down = {x: ev.clientX, y: ev.clientY}; });
+    part.addEventListener('click', ev=>{
+      const d = down;
+      down = null;
+      if(!readOnlyView || !d || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 4) return;
+      ev.stopPropagation();
+      flipLever(liveN().id);
+    });
+    part.addEventListener('dblclick', ev=>{
+      ev.stopPropagation();
+      if(!readOnlyView) flipLever(liveN().id);
+    });
   });
   /* Slider keys: Enter/Space advance, arrows step (stopping at the ends),
      Home/End jump. */

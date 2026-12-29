@@ -1168,8 +1168,9 @@
      it at full strength. */
   .edge-arrow.dim, .amalgam-bead.dim{opacity:0.05;}
   /* An open head is the line's own two strokes, at the line's weight. */
-  .edge-open > path{stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;}
-  .edge-open.lit > path{stroke-width:2.4;}
+  /* Both heads are their sides stroked (drawArrowHead); a filled one is closed and filled too. */
+  .edge-arrow > path{stroke-width:1.6;stroke-linejoin:miter;stroke-miterlimit:4;stroke-linecap:round;}
+  .edge-arrow.lit > path{stroke-width:2.4;}
   .edge-arrow.lit, .amalgam-bead.lit{opacity:1;}
   /* A merge's junction and a split swell only while carried, about their own
      middle. */
@@ -4433,13 +4434,13 @@ svg.entry-preview{pointer-events:none;overflow:visible;}
 }
 /* A lever: drawn in its box's ink,
    the position it stands at filled. */
-.lever-face{cursor:pointer;}
+.lever-face, .lever-stick{cursor:pointer;}
 .lever-face:focus{outline:none;}
 .lever-hit{fill:transparent;stroke:none;}
 .lever-handle{stroke:var(--lever-ink);stroke-linecap:round;}
 .lever-knob{fill:var(--lever-ink);stroke:none;}
 .lever-num{fill:var(--lever-ink);dominant-baseline:central;font-family:Arial, Helvetica, sans-serif;font-weight:500;pointer-events:none;}
-.lever-face:focus-visible .lever-knob{stroke:var(--accent);stroke-width:2;}
+.node:has(> .lever-face:focus-visible) > .lever-stick .lever-knob{stroke:var(--accent);stroke-width:2;}
 /* A lever's range and step (51-switch.js): two numbers and one, small. */
 /* The switch's settings on its bar, in one row with the rest. */
 .lever-inline{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;}

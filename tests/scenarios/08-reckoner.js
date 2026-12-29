@@ -309,7 +309,7 @@
       applyEdit(()=>{ const w = workingEntry(lv); const o = entryOpts(w.entry); o.switch = {look: 'dial', count: 3, inks: ['#cc2222', '#2266cc']}; putEntry(w.index, w.entry, o); });
       /* One look, whatever was chosen: the
          slider and the dial are put away for later. */
-      out.leverDrawn = !!document.querySelector(`.node[data-id="${lv}"] .lever-face .lever-knob`) &&
+      out.leverDrawn = !!document.querySelector(`.node[data-id="${lv}"] .lever-stick .lever-knob`) &&
                        !document.querySelector(`.node[data-id="${lv}"] .lever-face.look-dial, .node[data-id="${lv}"] .lever-stop`);
       out.leverInk0 = nodes.get(lv).color;
       flipLever(lv);
