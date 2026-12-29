@@ -10473,10 +10473,10 @@
       nodeControlsOn('v2L');
       out.wavyBand = !!document.querySelector('.node[data-id="v2L"] .node-handle-band.wave');
       const face = document.querySelector('.node[data-id="v2L"] .lever-face');
-      const parts = [...face.querySelectorAll('.lever-handle, .lever-knob, .lever-base')].map(p => p.getBBox());
-      const top = Math.min(...parts.map(b => b.y)), bottom = Math.max(...parts.map(b => b.y + b.height));
       const n2 = nodes.get('v2L');
-      out.middle = Math.abs((top + bottom) / 2 - (n2.y + n2.h / 2));
+      const stick = face.querySelector('.lever-handle'), knob = face.querySelector('.lever-knob'), num = face.querySelector('.lever-num');
+      out.middle = Math.abs(+stick.getAttribute('y1') - n2.y) + Math.abs(+stick.getAttribute('x1') - (n2.x + n2.w / 2))
+        + (+knob.getAttribute('cy') < n2.y ? 0 : 100) + Math.abs(+num.getAttribute('y') - (n2.y + n2.h / 2));
       out.anchor = face.querySelector('.lever-num').getAttribute('text-anchor');
       /* 4: the split's colour is its arriving line's; a line leaving in another tints it from its side. */
       EDGE_STYLES.push({from: 'v4S', to: 'v4B', color: '#22aa44', colorFixed: true});
@@ -10506,7 +10506,7 @@
     });
     check('a character\'s card glows as its portrait does at the same weight, and is not cut short', /sel-halo-/.test(r(out.halo)) && out.haloRoom, JSON.stringify(out));
     check('a wavy lever\'s frame of selection stays straight', !out.wavyBand, String(out.wavyBand));
-    check('a lever is drawn in the middle of its box, so turned it turns about itself', out.middle < 1, String(out.middle));
+    check('a lever is its box with the value in it and a stick standing on the middle of its top edge', out.middle < 1, String(out.middle));
     check('a lever\'s value stands where it is aligned', out.anchor === 'end', String(out.anchor));
     check('a split is its arriving colour, tinted from the side a line of another colour leaves', out.split.fill === 'rgb(204, 34, 34)' && out.split.tints === 1 && out.split.right, JSON.stringify(out.split));
     check('a box can have a pop-up card with words of its own, and a template keeps it', out.pop.card && out.pop.words.replace(/\s/g, '') === 'Itscard' && out.pop.kept, JSON.stringify(out.pop));

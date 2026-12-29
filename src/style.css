@@ -911,17 +911,10 @@
   svg.connector-dragging .node-handle-band{opacity:0.16;}
   .node-handle:hover .node-handle-band{opacity:0.6;}
   svg.connector-dragging .node-handle.drop-target .node-handle-band{opacity:0.9;}
-  /* A split's ports are drawn as an entry's own ports are: paper and ink,
-     whatever colour the line is, growing under the hand. */
-  .split-port-dot{fill:var(--paper);stroke:var(--ink);stroke-width:1.1;opacity:0;transition:opacity .15s ease, transform 110ms ease;
-    transform-box:fill-box;transform-origin:center;pointer-events:none;}
-  .node-split:hover .split-port-dot, body.touch-input .node-split.selected .split-port-dot,
-  svg.connector-dragging .node-split .split-port-dot{opacity:1;}
-  .split-port:hover .split-port-dot, svg.connector-dragging .split-port.drop-target .split-port-dot,
-  .split-port.drawn-from .split-port-dot{transform:scale(1.7);}
+  body.touch-input .node-split.selected .node-handle-band{opacity:0.16;}
   /* The port a line is being drawn from stays lit, with no pointer over it
      on a touch screen (beginConnectorDrag). */
-  .node-handle.drawn-from .node-handle-band{opacity:0.9;}
+  .node .node-handle.drawn-from .node-handle-band{opacity:0.9;}
   /* The selection's frame, while its tool is in the hand (50-select-area.js). */
   .sel-area-frame{fill:rgba(194,59,34,0.06);stroke:var(--accent);stroke-dasharray:4 3;cursor:move;}
   .sel-area[data-mode="add"] .sel-area-frame{fill:rgba(46,125,50,0.07);}
@@ -1555,6 +1548,15 @@
   .tag-eye-star svg{display:block;width:100%;height:100%;overflow:visible;}
   .tag-eye-star polygon{fill:none;stroke:var(--ink-faint);stroke-width:1.1;stroke-linejoin:round;}
   .tag-shape.tag-shape-special{cursor:help;}
+  /* However long its name, a tag is cut short with an ellipsis; pointed at
+     or tapped, its words run past (runTagWords). */
+  .tag-shape{max-width:180px;box-sizing:border-box;}
+  .tag-shape > .tag-text{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .tag-shape > .tag-text.running, .legend-item .name .tag-text.running{text-overflow:clip;}
+  .tag-text.running > .tag-run{display:inline-block;animation:tag-run var(--tag-run-s, 3s) ease-in-out infinite;}
+  .tag-text.run-once > .tag-run{animation-iteration-count:1;}
+  @keyframes tag-run{0%, 15%{transform:translateX(0);} 50%, 65%{transform:translateX(var(--tag-run));} 100%{transform:translateX(0);}}
+  @media (prefers-reduced-motion: reduce){ .tag-text.running > .tag-run{animation:none;} .tag-text.running{text-overflow:ellipsis;} }
   .tag-menu button .tag-eye-star{display:inline-block;width:8px;height:8px;margin-right:4px;vertical-align:-0.5px;}
   .tag-chip{
     display:inline-flex;align-items:center;gap:4px;
@@ -4310,6 +4312,11 @@ body.scn-picking svg#canvas, body.scn-picking svg#canvas *{cursor:crosshair !imp
 /* What a scenario puts over the screen: never in the reader's way. */
 /* Centred by their own middle, as a picture larger than the screen is. */
 .scn-stage{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;}
+.scn-cut{position:fixed;inset:0;z-index:2147483001;background:transparent;touch-action:none;cursor:default;}
+.scn-cut-hint{position:absolute;left:50%;bottom:28px;translate:-50% 0;padding:6px 14px;border-radius:999px;
+  background:rgba(20,22,26,.78);color:#fff;font:500 13px/1.3 'IBM Plex Mono', monospace;opacity:0;transition:opacity .25s ease;pointer-events:none;}
+.scn-cut.hinted .scn-cut-hint{opacity:1;}
+.scn-cut-pick{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:11px;color:var(--ink-dim);cursor:pointer;}
 .scn-stage > *{position:absolute;left:50%;top:50%;translate:-50% -50%;pointer-events:none;transition:opacity .4s ease;}
 .scn-stage > .scn-going{opacity:0;}
 .scn-say{max-width:90vw;padding:.2em .5em;text-align:center;font-weight:700;font-size:clamp(28px, 8vw, 84px);line-height:1.1;
@@ -4431,7 +4438,6 @@ svg.entry-preview{pointer-events:none;overflow:visible;}
 .lever-hit{fill:transparent;stroke:none;}
 .lever-handle{stroke:var(--lever-ink);stroke-linecap:round;}
 .lever-knob{fill:var(--lever-ink);stroke:none;}
-.lever-base{fill:var(--panel);stroke:var(--lever-ink);stroke-width:1.2;}
 .lever-num{fill:var(--lever-ink);dominant-baseline:central;font-family:Arial, Helvetica, sans-serif;font-weight:500;pointer-events:none;}
 .lever-face:focus-visible .lever-knob{stroke:var(--accent);stroke-width:2;}
 /* A lever's range and step (51-switch.js): two numbers and one, small. */

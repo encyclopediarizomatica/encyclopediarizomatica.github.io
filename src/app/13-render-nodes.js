@@ -447,7 +447,8 @@ function keepKeyFocus(attr, id){
 }
 const PORT_CATCH_R = 6;
 // A split's ports: how far out from its middle, how big, and the hand's reach.
-const SPLIT_PORT_OUT = 8, SPLIT_PORT_R = 2.2, SPLIT_PORT_HIT = 3.4;
+// How far past its square a split's side is taken hold of.
+const SPLIT_PORT_REACH = 5;
 function litPortNear(g, side, ev, ring){
   g.querySelectorAll('.fixed-port.lit').forEach(c=> c.classList.remove('lit'));
   if(!side || !ev) return;
@@ -483,21 +484,17 @@ function flipSwitch(id){
 /* The block a lever stands on, where its value is written. Set so that
    everywhere the stick can lean is centred in the box. */
 function leverBaseOf(n){
-  const L = n.lever, s = Math.min(n.w, n.h), h = n.h;
-  const bw = Math.min(n.w * 0.7, s * 0.8), bh = Math.max(9, h * 0.2);
+  const L = n.lever, s = Math.min(n.w, n.h);
   const lean = L.count > 2 ? 60 : 45;
-  const knobR = s * 0.085 * Math.sqrt(weightK(n));
-  // Clear of the box's frame however far it leans.
-  const len = Math.max(8, Math.min(h * 0.82 - bh - s * 0.12, (n.w / 2 - s * 0.12 - knobR) / Math.sin(lean * Math.PI / 180)));
-  const rise = Math.max(...Array.from({length: Math.max(2, L.count)}, (_, i)=>
-    Math.cos(lean * (i / (Math.max(2, L.count) - 1) * 2 - 1) * Math.PI / 180))) * len + knobR;
-  const by = n.y + (h - bh - rise) / 2 + rise;
-  return {x: n.x + n.w / 2 - bw / 2, y: by, w: bw, h: bh, bw, bh, by, lean, len, knobR};
+  const knobR = s * 0.42 * Math.sqrt(weightK(n));
+  const len = s * 2.2;
+  return {x: n.x, y: n.y, w: n.w, h: n.h, bw: n.w, bh: n.h, by: n.y, lean, len, knobR};
 }
-/* A lever drawn inside its box in the box's colour: marks for each position,
-   the current one filled. A press advances it (wrapping); for a reader at once
-   and only for them, in the editor by double press, which sets the starting
-   position. */
+/* A lever is its box, which shows the value, and a stick with a ball
+   standing on the box's top edge: the stick is a decoration outside the
+   entry, so ports, picking and the frame are the box's alone. A press
+   advances it (wrapping); for a reader at once and only for them, in the
+   editor by double press, which sets the starting position. */
 function drawLever(g, n, liveN){
   const L = n.lever, s = Math.min(n.w, n.h);
   const cx = n.x + n.w / 2;
@@ -508,40 +505,19 @@ function drawLever(g, n, liveN){
   /* Under the entry's grips, so a picked lever can be resized. */
   const ctl = g.querySelector(':scope > .node-controls');
   if(ctl) g.insertBefore(fg, ctl);
-  // The whole box is what is pressed, as an entry is.
   el('rect', {class: 'lever-hit', x: n.x.toFixed(2), y: n.y.toFixed(2), width: n.w.toFixed(2), height: n.h.toFixed(2)}, fg);
-  /* One look: a thin stick with a ball on a low block showing its value. It
-     travels left to right: first position leans left, last right, 45° either
-     way for two positions, 60° for more. Slider and dial are drawn as this. */
-  const {bw, bh, by, lean, len, knobR} = leverBaseOf(n);
-  const a = lean * (frac * 2 - 1) * Math.PI / 180, px = cx, py = by;
+  /* It travels left to right: the first position leans left, the last
+     right, 45° either way for two positions, 60° for more. */
+  const {lean, len, knobR} = leverBaseOf(n);
+  const a = lean * (frac * 2 - 1) * Math.PI / 180, px = cx, py = n.y;
   const tip = [px + Math.sin(a) * len, py - Math.cos(a) * len];
-  /* It wears the entry's look: border style, weight and corners for its base,
-     fill for the base's ground. */
-  const k = weightK(n), key = borderStyleOf(n);
-  const dash = (BORDER_STYLES[key] || BORDER_STYLES.solid).dash;
+  const k = weightK(n);
   el('line', {class: 'lever-handle', x1: px.toFixed(2), y1: py.toFixed(2), x2: tip[0].toFixed(2), y2: tip[1].toFixed(2),
-              'stroke-width': (Math.max(1.5, s * 0.045) * k).toFixed(2)}, fg);
+              'stroke-width': (Math.max(1.5, s * 0.24) * k).toFixed(2)}, fg);
   el('circle', {class: 'lever-knob', cx: tip[0].toFixed(2), cy: tip[1].toFixed(2), r: knobR.toFixed(2)}, fg);
-  const rx = hasSquareCorners(n) ? 0 : bh / 2;
-  const ground = n.bg && n.bg.length ? `fill:${n.bg[0]};` : '';
-  if(key === 'wavy'){
-    el('path', {class: 'lever-base', d: wavyRectPath(cx - bw / 2, by, bw, bh, 0), style: ground + `stroke-width:${(1.2 * k).toFixed(2)};`}, fg);
-  } else if(key === 'double'){
-    const o = dblOffOf(n) * 0.6;
-    el('rect', {class: 'lever-base', x: (cx - bw / 2 - o).toFixed(2), y: (by - o).toFixed(2), width: (bw + 2 * o).toFixed(2), height: (bh + 2 * o).toFixed(2),
-                rx: rx ? (rx + o).toFixed(2) : 0, style: ground + `stroke-width:${(dblLineOf(n) * 0.8).toFixed(2)};`}, fg);
-    el('rect', {class: 'lever-base', x: (cx - bw / 2 + o).toFixed(2), y: (by + o).toFixed(2), width: Math.max(1, bw - 2 * o).toFixed(2), height: Math.max(1, bh - 2 * o).toFixed(2),
-                rx: rx ? Math.max(0, rx - o).toFixed(2) : 0, style: `fill:none;stroke-width:${(dblLineOf(n) * 0.8).toFixed(2)};`}, fg);
-  } else {
-    const a = {class: 'lever-base', x: (cx - bw / 2).toFixed(2), y: by.toFixed(2), width: bw.toFixed(2), height: bh.toFixed(2),
-               rx: rx.toFixed(2), style: ground + `stroke-width:${(1.2 * k).toFixed(2)};`};
-    if(dash) a['stroke-dasharray'] = dash;
-    el('rect', a, fg);
-  }
-  /* The value sits in the block as the entry's words are aligned. */
-  const pad = bh * 0.35, nx = n.align === 'left' ? cx - bw / 2 + pad : n.align === 'right' ? cx + bw / 2 - pad : cx;
-  el('text', {class: 'lever-num', x: nx.toFixed(2), y: (by + bh / 2).toFixed(2), 'font-size': (bh * 0.66).toFixed(2),
+  /* The value is the box's words, set as they are aligned. */
+  const pad = s * 0.3, nx = n.align === 'left' ? n.x + pad : n.align === 'right' ? n.x + n.w - pad : cx;
+  el('text', {class: 'lever-num', x: nx.toFixed(2), y: (n.y + n.h / 2).toFixed(2), 'font-size': (s * 0.6).toFixed(2),
               'text-anchor': n.align === 'left' ? 'start' : n.align === 'right' ? 'end' : 'middle'}, fg)
     .textContent = String(leverValue(L, L.at));
   /* A reader moves it with one press; an editor with a double press, so one
@@ -2009,20 +1985,22 @@ const drawOne = (n)=>{
     }
     /* A link to the entry, copied from beside it, so even a link node's address
        can be had. Just past the right edge near the top, shown with the grips. */
-    /* A split's ports: four points round it, drawn as an entry's own port is,
-       come out when it is pointed at. A line is drawn out of one; the dot
-       itself only carries the split along its line. */
+    /* A split's ports are an entry's strips on the sides of its square,
+       lit as any entry's are; taken hold of only outside the square, so
+       the dot itself still carries the split along its line. */
     if(isSplit){
       const ports = el('g', {class:'node-handles split-ports'}, controls);
-      const cx = n.x + n.w/2, cy = n.y + n.h/2;
       const colour = portRingColor(n, 0) || (n.colors && n.colors[0]) || null;
-      const away = {top: [0, -1], right: [1, 0], bottom: [0, 1], left: [-1, 0]};
       PORT_SIDES.forEach(side=>{
-        const x = cx + away[side][0] * SPLIT_PORT_OUT, y = cy + away[side][1] * SPLIT_PORT_OUT;
+        const band = sideBandRect(n, h, side, 0);
+        const out = {top: {x: n.x, y: n.y - SPLIT_PORT_REACH, width: n.w, height: SPLIT_PORT_REACH},
+                     bottom: {x: n.x, y: n.y + h, width: n.w, height: SPLIT_PORT_REACH},
+                     left: {x: n.x - SPLIT_PORT_REACH, y: n.y, width: SPLIT_PORT_REACH, height: h},
+                     right: {x: n.x + n.w, y: n.y, width: SPLIT_PORT_REACH, height: h}}[side];
         const hg = el('g', {class:'node-handle split-port', 'data-side': side, 'data-ring': 0, 'data-id': n.id}, ports);
-        el('circle', {class:'node-handle-hit', cx: x.toFixed(2), cy: y.toFixed(2), r: SPLIT_PORT_HIT}, hg);
-        el('circle', {class:'split-port-dot', cx: x.toFixed(2), cy: y.toFixed(2), r: SPLIT_PORT_R}, hg);
-        el('title', {}, hg).textContent = 'Drag from this port to draw a line out of the split';
+        el('rect', Object.assign({class:'node-handle-hit'}, out), hg);
+        el('rect', Object.assign({class:'node-handle-band', style:`fill:${colour || 'var(--ink)'};`}, band.show), hg);
+        el('title', {}, hg).textContent = 'Drag from this side to draw a line out of the split';
         hg.addEventListener('mousedown', ev=> beginConnectorDrag(ev, liveN(), side, 0, colour));
         hg.addEventListener('click', ev=> ev.stopPropagation());
       });

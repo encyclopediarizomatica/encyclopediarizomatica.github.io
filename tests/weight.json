@@ -1,6 +1,6 @@
 {
   "$comment": "What a reader downloads, gzipped, in bytes, and every change of it with why. Read and written by tools/weight.py; held by tests/build_guard.py both ways (see tools/weight.py).",
-  "reader": 225841,
+  "reader": 226339,
   "page": 21197,
   "ledger": [
     {
@@ -293,6 +293,13 @@
       "reader": 225841,
       "page": 21197,
       "why": "0.46.2: the second list of 27.12 — scenario off switch, scenery rows per tag with tag chips, split port dots, figure editor field, hop fallback, touch tap closes the text toolbar"
+    },
+    {
+      "date": "2026-12-29",
+      "version": "0.46.2",
+      "reader": 226339,
+      "page": 21197,
+      "why": "0.46.2 follow-ups: tags run past when cut short, cutscenes, the switch as a box with its lever on top"
     }
   ]
 }

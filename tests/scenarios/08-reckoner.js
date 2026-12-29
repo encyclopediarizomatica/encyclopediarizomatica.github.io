@@ -1056,3 +1056,30 @@
       r.was === true && r.off && r.kept && r.dimmed && r.running === 0 && r.stored, JSON.stringify(r));
     check('…and a picture a scenario shows is listed among the chart\'s files, under the scenario\'s name', r.file, JSON.stringify(r));
   });
+  await scenario("a cutscene holds the chart still, says how to skip it, and the next press skips it to its end", async () => {
+    const r = await page.evaluate(async ()=>{
+      const wait = ms=> new Promise(res=> setTimeout(res, ms));
+      applyEdit(()=>{
+        workingNodes.push(['cs1', 'Hidden', null, null, null, null, {pos: [53000, 53000]}]);
+        SETTINGS.scenarios = [{id: 'cs', cutscene: true, when: {type: 'start'}, then: [
+          {do: 'hide', node: 'cs1'}, {do: 'say', text: 'Long ago', secs: 30}, {do: 'show', node: 'cs1', wait: 20}]}];
+      });
+      setReaderPreview(true); await wait(150);
+      scenariosReset(); applyVisibility(); scenariosStart(); await wait(80);
+      const veil = document.querySelector('.scn-cut');
+      const out = {veil: !!veil, kept: cleanScenarios(SETTINGS.scenarios)[0].cutscene === true};
+      const at = (x, y)=> document.elementFromPoint(x, y);
+      out.covered = at(innerWidth / 2, innerHeight / 2) === veil;
+      veil.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));
+      await wait(50);
+      out.hinted = veil.classList.contains('hinted') && !!document.querySelector('.scn-say') && scenarioHeld(nodes.get('cs1'));
+      window.dispatchEvent(new KeyboardEvent('keydown', {key: 'a', bubbles: true}));
+      await wait(80);
+      out.skipped = !document.querySelector('.scn-cut') && !document.querySelector('.scn-say') && !scenarioHeld(nodes.get('cs1'));
+      setReaderPreview(false);
+      return out;
+    });
+    check('a cutscene covers the chart while it plays, and is kept as one', r.veil && r.covered && r.kept, JSON.stringify(r));
+    check('…the first press says how to skip it and skips nothing', r.hinted, JSON.stringify(r));
+    check('…and the next skips it, doing at once what it had still to do', r.skipped, JSON.stringify(r));
+  });

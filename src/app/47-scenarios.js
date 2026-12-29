@@ -97,6 +97,7 @@ function cleanScenarios(v){
     if(name) one.name = name;
     if(s.once === true && type !== 'start') one.once = true;
     if(s.off === true) one.off = true;
+    if(s.cutscene === true) one.cutscene = true;
     out.push(one);
   });
   return out;
@@ -129,6 +130,7 @@ function scenarioHoldSync(){
   scenariosMathCheck();
 }
 function scenariosReset(){
+  scnCutEnd();
   scnTimers.forEach(t=> clearTimeout(t));
   scnTimers = [];
   scnShown = new Set(); scnHidden = new Set(); scnSeen = new Set(); scnInside = new Map();
@@ -188,19 +190,88 @@ function scenariosFire(type, node, depth, value){
 /* The steps in order; a step with seconds waits them after the step above
    it (or after the trigger), and the steps under it wait with it. */
 function runScenario(s, depth){
-  let at = 0;
-  const now = [];
+  let at = 0, end = 0;
+  const now = [], later = [];
   s.then.forEach(a=>{
     at += (a.wait || 0) * 1000;
+    end = Math.max(end, at + scnStepMs(a));
     if(!at){ now.push(a); return; }
-    const t = setTimeout(()=>{
-      scnTimers = scnTimers.filter(x=> x !== t);
+    const step = {a, t: 0};
+    step.t = setTimeout(()=>{
+      scnTimers = scnTimers.filter(x=> x !== step.t);
+      later.splice(later.indexOf(step), 1);
       if(readOnlyView && scnShown) scenarioSteps([a], 0);
     }, at);
-    scnTimers.push(t);
+    scnTimers.push(step.t);
+    later.push(step);
   });
+  if(s.cutscene) scnCutBegin(later, end);
   if(now.length) scenarioSteps(now, depth || 0);
 }
+/* How long a step is seen for, so a cutscene knows when it is over. */
+function scnStepMs(a){
+  if(a.do === 'say') return (a.secs || SCN_SAY_SECS) * 1000;
+  if(a.do === 'picture') return (a.secs || SCN_PICTURE_SECS) * 1000;
+  if(a.do === 'fly') return scnReduced() ? 0 : SCN_FLY_SECS * 1000;
+  if(a.do === 'anim') return scnReduced() ? 0 : SCN_ANIM_MS[a.anim] || 0;
+  return 0;
+}
+/* ---- A cutscene: the chart is held still under a veil until it ends. The
+   first touch, press or key says how to skip it; the next skips it,
+   carrying out at once what it had still to do. */
+var scnCut = null;            // {veil, later, ends, hinted}
+function scnCutBegin(later, ms){
+  if(scnCut){ scnCut.later.push(...later); }
+  else {
+    const veil = document.createElement('div');
+    veil.className = 'scn-cut';
+    const hint = document.createElement('div');
+    hint.className = 'scn-cut-hint';
+    hint.textContent = 'Press any key to skip';
+    veil.appendChild(hint);
+    document.body.appendChild(veil);
+    scnCut = {veil, later: later.slice(), ends: 0, hinted: false};
+    veil.addEventListener('pointerdown', scnCutPressed);
+    veil.addEventListener('wheel', ev=> ev.preventDefault(), {passive: false});
+    veil.addEventListener('touchmove', ev=> ev.preventDefault(), {passive: false});
+  }
+  const ends = performance.now() + Math.max(300, ms);
+  if(ends > scnCut.ends){
+    scnCut.ends = ends;
+    clearTimeout(scnCut.timer);
+    scnCut.timer = setTimeout(scnCutEnd, ends - performance.now());
+  }
+}
+function scnCutPressed(ev){
+  if(!scnCut) return;
+  if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+  if(!scnCut.hinted){ scnCut.hinted = true; scnCut.veil.classList.add('hinted'); return; }
+  scnCutSkip();
+}
+function scnCutSkip(){
+  const cut = scnCut;
+  if(!cut) return;
+  cut.later.forEach(st=>{ clearTimeout(st.t); scnTimers = scnTimers.filter(x=> x !== st.t); });
+  const left = cut.later.map(st=> st.a).filter(a=> a.do !== 'say' && a.do !== 'picture' && a.do !== 'anim');
+  cut.later = [];
+  scnStageClear();
+  scnSkipping = true;
+  try{ if(left.length) scenarioSteps(left, 0); }
+  finally{ scnSkipping = false; }
+  scnGlideOff();
+  scnCutEnd();
+}
+function scnCutEnd(){
+  if(!scnCut) return;
+  clearTimeout(scnCut.timer);
+  scnCut.veil.remove();
+  scnCut = null;
+}
+var scnSkipping = false;
+window.addEventListener('keydown', ev=>{
+  if(!scnCut) return;
+  scnCutPressed(ev);
+}, true);
 function scenarioSteps(steps, depth){
   const appeared = [], went = [], anims = [];
   let counted = false;
@@ -345,7 +416,7 @@ function scnGlideTo(tx, ty, ts){
   const W = r.width / 2, H = r.height / 2;
   const from = {x: (W - vx) / vs, y: (H - vy) / vs, s: vs};
   const to = {x: (W - tx) / ts, y: (H - ty) / ts, s: ts};
-  const ms = scnReduced() ? 0 : SCN_FLY_SECS * 1000;
+  const ms = scnReduced() || scnSkipping ? 0 : SCN_FLY_SECS * 1000;
   const t0 = performance.now();
   const glide = {raf: 0};
   const step = now=>{

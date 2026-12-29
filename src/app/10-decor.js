@@ -73,6 +73,37 @@ function tagShapeHtml(text, opts){
   return `<span class="tag-shape${special ? ' tag-shape-special' : ''}"${why}>${tagEyeHtml(special)}` +
          `<span class="tag-text">${escapeHtml(text)}</span></span>`;
 }
+/* A tag cut short runs its words past, as a shop's sign does, while the
+   pointer is on it, or once through for a finger's tap. */
+function runTagWords(t, once){
+  if(!t || t.classList.contains('renaming') || t.isContentEditable) return;
+  const over = t.scrollWidth - t.clientWidth;
+  if(over < 1) return;
+  let run = t.querySelector(':scope > .tag-run');
+  if(!run){
+    run = document.createElement('span');
+    run.className = 'tag-run';
+    while(t.firstChild) run.appendChild(t.firstChild);
+    t.appendChild(run);
+  }
+  t.style.setProperty('--tag-run', -over + 'px');
+  t.style.setProperty('--tag-run-s', (1.6 + over / 30).toFixed(2) + 's');
+  t.classList.toggle('run-once', !!once);
+  t.classList.add('running');
+}
+function stopTagWords(t){ if(t) t.classList.remove('running', 'run-once'); }
+document.addEventListener('pointerover', ev=>{
+  const t = ev.target && ev.target.closest && ev.target.closest('.tag-shape .tag-text');
+  if(t) runTagWords(t, ev.pointerType === 'touch');
+});
+document.addEventListener('pointerout', ev=>{
+  if(ev.pointerType === 'touch') return;
+  const t = ev.target && ev.target.closest && ev.target.closest('.tag-shape .tag-text');
+  if(t && !t.contains(ev.relatedTarget)) stopTagWords(t);
+});
+document.addEventListener('animationend', ev=>{
+  if(ev.animationName === 'tag-run') stopTagWords(ev.target.closest('.tag-text'));
+});
 /* A tag's eyelet: a ring, or a hollow star for a tag that acts. One string for
    every place. */
 function tagEyeHtml(special){

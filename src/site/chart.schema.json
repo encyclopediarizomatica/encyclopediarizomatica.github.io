@@ -262,6 +262,7 @@
                    "description": "Further predicates, each joined to what is before it by AND or OR (AND read first), each turned round by `not` (0.30.4)."},
           "once": {"type": "boolean", "description": "Fires the first time only (0.27.1)."},
           "off": {"type": "boolean", "description": "Switched off in the studio: kept, and does nothing."},
+          "cutscene": {"type": "boolean", "description": "A cutscene: while it plays the reader cannot use the chart, and may skip it."},
           "then": {"type": "array", "items": {"type": "object", "required": ["do"], "properties": {"do": {"enum": ["show", "hide", "fly", "anim", "set", "say", "picture"]}, "node": {"type": "string"}, "anim": {"enum": ["pulse", "glow", "shake"]},
                    "to": {"enum": ["right", "left", "above", "below", "back"], "description": "Where a fly step with no entry takes the view: just past the outermost entries on that side, or back to where the first flight left (0.46.0)."},
                    "text": {"type": "string", "maxLength": 200, "description": "What a say step puts over the middle of the screen (0.46.0)."},

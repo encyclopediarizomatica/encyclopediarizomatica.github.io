@@ -272,6 +272,14 @@ function buildStudio(){
       rep.title = 'Every time it happens, or only the first time';
       head.appendChild(rep);
     }
+    // A cutscene holds the chart still while it plays; a reader may skip it.
+    const cut = scnEl('label', 'scn-cut-pick');
+    cut.title = 'A cutscene: while it plays the reader cannot use the chart, and may skip it';
+    cut.innerHTML = '<input type="checkbox"><span>cutscene</span>';
+    const cutBox = cut.querySelector('input');
+    cutBox.checked = !!s.cutscene;
+    cutBox.addEventListener('change', ()=> editScenarios(l=>{ if(cutBox.checked) l[si].cutscene = true; else delete l[si].cutscene; }));
+    head.appendChild(cut);
     card.appendChild(head);
     /* The further predicates, each joined to what is above it by AND or
        OR. */
