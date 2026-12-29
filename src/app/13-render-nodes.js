@@ -37,10 +37,11 @@ function langChipsSpan(n, tabs){
   const labels = [DEFAULT_LANG_CHIP, ...tabs.map(t=> flagForCode(t.tag) || t.tag)];
   const isFlag = (lbl)=> lbl === DEFAULT_LANG_CHIP || /^(\uD83C[\uDDE6-\uDDFF]){2}$/.test(lbl);
   let span = 2;
+  const grow = tabGrowOf(n);
   labels.forEach((lbl, idx)=>{
     const k = (idx === 0 ? null : idx - 1) === active ? 1 : CHIP_IDLE;
     const textW = measureText(lbl, {fontSize: CHIP_FS * k, family: isFlag(lbl) ? EMOJI_FAMILY : undefined});
-    span += Math.max(CHIP_TAB_H * k, textW + CHIP_PAD * k * 2) + CHIP_GAP;
+    span += Math.max(CHIP_TAB_H * k, textW + CHIP_PAD * k * 2) + grow * 2 + CHIP_GAP;
   });
   return span;
 }
@@ -51,8 +52,55 @@ function tabBaseOf(n){
      (tabMaskFor), their tops unchanged. */
   const sink = isWavyBorder(n) ? 2 * POCKET_AMP + NODE_BORDER_W : 0;
   /* A cut card's tabs stand on the body's top frame. */
-  const top = n.card && n.cardBodyRun && !quarterTurnOf(n) ? n.y + n.cardBodyRun[0].y * n.h : n.y;
-  return {y: top - own - out + sink, sink, left: n.x - own, right: n.x + n.w + own};
+  const run = tabRunOf(n);
+  const top = !run && n.card && n.cardBodyRun && !quarterTurnOf(n) ? n.y + n.cardBodyRun[0].y * n.h : n.y;
+  const base = {y: top - own - out + sink, sink, left: n.x - own, right: n.x + n.w + own};
+  if(run){
+    /* An outline that is not its box: every tab stands on it where it is,
+       its foot reaching down to the outline's lowest point under it. */
+    /* A card's row starts on its body, where it stands beside the picture. */
+    const body = n.card && n.cardBodyRun ? n.cardBodyRun.map(p=> ({x: n.x + p.x * n.w, y: n.y + p.y * n.h})) : run;
+    const ys = body.map(p=> p.y), hiY = Math.min(...ys), H = Math.max(...ys) - hiY;
+    const near = []; for(let k = 0; k <= 64; k++){ const x = n.x + n.w * k / 64; if(runTopAt(body, x) <= hiY + H / 4) near.push(x); }
+    if(near.length){ base.left = Math.min(...near) - own; base.right = Math.max(...near) + own; }
+    base.foot = (x0, x1)=>{
+      let hi = Infinity, lo = -Infinity;
+      for(let k = 0; k <= 8; k++){
+        const t = runTopAt(run, x0 + (x1 - x0) * k / 8);
+        if(t < Infinity){ hi = Math.min(hi, t); lo = Math.max(lo, t); }
+      }
+      return hi < Infinity ? {hi: hi - own - out + sink, lo: lo - own - out + sink} : null;
+    };
+    base.run = run;
+  }
+  return base;
+}
+/* The outline a figure's tabs stand on when it is not its box: a figure's,
+   or a card's grown round its picture. Upright only. */
+function tabRunOf(n){
+  if(quarterTurnOf(n)) return null;
+  if(n.card && n.cardCutRun) return n.cardCutRun.map(p=> ({x: n.x + p.x * n.w, y: n.y + p.y * n.h}));
+  const fig = nodeFigure(n);
+  if(!fig || fig === 'process') return null;
+  return figureLayout(fig, n.w, n.h).outline.map(p=> ({x: n.x + p.x, y: n.y + p.y}));
+}
+/* The topmost point of an outline above x. */
+function runTopAt(run, x){
+  let top = Infinity;
+  run.forEach((a, i)=>{
+    const b = run[(i + 1) % run.length];
+    if((a.x <= x) !== (b.x <= x)) top = Math.min(top, a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x));
+    else if(Math.abs(a.x - x) < 1e-9) top = Math.min(top, a.y);
+  });
+  return top;
+}
+/* What hides a tab's foot inside a figure, so it ends at the outline. */
+function tabFigureMaskFor(n, run, h, kind){
+  const id = defId('tabmask-' + kind + '-', n.id);
+  const m = el('mask', {id, maskUnits:'userSpaceOnUse', x: n.x - 60, y: n.y - 60, width: n.w + 120, height: h + 120}, nodeDefs);
+  el('rect', {x: n.x - 60, y: n.y - 60, width: n.w + 120, height: h + 120, fill:'#fff'}, m);
+  el('path', {d: 'M' + run.map(p=> `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' L') + ' Z', fill:'#000'}, m);
+  return `url(#${id})`;
 }
 /* How far the outermost border reaches past its line (half a stroke, half a
    double band, or a ripple's crest); gaps measured from a border use it. */
@@ -107,14 +155,16 @@ function drawLangChipRow(n, g, base, o){
     const chipW = Math.max(hh, textW + CHIP_PAD*k*2) + grow;
     const cx = cursorX + chipW/2;
     // Standing on the border: every tab's foot on the same line, in it.
-    const th = hh + base.sink + grow/2;
-    const cy = base.y + TAB_SINK - th/2;
+    const ft = base.foot ? base.foot(cursorX, cursorX + chipW) : null;
+    const reach = ft ? ft.lo - ft.hi : 0, footY = ft ? ft.lo : base.y;
+    const th = hh + base.sink + grow/2 + reach;
+    const cy = footY + TAB_SINK - th/2;
     const chipG = el('g', {class:'lang-chip' + (isActive ? ' active' : ''),
                            transform:`translate(${cx},${cy})`}, chipGroup);
     if(o.holes) n.tabHoles.push({x: cx - chipW/2, y: cy - th/2, w: chipW, h: th, r: CHIP_R});
     el('path', {d: tabOutline(chipW, th, CHIP_R), class:'lang-chip-bg',
                 'data-w': +chipW.toFixed(2), 'data-h': +th.toFixed(2), 'data-r': CHIP_R}, chipG);
-    const chipLabelEl = el('text', {x:0, y:2.1*k - base.sink/2 + grow/4, 'text-anchor':'middle', 'font-size':fs,
+    const chipLabelEl = el('text', {x:0, y:2.1*k - base.sink/2 + grow/4 - reach/2, 'text-anchor':'middle', 'font-size':fs,
                                     class:'lang-chip-label' + (isFlag(lbl) ? ' emoji' : '')}, chipG);
     chipLabelEl.textContent = lbl;
     el('title',{},chipG).textContent = idx===0 ? 'Show the default text' : `Show the "${lbl}" text`;
@@ -137,7 +187,8 @@ function drawLangChipRow(n, g, base, o){
       applyVisibility();
       animateLangSwitch(n.id, was);
     });
-    cursorX += chipW + CHIP_GAP;
+    // …and a heavier outline keeps them as far apart.
+    cursorX += chipW + CHIP_GAP + grow;
   });
   chipGroup.chipRight = cursorX;
   return chipGroup;
@@ -191,6 +242,15 @@ const COPY_LINK_ICON = 'M-0.6,0.6 L0.6,-0.6 M-0.3,-1.5 L0.6,-2.4 A1.27,1.27 0 0 
 /* Picture aspect ratios per source: the first draw uses the default band and
    probes; when it answers the chart is drawn again, once per new picture. */
 const imgAspects = new Map();
+/* The picture a card grows out of its top: its own size if a hand gave it one,
+   else CARD_PIC_W wide on every kind of entry. */
+function cardPicOf(n){
+  const r = imageAspect(n.image) || 1;
+  if(n.cardImgW != null && n.cardImgH != null) return {w: n.cardImgW, h: n.cardImgH};
+  if(n.cardImgW != null) return {w: n.cardImgW, h: round2(n.cardImgW * r)};
+  if(n.cardImgH != null) return {w: round2(n.cardImgH / r), h: n.cardImgH};
+  return {w: CARD_PIC_W, h: round2(CARD_PIC_W * r)};
+}
 function imageAspect(src){
   if(!src) return 0;
   if(imgAspects.has(src)) return imgAspects.get(src);
@@ -209,10 +269,8 @@ function imageAspect(src){
   }catch(e){}
   return 0;
 }
-/* What an entry turns about: a lever about the block its value is written
-   in, anything else about the middle of its upright box. */
+/* What an entry turns about: the middle of its upright box. */
 function turnMiddleOf(n, w, h){
-  if(n.lever){ const b = leverBaseOf(n); return {x: b.x + b.w / 2, y: b.y + b.h / 2}; }
   return {x: n.x + w / 2, y: n.y + h / 2};
 }
 /* Turns an entry's drawing (group, scenery, ground) about turnMiddleOf. Each piece takes the turn itself rather than going into a
@@ -446,16 +504,9 @@ function keepKeyFocus(attr, id){
   if(again && again !== document.activeElement) again.focus({preventScroll: true});
 }
 const PORT_CATCH_R = 6;
-const SPLIT_PORT_W = 0.6;
-/* How much a split's dot grows under the pointer (the style sheet's scale). */
-const SPLIT_HOVER_GROW = 1.6;
-/* A side's strip as thin as a split's, on the same middle line. */
-function splitBand(band, side){
-  const show = Object.assign({}, band.show), level = side === 'top' || side === 'bottom';
-  const across = level ? 'height' : 'width', at = level ? 'y' : 'x';
-  show[at] += (show[across] - SPLIT_PORT_W) / 2; show[across] = SPLIT_PORT_W;
-  return {show, hit: band.hit};
-}
+// A split's ports: how far out from its middle, how big, and the hand's reach.
+// How far past its square a split's side is taken hold of.
+const SPLIT_PORT_REACH = 5;
 function litPortNear(g, side, ev, ring){
   g.querySelectorAll('.fixed-port.lit').forEach(c=> c.classList.remove('lit'));
   if(!side || !ev) return;
@@ -488,23 +539,20 @@ function flipSwitch(id){
     putEntry(w.index, w.entry, opts);
   });
 }
-/* The block a lever stands on, where its value is written and its
-   connectors meet it (portOnSide). Set so that everywhere the stick can lean
-   is centred in the box: a turned lever turns about its own middle. */
+/* The block a lever stands on, where its value is written. Set so that
+   everywhere the stick can lean is centred in the box. */
 function leverBaseOf(n){
-  const L = n.lever, s = Math.min(n.w, n.h), h = n.h;
-  const bw = Math.min(n.w * 0.7, s * 0.8), bh = Math.max(9, h * 0.2);
+  const L = n.lever, s = Math.min(n.w, n.h);
   const lean = L.count > 2 ? 60 : 45;
-  const len = Math.max(8, h * 0.94 - bh - s * 0.12), knobR = s * 0.085 * Math.sqrt(weightK(n));
-  const rise = Math.max(...Array.from({length: Math.max(2, L.count)}, (_, i)=>
-    Math.cos(lean * (i / (Math.max(2, L.count) - 1) * 2 - 1) * Math.PI / 180))) * len + knobR;
-  const by = n.y + (h - bh - rise) / 2 + rise;
-  return {x: n.x + n.w / 2 - bw / 2, y: by, w: bw, h: bh, bw, bh, by, lean, len, knobR};
+  const knobR = s * 0.42 * Math.sqrt(weightK(n));
+  const len = s * 2.2;
+  return {x: n.x, y: n.y, w: n.w, h: n.h, bw: n.w, bh: n.h, by: n.y, lean, len, knobR};
 }
-/* A lever drawn inside its box in the box's colour: marks for each position,
-   the current one filled. A press advances it (wrapping); for a reader at once
-   and only for them, in the editor by double press, which sets the starting
-   position. */
+/* A lever is its box, which shows the value, and a stick with a ball
+   standing on the box's top edge: the stick is a decoration outside the
+   entry, so ports, picking and the frame are the box's alone. A press
+   advances it (wrapping); for a reader at once and only for them, in the
+   editor by double press, which sets the starting position. */
 function drawLever(g, n, liveN){
   const L = n.lever, s = Math.min(n.w, n.h);
   const cx = n.x + n.w / 2;
@@ -515,57 +563,41 @@ function drawLever(g, n, liveN){
   /* Under the entry's grips, so a picked lever can be resized. */
   const ctl = g.querySelector(':scope > .node-controls');
   if(ctl) g.insertBefore(fg, ctl);
-  /* The block its value is written in is what is pressed. */
-  { const b = leverBaseOf(n);
-    el('rect', {class: 'lever-hit', x: b.x.toFixed(2), y: b.y.toFixed(2), width: b.w.toFixed(2), height: b.h.toFixed(2)}, fg); }
-  /* One look: a thin stick with a ball on a low block showing its value. It
-     travels left to right: first position leans left, last right, 45° either
-     way for two positions, 60° for more. Slider and dial are drawn as this. */
-  const {bw, bh, by, lean, len, knobR} = leverBaseOf(n);
-  const a = lean * (frac * 2 - 1) * Math.PI / 180, px = cx, py = by;
+  el('rect', {class: 'lever-hit', x: n.x.toFixed(2), y: n.y.toFixed(2), width: n.w.toFixed(2), height: n.h.toFixed(2)}, fg);
+  /* It travels left to right: the first position leans left, the last
+     right, 45° either way for two positions, 60° for more. */
+  const {lean, len, knobR} = leverBaseOf(n);
+  const a = lean * (frac * 2 - 1) * Math.PI / 180, px = cx, py = n.y;
   const tip = [px + Math.sin(a) * len, py - Math.cos(a) * len];
-  /* It wears the entry's look: border style, weight and corners for its base,
-     fill for the base's ground. */
-  const k = weightK(n), key = borderStyleOf(n);
-  const dash = (BORDER_STYLES[key] || BORDER_STYLES.solid).dash;
+  const k = weightK(n);
+  /* Under the box, as it stood under its block: its foot is hidden by the
+     box, never over the value. */
+  const stick = el('g', {class: 'lever-stick', style: `--lever-ink:${n.color || 'var(--ink)'};`}, g);
+  g.insertBefore(stick, g.firstChild);
   el('line', {class: 'lever-handle', x1: px.toFixed(2), y1: py.toFixed(2), x2: tip[0].toFixed(2), y2: tip[1].toFixed(2),
-              'stroke-width': (Math.max(1.5, s * 0.045) * k).toFixed(2)}, fg);
-  el('circle', {class: 'lever-knob', cx: tip[0].toFixed(2), cy: tip[1].toFixed(2), r: knobR.toFixed(2)}, fg);
-  const rx = hasSquareCorners(n) ? 0 : bh / 2;
-  const ground = n.bg && n.bg.length ? `fill:${n.bg[0]};` : '';
-  if(key === 'wavy'){
-    el('path', {class: 'lever-base', d: wavyRectPath(cx - bw / 2, by, bw, bh, 0), style: ground + `stroke-width:${(1.2 * k).toFixed(2)};`}, fg);
-  } else if(key === 'double'){
-    const o = dblOffOf(n) * 0.6;
-    el('rect', {class: 'lever-base', x: (cx - bw / 2 - o).toFixed(2), y: (by - o).toFixed(2), width: (bw + 2 * o).toFixed(2), height: (bh + 2 * o).toFixed(2),
-                rx: rx ? (rx + o).toFixed(2) : 0, style: ground + `stroke-width:${(dblLineOf(n) * 0.8).toFixed(2)};`}, fg);
-    el('rect', {class: 'lever-base', x: (cx - bw / 2 + o).toFixed(2), y: (by + o).toFixed(2), width: Math.max(1, bw - 2 * o).toFixed(2), height: Math.max(1, bh - 2 * o).toFixed(2),
-                rx: rx ? Math.max(0, rx - o).toFixed(2) : 0, style: `fill:none;stroke-width:${(dblLineOf(n) * 0.8).toFixed(2)};`}, fg);
-  } else {
-    const a = {class: 'lever-base', x: (cx - bw / 2).toFixed(2), y: by.toFixed(2), width: bw.toFixed(2), height: bh.toFixed(2),
-               rx: rx.toFixed(2), style: ground + `stroke-width:${(1.2 * k).toFixed(2)};`};
-    if(dash) a['stroke-dasharray'] = dash;
-    el('rect', a, fg);
-  }
-  /* The value sits in the block as the entry's words are aligned. */
-  const pad = bh * 0.35, nx = n.align === 'left' ? cx - bw / 2 + pad : n.align === 'right' ? cx + bw / 2 - pad : cx;
-  el('text', {class: 'lever-num', x: nx.toFixed(2), y: (by + bh / 2).toFixed(2), 'font-size': (bh * 0.66).toFixed(2),
+              'stroke-width': (Math.max(1.5, s * 0.24) * k).toFixed(2)}, stick);
+  el('circle', {class: 'lever-knob', cx: tip[0].toFixed(2), cy: tip[1].toFixed(2), r: knobR.toFixed(2)}, stick);
+  /* The value is the box's words, set as they are aligned. */
+  const pad = s * 0.3, nx = n.align === 'left' ? n.x + pad : n.align === 'right' ? n.x + n.w - pad : cx;
+  el('text', {class: 'lever-num', x: nx.toFixed(2), y: (n.y + n.h / 2).toFixed(2), 'font-size': (s * 0.6).toFixed(2),
               'text-anchor': n.align === 'left' ? 'start' : n.align === 'right' ? 'end' : 'middle'}, fg)
     .textContent = String(leverValue(L, L.at));
   /* A reader moves it with one press; an editor with a double press, so one
      press still picks it. */
   let down = null;
-  fg.addEventListener('pointerdown', ev=>{ down = {x: ev.clientX, y: ev.clientY}; });
-  fg.addEventListener('click', ev=>{
-    const d = down;
-    down = null;
-    if(!readOnlyView || !d || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 4) return;
-    ev.stopPropagation();
-    flipLever(liveN().id);
-  });
-  fg.addEventListener('dblclick', ev=>{
-    ev.stopPropagation();
-    if(!readOnlyView) flipLever(liveN().id);
+  [fg, stick].forEach(part=>{
+    part.addEventListener('pointerdown', ev=>{ down = {x: ev.clientX, y: ev.clientY}; });
+    part.addEventListener('click', ev=>{
+      const d = down;
+      down = null;
+      if(!readOnlyView || !d || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 4) return;
+      ev.stopPropagation();
+      flipLever(liveN().id);
+    });
+    part.addEventListener('dblclick', ev=>{
+      ev.stopPropagation();
+      if(!readOnlyView) flipLever(liveN().id);
+    });
   });
   /* Slider keys: Enter/Space advance, arrows step (stopping at the ends),
      Home/End jump. */
@@ -763,15 +795,18 @@ const drawOne = (n)=>{
   /* …or the figure a card is laid out in: bands stand where the figure holds
      words, the outline round them. */
   const cardFig = isCard ? nodeFigure(n) : null;
+  /* A card cut to its picture grows the picture out of its top: its bands,
+     and a figure round them, are laid out as if it had none (seatDepthOf). */
+  const growPic = isCard && !!n.image && !!n.cardCut && !n.cardCrop;
+  const bandPic = isCard && !!n.image && !growPic;
+  let grown = growPic ? cardPicOf(n) : null;
   /* Rounded or square: every radius goes through `rad`. */
   const square = hasSquareCorners(n);
   const rad = (r)=> square ? 0 : Math.max(0, r);
   const z = n.z || 0;
   const g = el('g',{class:'node', 'data-id':n.id},
                  isArray ? arrayLayer : z < 0 ? backLayer : z > 0 ? frontLayer : nodeLayer);
-  /* A lever is block and stick only; its box remains for picking, carrying and
-     connecting. */
-  /* Every lever, whatever look it was given: there is one. */
+  /* A lever is a box like any other, with the lever drawn in it. */
   if(n.lever) g.classList.add('node-lever');
   /* Behind every array drawn before it: those are the ones inside it. */
   if(isArray){ g.classList.add('node-array'); arrayLayer.insertBefore(g, arrayLayer.firstChild); }
@@ -816,7 +851,18 @@ const drawOne = (n)=>{
      turned back for layout (see turnDrawing). */
   const turn = quarterTurnOf(n);
   const turned = turn === 90 || turn === 270;
-  const rawManual = (turned && n.size) ? {w: n.size.h, h: n.size.w} : n.size;
+  const handSize = (turned && n.size) ? {w: n.size.h, h: n.size.w} : n.size;
+  /* …and a size set by hand round a grown picture is the whole, so the body's
+     is what the picture leaves of it, standing where it is sunk. */
+  const bodyOfGrown = (m)=>{
+    let H = Math.max(GRID, m.h - grown.h);
+    for(let k = 0; k < 4 && cardFig; k++){
+      const sink = Math.min(seatDepthOf(figureLayout(cardFig, m.w, H).outline, grown.w), grown.h / 2);
+      H = Math.max(GRID, m.h - (grown.h - sink));
+    }
+    return {w: m.w, h: H};
+  };
+  const rawManual = growPic && handSize ? bodyOfGrown(handSize) : handSize;
   /* A size set by hand on a figure card is the outline's; the bands are
      laid out in the box it holds, worked out back from it. */
   /* A template keeps its proportion, so the size is first brought to it
@@ -825,7 +871,7 @@ const drawOne = (n)=>{
   const figManual = (figAr && rawManual)
     ? (rawManual.w / rawManual.h < figAr ? {w: rawManual.h * figAr, h: rawManual.h} : {w: rawManual.w, h: rawManual.w / figAr})
     : rawManual;
-  const manual = (cardFig && figManual) ? figureInnerOf(cardFig, figManual.w, figManual.h, true) : rawManual;
+  const manual = (cardFig && figManual) ? figureInnerOf(cardFig, figManual.w, figManual.h, bandPic) : rawManual;
   /* Text is never folded by the measurer: it breaks only where typed. The box
      widens to its maximum, then clips. */
   const noWrap = !isCalloutShape;
@@ -865,7 +911,7 @@ const drawOne = (n)=>{
   /* The middle band's words: the line its kind of medium writes
      (42-media-types.js). */
   const cardMediumText = isCard ? cardMediumOf(n) : '';
-  const cardBare = isCard && !n.image && !drawsOnChart(n.note || '') && !cardMediumText;
+  const cardBare = isCard && (!n.image || growPic) && !drawsOnChart(n.note || '') && !cardMediumText;
   const closesOnInk = !isRound && !isImage && (!isCard || cardBare);
   /* A card with only a picture and a heading keeps its heading's width. */
   const cardPicOnly = isCard && !cardBare && !drawsOnChart(n.note || '') && !cardMediumText;
@@ -947,7 +993,7 @@ const drawOne = (n)=>{
      double rails); a wavy card's rules are straight. */
   const ruleW = borderKey === 'double' ? dblBandOf(n) : borderWOf(n);
   const ruleIns = TEXT_GAP + ruleW / 2;
-  const hasPic = isCard && !!n.image;
+  const hasPic = bandPic;
   const hasMed = !!cardMediumText;
   const hasBody = isCard && drawsOnChart(n.note || '');
   const headIns = {top: hasPic ? ruleIns : inkPad, bottom: (hasMed || hasBody) ? ruleIns : inkPad};
@@ -957,7 +1003,7 @@ const drawOne = (n)=>{
     : (maxInkW > 0 ? round2(maxTotalH + headIns.top + headIns.bottom) : GRID);
   /* The picture band: as deep as the picture's proportions need; a hand-set
      depth overrides; a cropped card keeps the fixed band. */
-  const cardImgH = (isCard && n.image)
+  const cardImgH = bandPic
     ? (n.cardImgH != null ? n.cardImgH
        : n.cardCrop ? CARD_IMG_H
        /* As wide as the heading, as deep as that makes it; cardImgW/cardImgH
@@ -985,15 +1031,11 @@ const drawOne = (n)=>{
      typed into a box sized by hand grow it, rather than run across its
      border. */
   if(manual && minUpright && w < minUpright.w){ n.w = w = minUpright.w; }
-  /* …nor narrower than its chip row. */
-  /* A turned entry: the upright width holds the chips, so its turned floor is
-     the height. */
-  if(hasLangTabs && !isRound && !isFree && !isImage){
-    const need = round2(langChipsSpan(n, langTabList) + 4);
-    if(w < need) n.w = w = need;
-    const side = turned ? 'h' : 'w';
-    if(n.minSize && n.minSize[side] < need) n.minSize[side] = need;
-  }
+  /* …nor narrower than its chip row, which stands on the top as drawn: a
+     turned entry's is its upright height. */
+  const chipNeed = hasLangTabs && !isRound && !isFree && !isImage ? round2(langChipsSpan(n, langTabList) + 4) : 0;
+  if(chipNeed && !turned && w < chipNeed) n.w = w = chipNeed;
+  if(chipNeed && n.minSize && n.minSize.w < chipNeed) n.minSize.w = chipNeed;
 
   let h = isRound ? bioSide
           : isImage ? (manual ? manual.h : IMAGE_DEFAULT_H)
@@ -1004,6 +1046,7 @@ const drawOne = (n)=>{
           : closesOnInk ? round2(maxTotalH + inkPad*2)
           : Math.max(NODE_FIT_MINH, Math.ceil(maxTotalH) + NODE_PAD_Y*2);
   if(manual && minUpright && h < minUpright.h) h = minUpright.h;
+  if(chipNeed && turned && h < chipNeed) h = chipNeed;
   /* A number or sum is never smaller than one grid step. */
   if(n.math && !manual){
     if(w < GRID){ n.w = w = GRID; if(!n.pos && typeof n.slotX === 'number') n.x = n.slotX + (n.slotW - w)/2; }
@@ -1013,18 +1056,80 @@ const drawOne = (n)=>{
      centres words (figureLayout). */
   let cardIn = null;
   if(cardFig){
-    /* …held to a figure's floor (figBox). */
-    if(!manual){ w = Math.max(w, 2*GRID); h = Math.max(h, GRID); }
-    const O = figureFit(cardFig, w, h, true);
+    /* …held to a figure's floor (figBox), so a card with nothing in it is
+       the figure it was. */
+    if(!manual){ w = Math.max(w, GRID); h = Math.max(h, GRID); }
+    let O = figureFit(cardFig, w, h, bandPic);
+    // At least as wide as a picture grown out of it, as a box is, and
+    // grown whole so it keeps its form.
+    for(let k = 0; growPic && !manual && k < 6 && O.w < grown.w - 0.01; k++){
+      const by = grown.w / O.w;
+      w *= by; h *= by; O = figureFit(cardFig, w, h, bandPic);
+    }
     const W = round2(O.w), H = round2(O.h);
     const L = figureLayout(cardFig, W, H);
     /* A template card keeps its bands in the middle, where its margin is. */
     cardIn = cardFig.runs ? {dx: (W - w)/2, dy: (H - h)/2, w, h} : {dx: L.cx - w/2, dy: L.cy - h/2, w, h};
     n.w = w = W; h = H;
     if(minUpright){
-      const m = figureFit(cardFig, minUpright.w, minUpright.h, true);
+      const m = figureFit(cardFig, minUpright.w, minUpright.h, bandPic);
       n.minSize = {w: round2(m.w), h: round2(m.h)};
     }
+    if(!manual && !n.pos && typeof n.slotX === 'number') n.x = n.slotX + (n.slotW - w)/2;
+  }
+  /* The picture grown out of the top stands on the body where it is as wide
+     as the picture, and the box takes both. */
+  let seat = null;
+  if(growPic){
+    // At least as wide as its picture, as the box it stands on was.
+    if(!manual && !cardFig && w < grown.w) n.w = w = grown.w;
+    const outlineOf = (W, H)=> cardFig ? figureLayout(cardFig, W, H).outline
+                                       : [{x: 0, y: 0}, {x: W, y: 0}, {x: W, y: H}, {x: 0, y: H}];
+    let W = w, H = h;
+    if(handSize){
+      /* Sized by hand, the whole is the hand's: the words keep the room they
+         need and the picture, never larger than its own size, takes the rest. */
+      const T = turned ? {w: handSize.h, h: handSize.w} : handSize;
+      const words = Math.max(GRID, cardHeadH + cardMedH + cardBodyH);
+      W = T.w;
+      if(grown.w > W) grown = {w: W, h: round2(grown.h * W / grown.w)};
+      /* A template keeps its proportion: its width says its height, and the
+         picture stands on it at its own size. */
+      const kept = cardFig && cardFig.runs ? W / (cardFig.ar || 1) : 0;
+      let need = kept || words;
+      if(cardFig && !kept){
+        let lo = GRID, hi = Math.max(GRID, T.h);
+        for(let k = 0; k < 20; k++){ const m = (lo + hi) / 2; if(figureInnerOf(cardFig, W, m).h >= words) hi = m; else lo = m; }
+        need = hi;
+      }
+      H = Math.max(need, T.h - grown.h);
+      if(kept) H = kept;
+      for(let k = 0; k < 4 && !kept; k++){
+        const sink = Math.min(seatDepthOf(outlineOf(W, H), grown.w), grown.h / 2);
+        H = T.h - (grown.h - sink);
+        if(H < need){
+          const by = Math.max(CARD_IMG_MINH, T.h - need + sink) / grown.h;
+          if(by < 1) grown = {w: round2(grown.w * by), h: round2(grown.h * by)};
+          H = need;
+        }
+      }
+      if(cardFig){
+        const inner = figureInnerOf(cardFig, W, H);
+        const L = figureLayout(cardFig, W, H);
+        cardIn = cardFig.runs ? {dx: (W - inner.w)/2, dy: (H - inner.h)/2, w: inner.w, h: inner.h}
+                              : {dx: L.cx - inner.w/2, dy: L.cy - inner.h/2, w: inner.w, h: inner.h};
+      }
+    }
+    const out = outlineOf(W, H);
+    // Sunk no more than half its height, so it stands on the figure, not in it.
+    const sink = Math.min(seatDepthOf(out, grown.w), grown.h / 2);
+    const rise = grown.h - sink, TW = Math.max(W, grown.w);
+    seat = {bx: (TW - W) / 2, by: rise, W, H, out, sink};
+    cardIn = cardIn ? {dx: cardIn.dx + seat.bx, dy: cardIn.dy + rise, w: cardIn.w, h: cardIn.h}
+                    : {dx: seat.bx, dy: rise, w: W, h: H};
+    n.w = w = TW; h = H + rise;
+    if(n.minSize) n.minSize = turned ? {w: n.minSize.w + rise, h: Math.max(n.minSize.h, grown.w)}
+                                     : {w: Math.max(n.minSize.w, grown.w), h: n.minSize.h + rise};
     if(!manual && !n.pos && typeof n.slotX === 'number') n.x = n.slotX + (n.slotW - w)/2;
   }
   /* A card that is only a heading closes on its words like an entry, and
@@ -1032,9 +1137,6 @@ const drawOne = (n)=>{
   /* Every card's bands close on ink at textInsetFor's inset, which holds a
      ripple's depth. */
   /* Placed as the turned box (as saved); drawn upright at the same middle. */
-  /* A switch is always square: the larger
-     side, whatever size it was given or grew to. */
-  if(n.lever){ w = h = Math.max(w, h); n.w = w; }
   if(turned){ [w, h] = [h, w]; n.w = w; }
   n.h = h;
   /* A hand-placed entry grows about its middle: its position is read as the top
@@ -1082,10 +1184,12 @@ const drawOne = (n)=>{
      they need. */
   const cardTextH = cardHeadH + cardMedH + cardBodyH;
   /* …never more than is left once the words have theirs. */
-  const cardImgDepth = !isCard ? 0
+  const cardImgDepth = !isCard || growPic ? 0
     /* …whatever size the picture itself has (cardImgW, cardImgH); the rest of
        the band is filled. */
-    : (manual && n.image) ? Math.max(0, cH - cardTextH)
+    /* …except a figure cut at its rule: its picture keeps its size and the
+       figure under it takes the room. */
+    : (manual && n.image && !(cardFig && n.cardCut && !n.cardCrop)) ? Math.max(0, cH - cardTextH)
     : Math.max(0, Math.min(cardImgH, cH - cardTextH));
   /* On a figure card the picture fills the figure from its top down to
      the rule, not only the inner box's share of it. */
@@ -1101,7 +1205,7 @@ const drawOne = (n)=>{
   const cardMedB = isCard ? (cardBody ? cardHeadB + cardMedH : cY + cH) : 0;
   /* Picture band depth; used only by the drawing (ports treat the card as one
      box). */
-  n.cardTop = isCard ? cardImgB - n.y : 0;
+  n.cardTop = !isCard ? 0 : seat ? seat.by : cardImgB - n.y;
   /* The heading's band, where the inline editor stands. */
   n.cardHead = isCard ? {top: cardImgB - n.y, h: cardHeadB - cardImgB} : null;
 
@@ -1217,7 +1321,7 @@ const drawOne = (n)=>{
          wave repeated. Each ring is scaled per axis to cover that span. */
       const outer = own + HUB_ECHOES * HUB_ECHO_STEP;
       // The echo is drawn in the scenery's own pattern, as the stack is.
-      const echoStyle = decorStyleOf(n);
+      const echoStyle = decorStyleOf(n, HUB_TAG);
       const echoDash = (BORDER_STYLES[echoStyle] || BORDER_STYLES.solid).dash;
       // The rails of a double echo, as far apart as a double sheet's.
       const HUB_ECHO_GAP = 2.4;
@@ -1283,13 +1387,13 @@ const drawOne = (n)=>{
       }
       /* …the ripple with the rest of it: the stack waves when the stack
          is set to wave, not when the box in front of it does. */
-      const sheetWavy = decorStyleOf(n) === 'wavy';
+      const sheetWavy = decorStyleOf(n, LOCAL_TAG) === 'wavy';
       const sheetShape = (x, y)=> sheetWavy
         ? {tag:'path', attrs:{d: wavyRectPath(x, y, n.w, h, 0)}}
         : {tag:'rect', attrs:{x, y, width:n.w, height:h, rx:rad(sheetR)}};
       /* A sheet has a look of its own, solid unless chosen otherwise, so the
          stack's look is independent of the entry's. */
-      const sheetStyle = decorStyleOf(n);
+      const sheetStyle = decorStyleOf(n, LOCAL_TAG);
       const sheetDash = (BORDER_STYLES[sheetStyle] || BORDER_STYLES.solid).dash;
       const sheetDouble = sheetStyle === 'double';
       /* Moving, the sheets stream out like the echo's rings, one more than at
@@ -1390,10 +1494,10 @@ const drawOne = (n)=>{
     /* Cut to the picture's own box, worked out from its proportions, not to its
        slot, so no empty margin stays inside the frame. */
     /* Not on a figure card: the figure is its outline already. */
-    const cutting = !!(n.cardCut && !n.cardCrop && n.image && cardImgB > n.y + 0.5 && !cardFig);
+    const cutting = !!(n.cardCut && !n.cardCrop && n.image && cardImgB > n.y + 0.5 && !cardFig && !seat);
     /* A figure is its own outline, so cutting there leaves the picture at
        its own proportions with nothing filled round it. */
-    const figCut = !!(cardFig && n.cardCut && !n.cardCrop && n.image);
+    const figCut = !!(cardFig && n.cardCut && !n.cardCrop && n.image && !seat);
     let picX = imgX, picY = imgY, picW = imgW, picH = imgH;
     if(cutting){
       const r = imageAspect(n.image);
@@ -1423,7 +1527,7 @@ const drawOne = (n)=>{
         const a = below[at], b = below[(at + 1) % below.length];
         const lo = Math.min(a.x, b.x), hi = Math.max(a.x, b.x);
         const depth = cardImgB - ruleCut - n.y;
-        picW = Math.max(0, Math.min(hi - lo, depth / r)); picH = picW * r;
+        picW = Math.max(0, Math.min(hi - lo, depth / r, n.cardImgW == null ? Infinity : n.cardImgW)); picH = picW * r;
         picX = Math.min(Math.max(mid - picW / 2, lo), hi - picW);
         picY = cardImgB - ruleCut - picH;
         const L = {x: picX, y: cardImgB}, R = {x: picX + picW, y: cardImgB};
@@ -1432,6 +1536,39 @@ const drawOne = (n)=>{
         figCutPts = below.slice(0, at + 1).concat(add, below.slice(at + 1));
         figBody = below;
       }
+    }
+    /* Grown: the body whole, the picture standing on it where it is sunk. */
+    if(seat){
+      const fx = n.x + seat.bx, fy = n.y + seat.by;
+      const body = seat.out.map(p=> ({x: fx + p.x, y: fy + p.y}));
+      const lineY = fy + seat.sink;
+      picW = grown.w; picH = grown.h; picX = n.x + (w - picW) / 2; picY = lineY - picH;
+      const below = seat.sink > 1e-6 ? clipRunBelow(body, lineY) : body;
+      const on = q=> Math.abs(q.y - lineY) < 1e-4;
+      const mid = n.x + w / 2;
+      let at = -1, best = -1;
+      below.forEach((a, i)=>{
+        const b = below[(i + 1) % below.length];
+        if(!on(a) || !on(b)) return;
+        const lo = Math.min(a.x, b.x), hi = Math.max(a.x, b.x);
+        const score = (mid >= lo - 1e-6 && mid <= hi + 1e-6 ? 1e6 : 0) + hi - lo;
+        if(score > best){ best = score; at = i; }
+      });
+      const L = {x: picX, y: lineY}, R = {x: picX + picW, y: lineY};
+      const up = q=> ({x: q.x, y: picY});
+      if(at >= 0){
+        const a = below[at], b = below[(at + 1) % below.length];
+        const add = a.x < b.x ? [L, up(L), up(R), R] : [R, up(R), up(L), L];
+        figCutPts = below.slice(0, at + 1).concat(add, below.slice(at + 1));
+      } else {
+        // A point at the top: the picture's foot goes round it.
+        let k = 0;
+        below.forEach((q, i)=>{ if(q.y < below[k].y) k = i; });
+        const prev = below[(k - 1 + below.length) % below.length];
+        const add = prev.x < below[k].x ? [L, up(L), up(R), R] : [R, up(R), up(L), L];
+        figCutPts = below.slice(0, k).concat(add, below.slice(k + 1));
+      }
+      figBody = below;
     }
     const cutPts = figCutPts || ((cutting && (picW < w - 0.5 || picY > n.y + 0.5))
       ? (picW < w - 0.5
@@ -1479,7 +1616,10 @@ const drawOne = (n)=>{
     const bleed = isWavy ? POCKET_AMP + 1 : 0;
     /* A picture pulled in from the sides stands in the middle of its band; at
        full width it reaches the border. */
-    n.cardImgBand = {top: bandY - n.y, h: bandH, roomW: bandW, roomH};
+    n.cardImgBand = seat ? {top: picY - n.y, h: picH, roomW: picW, roomH: picH}
+                         : {top: bandY - n.y, h: bandH, roomW: bandW, roomH};
+    // A figure's cut picture is held by a hand's resize at the size it shows.
+    if(figCutPts) Object.assign(n.cardImgBand, {picW, picH});
     if(n.image){
       /* Whatever of the band the picture leaves empty is filled with the same
          picture, enlarged and blurred, inside a viewport of the band so the
@@ -1549,7 +1689,8 @@ const drawOne = (n)=>{
       }
       return line(yy, 'card-rule', borderWOf(n));
     };
-    if(cardImgB > n.y + 0.5 && n.image) rule(cardImgB);
+    if(seat) rule(picY + picH);
+    else if(cardImgB > n.y + 0.5 && n.image) rule(cardImgB);
     if(cardMedium || cardBody) rule(cardHeadB);
     /* A figure's own lines (a subroutine's bars, a cylinder's lip), only
        below the cut when it is cut. */
@@ -1560,12 +1701,13 @@ const drawOne = (n)=>{
       partsIn = el('g', {'clip-path': `url(#${below.id})`}, g);
     }
     const partsFrom = g.lastChild;
-    if(cardFig) figureLayout(cardFig, w, h).parts.forEach(m=>
-      borderRing('path', ()=>({d: figurePolyD(m, n.x, n.y, true)}), c,
+    const fb = seat ? {x: n.x + seat.bx, y: n.y + seat.by, w: seat.W, h: seat.H} : {x: n.x, y: n.y, w, h};
+    if(cardFig) figureLayout(cardFig, fb.w, fb.h).parts.forEach(m=>
+      borderRing('path', ()=>({d: figurePolyD(m, fb.x, fb.y, true)}), c,
                  bgFillStyle || 'fill:var(--panel);').classList.add('figure-part'));
     if(partsIn !== g) while(partsFrom.nextSibling) partsIn.appendChild(partsFrom.nextSibling);
-    if(cardFig) figureLayout(cardFig, w, h).marks.forEach(m=>
-      el('path', {d: figurePolyD(m, n.x, n.y, false), stroke: c, class:'figure-mark',
+    if(cardFig) figureLayout(cardFig, fb.w, fb.h).marks.forEach(m=>
+      el('path', {d: figurePolyD(m, fb.x, fb.y, false), stroke: c, class:'figure-mark',
                   ...(borderDash ? {'stroke-dasharray': borderDash} : {})}, partsIn));
     // …and a rule between the middle band and the note only when there
     // are two bands down there to divide.
@@ -1858,7 +2000,7 @@ const drawOne = (n)=>{
        colour. */
     // The same sizes langChipsSpan measures the row by.
     const base = tabBaseOf(n);
-    const tabMask = tabMaskFor(n, h);
+    const tabMask = base.run ? tabFigureMaskFor(n, base.run, h, 'chips') : tabMaskFor(n, h);
     chipGroup = drawLangChipRow(n, g, base, {mask: tabMask, ink: tabInkOf(ringColors), holes: true,
                                                  weight: tabWeightOf(n)});
     // How far the chips reach along the top edge, for the panel and tests; they
@@ -2021,26 +2163,22 @@ const drawOne = (n)=>{
     }
     /* A link to the entry, copied from beside it, so even a link node's address
        can be had. Just past the right edge near the top, shown with the grips. */
-    /* A split's ports are a portrait's: strips on the sides of the square its
-       dot is drawn in, caught along the whole side — outside the dot, which
-       carries the split along its line. */
+    /* A split's ports are an entry's strips on the sides of its square,
+       lit as any entry's are; taken hold of only outside the square, so
+       the dot itself still carries the split along its line. */
     if(isSplit){
       const ports = el('g', {class:'node-handles split-ports'}, controls);
-      const colour = portRingColor(n, 0) || (n.colors && n.colors[0]) || 'var(--ink)';
-      /* Thin strips touching the dot, as a portrait's touch its ring: the dot
-         as it is under the pointer, grown, since that is when they show. */
-      const dot = g.querySelector(':scope > circle.bio-ring');
-      const side0 = Math.max(n.w, n.h, dot ? 2 * SPLIT_HOVER_GROW * +dot.getAttribute('r') : 0) + SPLIT_PORT_W;
-      const box = {x: n.x + n.w/2 - side0/2, y: n.y + n.h/2 - side0/2, w: side0};
+      const colour = portRingColor(n, 0) || (n.colors && n.colors[0]) || null;
       PORT_SIDES.forEach(side=>{
-        const band = splitBand(sideBandRect(box, side0, side, 0, BAND_HIT_DEFAULT), side);
-        const hit = Object.assign({}, band.hit), out = BAND_HIT_DEFAULT / 2;
-        if(side === 'top') hit.y -= out; else if(side === 'bottom') hit.y += out;
-        else if(side === 'left') hit.x -= out; else hit.x += out;
+        const band = sideBandRect(n, h, side, 0);
+        const out = {top: {x: n.x, y: n.y - SPLIT_PORT_REACH, width: n.w, height: SPLIT_PORT_REACH},
+                     bottom: {x: n.x, y: n.y + h, width: n.w, height: SPLIT_PORT_REACH},
+                     left: {x: n.x - SPLIT_PORT_REACH, y: n.y, width: SPLIT_PORT_REACH, height: h},
+                     right: {x: n.x + n.w, y: n.y, width: SPLIT_PORT_REACH, height: h}}[side];
         const hg = el('g', {class:'node-handle split-port', 'data-side': side, 'data-ring': 0, 'data-id': n.id}, ports);
-        el('rect', Object.assign({class:'node-handle-hit'}, hit), hg);
-        el('rect', Object.assign({class:'node-handle-band split-port-band', style:`fill:${colour};`}, band.show), hg);
-        el('title', {}, hg).textContent = 'Drag from this port to draw a line out of the split';
+        el('rect', Object.assign({class:'node-handle-hit'}, out), hg);
+        el('rect', Object.assign({class:'node-handle-band', style:`fill:${colour || 'var(--ink)'};`}, band.show), hg);
+        el('title', {}, hg).textContent = 'Drag from this side to draw a line out of the split';
         hg.addEventListener('mousedown', ev=> beginConnectorDrag(ev, liveN(), side, 0, colour));
         hg.addEventListener('click', ev=> ev.stopPropagation());
       });
@@ -2112,23 +2250,26 @@ const drawOne = (n)=>{
     const base = tabBaseOf(n);
     const linkInk = tabInkOf(ringColors);
     const linkW = tabWeightOf(n), tabGrow = tabGrowOf(n, linkW);
-    const lw = LINK_TAB + tabGrow, lh = LINK_TAB + base.sink + tabGrow/2;
-    const tabMask = tabMaskFor(n, h);
+    const lw = LINK_TAB + tabGrow;
+    const ft = base.foot ? base.foot(base.right - 2 - lw, base.right - 2) : null;
+    const reach = ft ? ft.lo - ft.hi : 0, footY = ft ? ft.lo : base.y;
+    const lh = LINK_TAB + base.sink + tabGrow/2 + reach;
+    const tabMask = base.run ? tabFigureMaskFor(n, base.run, h, 'link') : tabMaskFor(n, h);
     if(tabMask) linkWrap.setAttribute('mask', tabMask);
     const lg = el('g',{class:'node-link',
-      transform: `translate(${base.right - 2 - lw/2},${base.y + TAB_SINK - lh/2})`}, linkWrap);
-    n.tabHoles.push({x: base.right - 2 - lw, y: base.y + TAB_SINK - lh, w: lw, h: lh, r: 2.5});
+      transform: `translate(${base.right - 2 - lw/2},${footY + TAB_SINK - lh/2})`}, linkWrap);
+    n.tabHoles.push({x: base.right - 2 - lw, y: footY + TAB_SINK - lh, w: lw, h: lh, r: 2.5});
     el('path',{d: tabOutline(lw, lh, 2.5), class:'node-link-bg',
                'data-w': +lw.toFixed(2), 'data-h': +lh.toFixed(2)}, lg);
     const arrow = el('path',{d:'M-1.6,1.9 L1.6,-1.3 M-0.5,-1.3 L1.6,-1.3 L1.6,0.8', fill:'none',
                class:'node-link-arrow'}, lg);
-    if(base.sink || tabGrow) arrow.setAttribute('transform', `translate(0,${(-base.sink/2 + tabGrow/4).toFixed(2)})`);
+    if(base.sink || tabGrow || reach) arrow.setAttribute('transform', `translate(0,${(-base.sink/2 + tabGrow/4 - reach/2).toFixed(2)})`);
     if(linkInk) lg.style.setProperty('--tab-ink', solidInk(linkInk));
     if(linkW !== NODE_BORDER_W) lg.style.setProperty('--tab-w', +linkW.toFixed(2));
     const inner = entryLinkTarget(n.link);
     /* A link to another entry keeps the arrow rather than this chart's own
        icon. */
-    if(!inner && !linksIntoChart(n.link)) siteIconInto(lg, n.link, -base.sink/2);
+    if(!inner && !linksIntoChart(n.link)) siteIconInto(lg, n.link, -base.sink/2 - reach/2);
     el('title',{},lg).textContent = inner
       ? 'Go to ' + stripMarkup(nodes.get(inner.id).label || inner.id)
       : 'Open linked page ↗' + (siteHost(n.link) ? ' — ' + siteHost(n.link) : '');

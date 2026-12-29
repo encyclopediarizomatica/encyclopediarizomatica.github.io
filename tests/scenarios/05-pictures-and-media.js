@@ -833,6 +833,8 @@
     setSideTab(document.getElementById('mediaPanel'), true);
     return mediaLineOf(nodes.get('mt_c'));
   });
+  // The drawer is let grow out of its tab first, as a hand would wait for it.
+  await wait(400);
   const at = (sel)=> page.evaluate(s=>{ const e = document.querySelector(s); e.scrollIntoView({block:'center'});
                                          const r = e.getBoundingClientRect(); return {x:r.x + r.width/2, y:r.y + r.height/2}; }, sel);
   const still = (sel)=> page.evaluate(s=>{ const r = document.querySelector(s).getBoundingClientRect(); return {x:r.x + r.width/2, y:r.y + r.height/2}; }, sel);

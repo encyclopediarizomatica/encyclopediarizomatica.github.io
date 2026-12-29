@@ -728,12 +728,12 @@ function pointEndOf(m, style, prev, at, off){
   return {x: at.x - dx*back, y: at.y - dy*back, ang: Math.atan2(dy, dx) * 180 / Math.PI,
           cut: back + barEndCut(style)};
 }
-/* Where the lineage that runs on to the junction puts its head: at the first
-   landing or joint on its way there, so it lies over no other point or stretch. */
+/* Where a lineage puts its head on the bar: at the first landing, joint or
+   junction on its way, so it lies over no other point or stretch. */
 function nearestOnTheWay(m, i, from, to){
   const s = Math.sign(to - from);
   if(!s) return to;
-  const on = [...m.landings.filter((_, k)=> k !== i), ...m.joints.map(j=> j.at)]
+  const on = [...m.landings.filter((_, k)=> k !== i), ...m.joints.map(j=> j.at), m.junction]
     .filter(x=> s * (x - from) > 0.75 && s * (to - x) > 0.75);
   return on.length ? on.reduce((a, x)=> s * (x - a) < 0 ? x : a) : to;
 }
@@ -795,7 +795,7 @@ function drawBarLineage(m, e, i){
   /* Its end at the bar: along its stretch, at the junction for the one that
      runs on, or at its landing. */
   const tail = i === m.reachK ? barEndOf(m, style, o, nearestOnTheWay(m, i, o, junction))
-    : bar ? barEndOf(m, style, o, inward)
+    : bar ? barEndOf(m, style, o, nearestOnTheWay(m, i, o, inward))
     : pointEndOf(m, style, lastBefore(pts, land), land, o);
   if(tail) m.barEnds.set(i, tail);
   const own = i === m.reachK ? null : tail;

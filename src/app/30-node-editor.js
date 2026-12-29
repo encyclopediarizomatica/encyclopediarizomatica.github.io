@@ -77,6 +77,13 @@ function nodeEditorBoxFor(t){
     return {x: n.x + (outer.w - outer.h)/2, y: n.y + (outer.h - outer.w)/2,
             w: outer.h, h: outer.w, turn, outer};
   }
+  /* A figure's words may stand off its middle (a template's stand where
+     their proportion has most room): the field goes where they are. */
+  const fig = !turn && !n.card ? nodeFigure(n) : null;
+  if(fig){
+    const lay = figureLayout(fig, outer.w, outer.h);
+    return Object.assign({}, outer, {x: n.x + lay.cx - outer.w / 2, y: n.y + lay.cy - outer.h / 2, outer});
+  }
   return turn ? Object.assign({turn, outer}, outer) : outer;
 }
 /* The toolbar's height can change after placing (a face arrives, a row wraps),
@@ -1082,3 +1089,18 @@ document.addEventListener('mousedown', ev=>{
   closeNodeEditor(true);
 }, true);
 
+/* A finger's tap on the field sends no mousedown (the gestures take the
+   touch), so a tap that did not move settles it as a press would. */
+let nodeEditorTap = null;
+document.addEventListener('pointerdown', ev=>{
+  nodeEditorTap = nodeEditorTarget && ev.pointerType === 'touch' ? {x: ev.clientX, y: ev.clientY, t: ev.timeStamp, el: ev.target} : null;
+}, true);
+document.addEventListener('pointerup', ev=>{
+  const tap = nodeEditorTap; nodeEditorTap = null;
+  if(!tap || !nodeEditorTarget || ev.pointerType !== 'touch') return;
+  if(Math.hypot(ev.clientX - tap.x, ev.clientY - tap.y) > TOUCH_SLOP || ev.timeStamp - tap.t > 600) return;
+  const t = tap.el;
+  if(t && t.closest && t.closest(NODE_EDITOR_SATELLITES)) return;
+  if(pressIsOnEditedThing(t)) return;
+  closeNodeEditor(true);
+}, true);

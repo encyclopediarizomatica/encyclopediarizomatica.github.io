@@ -127,7 +127,7 @@ function addEntryOfStyle(style, at){
   /* What the gear beside the kind says it starts as (presets). */
   const preset = (!isSwitch && (style === 'rect' || style === 'ellipse' || style === 'link')) ? presetOptsFor(style) : {};
   applyEdit(()=> workingNodes.push(newEntry({id, label: isMath ? '0' : '', shape: shapeVal}, Object.assign(preset, {pos: [spot.x, spot.y]},
-                                                  isSwitch ? {switch: {look: 'lever'}, size: [LEVER_SIZE, LEVER_SIZE]} : {},
+                                                  isSwitch ? {switch: {look: 'lever'}, size: [LEVER_SIZE * 1.5, LEVER_SIZE / 2]} : {},
                                                   isMath ? {math: 'number'} : {}))));
   selectNode(id);
   if(isSwitch) return id;

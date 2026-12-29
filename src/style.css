@@ -911,11 +911,10 @@
   svg.connector-dragging .node-handle-band{opacity:0.16;}
   .node-handle:hover .node-handle-band{opacity:0.6;}
   svg.connector-dragging .node-handle.drop-target .node-handle-band{opacity:0.9;}
-  /* A split's strips are hairlines beside an entry's bands, so they show
-     stronger to be seen at all. */
-  .node:hover .split-ports .node-handle-band,
-  svg.connector-dragging .split-ports .node-handle-band{opacity:0.55;}
-  .split-ports .node-handle:hover .node-handle-band{opacity:0.9;}
+  body.touch-input .node-split.selected .node-handle-band{opacity:0.16;}
+  /* The port a line is being drawn from stays lit, with no pointer over it
+     on a touch screen (beginConnectorDrag). */
+  .node .node-handle.drawn-from .node-handle-band{opacity:0.9;}
   /* The selection's frame, while its tool is in the hand (50-select-area.js). */
   .sel-area-frame{fill:rgba(194,59,34,0.06);stroke:var(--accent);stroke-dasharray:4 3;cursor:move;}
   .sel-area[data-mode="add"] .sel-area-frame{fill:rgba(46,125,50,0.07);}
@@ -1169,8 +1168,9 @@
      it at full strength. */
   .edge-arrow.dim, .amalgam-bead.dim{opacity:0.05;}
   /* An open head is the line's own two strokes, at the line's weight. */
-  .edge-open > path{stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;}
-  .edge-open.lit > path{stroke-width:2.4;}
+  /* Both heads are their sides stroked (drawArrowHead); a filled one is closed and filled too. */
+  .edge-arrow > path{stroke-width:1.6;stroke-linejoin:miter;stroke-miterlimit:4;stroke-linecap:round;}
+  .edge-arrow.lit > path{stroke-width:2.4;}
   .edge-arrow.lit, .amalgam-bead.lit{opacity:1;}
   /* A merge's junction and a split swell only while carried, about their own
      middle. */
@@ -1226,26 +1226,20 @@
   }
   .side-tab.open .side-tab-body{visibility:visible;
     animation:side-tab-rise 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);}
-  /* A drawer rises out of its tab with a slight overshoot and goes back the
-     same way, taking no pointer while it goes (setSideTab). */
-  /* Out of its tab sideways, and no larger or smaller on the way: a
-     drawer that grew as it came drew its words upward to their place and
-     back down past it, which read as the words jumping. */
+  /* A drawer grows out of its tab, from the tab's own height, and goes back
+     into it, taking no pointer while it goes (setSideTab). Nothing of it
+     moves or fades, so no edge of it shows before it has come out. */
   @keyframes side-tab-rise{
-    from{opacity:0;transform:translateX(-14px);}
-    to{opacity:1;transform:none;}
+    from{clip-path:inset(0 100% calc(100% - var(--side-tab-len)) 0);}
+    to{clip-path:inset(-24px -24px -24px 0);}
   }
   .side-tab.shutting:not(.open) .side-tab-body{visibility:visible;pointer-events:none;
     animation:side-tab-fall 0.18s ease-in forwards;}
-  /* …and goes in UNDER its tab. Shut, the tab gives up the open one's
-     place over the drawer, and the drawer sliding back went across the
-     tab's sign on its way. */
   .side-tab.shutting:not(.open) .side-tab-handle{z-index:1;}
   @keyframes side-tab-fall{
-    from{opacity:1;transform:none;}
-    to{opacity:0;transform:translateX(-14px);}
+    from{clip-path:inset(-24px -24px -24px 0);}
+    to{clip-path:inset(0 100% calc(100% - var(--side-tab-len)) 0);}
   }
-  .side-tab-body{transform-origin:0 22px;}
   @media (prefers-reduced-motion: reduce){
     .side-tab.open .side-tab-body{animation:none;}
     .side-tab.shutting:not(.open) .side-tab-body{visibility:hidden;animation:none;}
@@ -1555,6 +1549,15 @@
   .tag-eye-star svg{display:block;width:100%;height:100%;overflow:visible;}
   .tag-eye-star polygon{fill:none;stroke:var(--ink-faint);stroke-width:1.1;stroke-linejoin:round;}
   .tag-shape.tag-shape-special{cursor:help;}
+  /* However long its name, a tag is cut short with an ellipsis; pointed at
+     or tapped, its words run past (runTagWords). */
+  .tag-shape{max-width:180px;box-sizing:border-box;}
+  .tag-shape > .tag-text{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .tag-shape > .tag-text.running, .legend-item .name .tag-text.running{text-overflow:clip;}
+  .tag-text.running > .tag-run{display:inline-block;animation:tag-run var(--tag-run-s, 3s) ease-in-out infinite;}
+  .tag-text.run-once > .tag-run{animation-iteration-count:1;}
+  @keyframes tag-run{0%, 15%{transform:translateX(0);} 50%, 65%{transform:translateX(var(--tag-run));} 100%{transform:translateX(0);}}
+  @media (prefers-reduced-motion: reduce){ .tag-text.running > .tag-run{animation:none;} .tag-text.running{text-overflow:ellipsis;} }
   .tag-menu button .tag-eye-star{display:inline-block;width:8px;height:8px;margin-right:4px;vertical-align:-0.5px;}
   .tag-chip{
     display:inline-flex;align-items:center;gap:4px;
@@ -2027,7 +2030,7 @@
   .border-inner{fill:none;filter:none;}
   /* A figure's inner lines — a subroutine's bars, a cylinder's lip — are
      strokes only, drawn over the figure's own ground. */
-  .node > path.figure-mark{fill:none;pointer-events:none;}
+  .node path.figure-mark{fill:none;pointer-events:none;}
 
   /* Swatches beside the border-colors field, one per colour listed. */
   .swatch-strip{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:16px;}
@@ -3969,7 +3972,8 @@
   body.read-only .picture-player{display:none;}
   /* A menu: its face on the bar, its choices unfolding under it, one per
      line, over whatever is below. */
-  .style-bar-caption{font-size:10px;color:var(--ink-dim);margin:0 3px 0 2px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis;align-self:center;}
+  .style-bar-tag{display:flex;align-items:center;margin:0 3px 0 2px;min-width:0;}
+  .style-bar-tag .tag-shape{font-size:11px;max-width:130px;box-sizing:border-box;}
   .style-bar-drop{position:relative;}
   .style-bar .style-bar-drop-face{width:30px;position:relative;padding-right:7px;}
   .style-bar .style-bar-drop-face::after{content:'▾';position:absolute;right:2px;bottom:2px;font-size:7px;opacity:0.7;}
@@ -4074,10 +4078,10 @@
        the dot (the <wbr> in src/index.html): on one line the name ran
        under the search at 19px, and fitting it would take 12. */
     .brand .mark{font-size:18px;line-height:0.95;white-space:normal;}
-    .brand .logo{height:22px;max-width:100%;}
+    .brand .logo{height:calc(22px * var(--logo-k, 1));max-width:100%;}
     .brand-head{gap:5px;}
-    .brand-head[data-place="above"] .logo, .brand-head[data-place="below"] .logo{height:18px;}
-    .brand-head[data-place="alone"] .logo{height:26px;}
+    .brand-head[data-place="above"] .logo, .brand-head[data-place="below"] .logo{height:calc(18px * var(--logo-k, 1));}
+    .brand-head[data-place="alone"] .logo{height:calc(26px * var(--logo-k, 1));}
     /* Under the wordmark, small, on up to two lines of the brand's width. */
     .brand .sub{font-size:7.5px;letter-spacing:0.6px;line-height:1.15;margin-top:1px;max-width:none;
       white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
@@ -4116,6 +4120,9 @@
     .topbar:has(> .owner-face:not([hidden])) > .save-btn{grid-row:2;grid-column:-3 / -2;justify-self:end;}
     .topbar:has(> .owner-face:not([hidden])) > .tb-account{grid-row:2;grid-column:-3 / -2;justify-self:end;margin-right:40px;}
     .topbar:has(> .owner-face:not([hidden])) > .save-state.show:not(.err){grid-row:3;grid-column:-3 / -1;max-width:none;}
+    /* With no Save beside the face, the second row has no room left for the
+       language: it goes under, left of the badge. */
+    body.read-only .topbar:has(> .owner-face:not([hidden])) > .tb-account{grid-row:3;margin-right:0;}
     .topbar-stats{display:none;}
     /* The tools are a toolbar of their own, as on a wide screen: the
        bar's last row, its whole width, under a hairline. */
@@ -4283,7 +4290,9 @@ body.reader-preview .studio-foot .scn-add{display:none;}
 .scn-picture-pick img.scn-pic{height:18px;width:18px;object-fit:contain;}
 .scn-wait{display:inline-flex;align-items:center;gap:3px;}
 .scn-secs{font:inherit;width:4.2em;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 4px;}
-.scn-x{font:inherit;margin-left:auto;background:none;border:0;color:var(--ink-faint);cursor:pointer;padding:2px 4px;}
+.scn-on{margin-left:auto;}
+.scn-card.off > :not(.scn-top), .scn-card.off .scn-name{opacity:.5;}
+.scn-x{font:inherit;background:none;border:0;color:var(--ink-faint);cursor:pointer;padding:2px 4px;}
 .scn-x:hover{color:var(--ink);}
 .scn-add, .scn-play, .scn-reset{font:inherit;background:none;border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:3px 8px;cursor:pointer;}
 .scn-card .scn-add{align-self:flex-start;margin-left:14px;border-style:dashed;}
@@ -4304,6 +4313,11 @@ body.scn-picking svg#canvas, body.scn-picking svg#canvas *{cursor:crosshair !imp
 /* What a scenario puts over the screen: never in the reader's way. */
 /* Centred by their own middle, as a picture larger than the screen is. */
 .scn-stage{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;}
+.scn-cut{position:fixed;inset:0;z-index:2147483001;background:transparent;touch-action:none;cursor:default;}
+.scn-cut-hint{position:absolute;left:50%;bottom:28px;translate:-50% 0;padding:6px 14px;border-radius:999px;
+  background:rgba(20,22,26,.78);color:#fff;font:500 13px/1.3 'IBM Plex Mono', monospace;opacity:0;transition:opacity .25s ease;pointer-events:none;}
+.scn-cut.hinted .scn-cut-hint{opacity:1;}
+.scn-cut-pick{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:11px;color:var(--ink-dim);cursor:pointer;}
 .scn-stage > *{position:absolute;left:50%;top:50%;translate:-50% -50%;pointer-events:none;transition:opacity .4s ease;}
 .scn-stage > .scn-going{opacity:0;}
 .scn-say{max-width:90vw;padding:.2em .5em;text-align:center;font-weight:700;font-size:clamp(28px, 8vw, 84px);line-height:1.1;
@@ -4341,7 +4355,7 @@ ruby > rt{font-weight:400;font-style:normal;color:var(--rt-ink, var(--ink));font
    (litPortNear). */
 .node.own-ports .node-handle-band{display:none;}
 .node.own-ports .node-handle.no-port{pointer-events:none !important;}
-.fixed-port.lit,
+.fixed-port.lit, .fixed-port.drawn-from,
 .node.own-ports:has(.node-handle.drop-target[data-side="top"]) .fixed-port[data-side="top"],
 .node.own-ports:has(.node-handle.drop-target[data-side="right"]) .fixed-port[data-side="right"],
 .node.own-ports:has(.node-handle.drop-target[data-side="bottom"]) .fixed-port[data-side="bottom"],
@@ -4420,24 +4434,13 @@ svg.entry-preview{pointer-events:none;overflow:visible;}
 }
 /* A lever: drawn in its box's ink,
    the position it stands at filled. */
-.lever-face{cursor:pointer;}
+.lever-face, .lever-stick{cursor:pointer;}
 .lever-face:focus{outline:none;}
 .lever-hit{fill:transparent;stroke:none;}
 .lever-handle{stroke:var(--lever-ink);stroke-linecap:round;}
 .lever-knob{fill:var(--lever-ink);stroke:none;}
-.lever-base{fill:var(--panel);stroke:var(--lever-ink);stroke-width:1.2;}
 .lever-num{fill:var(--lever-ink);dominant-baseline:central;font-family:Arial, Helvetica, sans-serif;font-weight:500;pointer-events:none;}
-/* Whatever its border's look: a wavy one is a path, and it drew the box
-   a lever has none of. */
-.node.node-lever > :is(rect, path, polygon, ellipse):not(.node-hover-pad){stroke:transparent !important;fill:transparent !important;filter:none !important;}
-/* …and a lever that is picked says so as any entry does, by the glow,
-   round what it draws, with no frame at all (the dashed frame of the morning's list is gone). */
-/* …on the lever as one drawing: laid on each of its parts, the glow of
-   one ran over the next and the parts lit as separate things. */
-.node.node-lever:is(.selected, .multi) .lever-face{
-  filter:drop-shadow(0 0 2.2px rgba(194,59,34,0.95)) drop-shadow(0 0 7px rgba(194,59,34,0.5));
-}
-.lever-face:focus-visible .lever-knob{stroke:var(--accent);stroke-width:2;}
+.node:has(> .lever-face:focus-visible) > .lever-stick .lever-knob{stroke:var(--accent);stroke-width:2;}
 /* A lever's range and step (51-switch.js): two numbers and one, small. */
 /* The switch's settings on its bar, in one row with the rest. */
 .lever-inline{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;}

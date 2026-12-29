@@ -102,15 +102,16 @@ const STYLE_BAR_EDGE_LINE = [
   ['double', BAR_LOOK.double, 'Double line'], ['sinusoid', BAR_LOOK.wavy, 'Wavy line']
 ];
 /* Each end is one menu: arrow, open arrow, T or nothing; the start's on the
-   left, the end's on the right. The open arrow is the filled one's outline. */
+   left, the end's on the right. The open arrow is the filled one's sides,
+   the line running into its point, as on the chart. */
 /* Nothing at an end is the line running on bare: the word "No" was the one letter in the menu. */
 const STYLE_BAR_END_IN = [['none', barGlyph('<path d="M1.5 8H14.5"/>'), 'Nothing at the start'],
                           ['in', barGlyph('<path d="M6 8H14.5"/>', 'M1.8 8L7 4.8V11.2Z'), 'Arrowhead at the start'],
-                          ['oin', barGlyph('<path d="M7.7 8H14.5"/><path d="M2.4 8L7.7 5V11Z" stroke-width="1.1"/>'), 'Open arrowhead at the start'],
+                          ['oin', barGlyph('<path d="M2.9 8H14.5"/><path d="M7 4.8L1.8 8L7 11.2"/>'), 'Open arrowhead at the start'],
                           ['tin', barGlyph('<path d="M3 3.5V12.5M3 8H14.5"/>'), 'T at the start, stopped short of the entry']];
 const STYLE_BAR_END_OUT = [['none', barGlyph('<path d="M1.5 8H14.5"/>'), 'Nothing at the end'],
                            ['out', barGlyph('<path d="M1.5 8H10"/>', 'M14.2 8L9 4.8V11.2Z'), 'Arrowhead at the end'],
-                           ['oout', barGlyph('<path d="M1.5 8H8.3"/><path d="M13.6 8L8.3 5V11Z" stroke-width="1.1"/>'), 'Open arrowhead at the end'],
+                           ['oout', barGlyph('<path d="M1.5 8H13.1"/><path d="M9 4.8L14.2 8L9 11.2"/>'), 'Open arrowhead at the end'],
                            ['tout', barGlyph('<path d="M13 3.5V12.5M1.5 8H13"/>'), 'T at the end, stopped short of the entry — broad strokes']];
 // What the same say on a merged lineage, whose end is at the bar.
 const STYLE_BAR_END_BAR = {none: 'Nothing where it joins the bar',
@@ -120,7 +121,7 @@ const STYLE_BAR_END_BAR = {none: 'Nothing where it joins the bar',
 /* Rows that are one choice of several looks are menus: a face showing the
    choice, the rest unfolding under it. */
 const STYLE_BAR_MENUS = {
-  align: 'Text alignment', border: 'Border', borderW: 'Border weight', edgeW: 'Line weight', hatch: 'Hatching', decor: 'Scenery', edgeLine: 'Line',
+  align: 'Text alignment', border: 'Border', borderW: 'Border weight', edgeW: 'Line weight', hatch: 'Hatching', decor: 'Scenery', decorLocal: 'Scenery', edgeLine: 'Line',
   leader: 'Leader line', endIn: 'The start', endOut: 'The end', mathOp: 'The sign'
 };
 const MATH_OP_PICKS = ['+', '−', '×', '÷', '^', '%'];
@@ -209,7 +210,9 @@ const styleBar = (()=>{
   group('edgeW', STYLE_BAR_EDGE_W).classList.add('joins');
   group('corners', STYLE_BAR_CORNERS).classList.add('joins');
   group('hatch', STYLE_BAR_HATCH);
-  group('decor', STYLE_BAR_DECOR);
+  /* One row for each tag's scenery, each its own look. */
+  group('decor', STYLE_BAR_DECOR).dataset.tag = HUB_TAG;
+  group('decorLocal', STYLE_BAR_DECOR).dataset.tag = LOCAL_TAG;
   group('endIn', STYLE_BAR_END_IN);
   group('endOut', STYLE_BAR_END_OUT).classList.add('joins');
   group('edgePlane', STYLE_BAR_EDGE_PLANE);

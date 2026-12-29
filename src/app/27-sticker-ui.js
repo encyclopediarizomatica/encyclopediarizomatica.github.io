@@ -220,6 +220,10 @@ function chartFiles(){
     owners.slice(1).forEach(o=> add(m.src, null, null, o));
   });
   if(typeof legendIconFiles === 'function') legendIconFiles().forEach(f=> add(f.src, 'image', f.name, null));
+  // …and the pictures the scenarios show.
+  scenarioList().forEach((sc, i)=> sc.then.forEach(a=>{
+    if(a.do === 'picture') add(a.src, 'image', sc.name || 'Scenario ' + (i + 1), null);
+  }));
   return files;
 }
 /* Which kinds are folded: the session's, like tag categories. */

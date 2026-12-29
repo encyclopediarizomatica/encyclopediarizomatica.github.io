@@ -614,3 +614,22 @@
   check('…and the entry is then picked as any other', r.second === 'nsA', String(r.second));
   check('out of sight and back, it is veiled again and let go', !r.back.open && r.back.blur && String(r.back.scenery) === 'true,true' && r.back.selected == null, JSON.stringify(r.back));
   });
+  await scenario("a tag too long for its place is cut short, and its words run past while it is pointed at", async () => {
+    const r = await page.evaluate(async ()=>{
+      const wait = ms=> new Promise(res=> setTimeout(res, ms));
+      applyEdit(()=>{ workingNodes.push(['tl1', 'Tagged', null, null, null, null, {pos: [54000, 54000], tags: ['A very long tag name that goes on and on and on']}]); });
+      rebuildChart(); selectNode('tl1'); await wait(300);
+      const t = [...document.querySelectorAll('#detailTags .tag-shape .tag-text')].find(x=> /very long/.test(x.textContent));
+      const out = {cut: !!t && t.scrollWidth > t.clientWidth && getComputedStyle(t).textOverflow === 'ellipsis'};
+      t.dispatchEvent(new PointerEvent('pointerover', {bubbles: true, pointerType: 'mouse'}));
+      await wait(1200);
+      const run = t.querySelector('.tag-run');
+      out.runs = !!run && t.classList.contains('running') && new DOMMatrix(getComputedStyle(run).transform).m41 < -1;
+      out.same = t.textContent === 'A very long tag name that goes on and on and on';
+      t.dispatchEvent(new PointerEvent('pointerout', {bubbles: true, pointerType: 'mouse'}));
+      out.stops = !t.classList.contains('running');
+      return out;
+    });
+    check('a long tag is cut short with an ellipsis', r.cut, JSON.stringify(r));
+    check('…pointed at, its words run past and keep what they say; let go, they stop', r.runs && r.same && r.stops, JSON.stringify(r));
+  });

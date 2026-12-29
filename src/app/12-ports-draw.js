@@ -205,8 +205,9 @@ function rgbaOf(color){
   rgbaCache.set(color, out);
   return out;
 }
-/* `open` draws the same head as an outline with nothing inside, set in by
-   half its stroke so its outer edge is the filled head's (OPEN_INSET). */
+/* Both heads are one drawing: the two sides, stroked, set in by half their
+   stroke so their outer edge is the filled head's (OPEN_INSET); a filled
+   head closes them with its base and fills them. */
 function drawArrowHead(parent, x, y, angleDeg, fill, from, to, clipTo, clipRing, open){
   fill = solidInk(fill);
   const a = angleDeg * Math.PI / 180;
@@ -216,26 +217,25 @@ function drawArrowHead(parent, x, y, angleDeg, fill, from, to, clipTo, clipRing,
   const clip = clipTo ? outsideClipId(clipTo, clipRing || 0) : null;
   if(clip) attrs['clip-path'] = `url(#${clip})`;
   const g = el('g', attrs, parent);
-  if(open){
-    const [p, q, r] = OPEN_TRIANGLE;
-    el('path', {d:`M${at(p[0], p[1])} L${at(q[0], q[1])} L${at(r[0], r[1])} z`, fill: 'none', stroke: fill}, g);
-  } else {
-    el('path', {d:`M${at(0,0)} L${at(-ARROW_LEN,-ARROW_HALF)} L${at(-ARROW_LEN,ARROW_HALF)} z`, fill}, g);
-  }
+  /* Mitred, the stroke's outer edge is the head's own outline, its tip data-tip. */
+  const [p, q, r] = OPEN_TRIANGLE;
+  g.setAttribute('data-tip', at(0, 0));
+  el('path', {d: open ? `M${at(q[0], q[1])} L${at(p[0], p[1])} L${at(r[0], r[1])}`
+                      : `M${at(p[0], p[1])} L${at(q[0], q[1])} L${at(r[0], r[1])} z`,
+              fill: open ? 'none' : fill, stroke: fill}, g);
   return g;
 }
-/* Half an open head's stroke: its outline is the filled head shrunk about
-   its incentre by that much, so the two have one outer edge. */
 const OPEN_INSET = 0.8;
 const OPEN_TRIANGLE = (()=>{
   const side = Math.hypot(ARROW_LEN, ARROW_HALF), r = ARROW_LEN * ARROW_HALF / (side + ARROW_HALF);
   const ix = -(ARROW_LEN - r), k = (r - OPEN_INSET) / r;
   return [[0, 0], [-ARROW_LEN, -ARROW_HALF], [-ARROW_LEN, ARROW_HALF]].map(([x, y])=> [ix + k * (x - ix), k * y]);
 })();
-/* What an end gives up of its line, whatever is drawn there: an open head
-   the same as a filled one, so the line stops at its base. */
+/* What an end gives up of its line: an open head has no base to stop at,
+   so its line runs on into the point. */
+const OPEN_CUT = 2 * OPEN_INSET;
 function endCutFor(tee, open, port, id){
-  return tee ? TEE_CUT + teeBack(port, id) : headCut(port);
+  return tee ? TEE_CUT + teeBack(port, id) : open ? OPEN_CUT : headCut(port);
 }
 /* A T: a bar across the line, standing TEE_GAP off the border (the story stops
    short of what it points at). Filled, so gradients paint it like heads. */

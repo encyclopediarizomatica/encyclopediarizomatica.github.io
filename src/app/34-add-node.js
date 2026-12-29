@@ -586,6 +586,36 @@ function runNormals(pts){
 /* Every side moved in by d, each corner where the two moved sides meet —
    held to four times d at a needle-sharp point, as a stroke's miter is. */
 /* The part of a closed run at or below `y`, closed along that line. */
+/* How far below its top an outline is as wide as `want` about its middle —
+   or, narrower than that, as 0.8 of its widest: where a picture grown out of
+   the top of a figure stands on it. */
+function seatDepthOf(pts, want){
+  const ys = pts.map(p=> p.y), xs = pts.map(p=> p.x);
+  const top = Math.min(...ys), H = Math.max(...ys) - top;
+  const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const chord = y=>{
+    const at = [];
+    pts.forEach((a, i)=>{
+      const b = pts[(i + 1) % pts.length];
+      if((a.y <= y) !== (b.y <= y)) at.push(a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y));
+    });
+    at.sort((p, q)=> p - q);
+    let span = 0;
+    for(let i = 0; i + 1 < at.length; i += 2){
+      const d = at[i + 1] - at[i];
+      if(mid >= at[i] - 1e-6 && mid <= at[i + 1] + 1e-6) return d;
+      span = Math.max(span, d);
+    }
+    return span;
+  };
+  if(!(H > 0)) return 0;
+  const N = 120;
+  let widest = 0;
+  for(let k = 0; k <= N; k++) widest = Math.max(widest, chord(top + H * k / N));
+  const need = Math.min(want, widest * 0.8) - 1e-6;
+  for(let k = 0; k <= N / 2; k++) if(chord(top + H * k / N) >= need) return H * k / N;
+  return H / 2;
+}
 function clipRunBelow(pts, y){
   const out = [];
   pts.forEach((a, i)=>{

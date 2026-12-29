@@ -381,7 +381,9 @@ function paintTagChips(chipsEl, input){
     chip.className = 'tag-chip tag-shape';
     if(tagIsSpecial(tag)) chip.classList.add('tag-shape-special');
     chip.insertAdjacentHTML('beforeend', tagEyeHtml(tagIsSpecial(tag)));
-    chip.appendChild(document.createTextNode(tag));
+    const words = document.createElement('span');
+    words.className = 'tag-text'; words.textContent = tag;
+    chip.appendChild(words);
     chip.title = tagIsSpecial(tag) ? SPECIAL_TAGS[tag] : '';
     const x = document.createElement('button');
     x.type = 'button'; x.textContent = '\u00d7'; x.title = `Remove "${tag}"`;

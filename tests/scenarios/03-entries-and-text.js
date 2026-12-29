@@ -6864,7 +6864,7 @@
     await wait(150);
     out.menuGroups = [...styleBar.querySelectorAll('.style-bar-group:not([hidden])')]
       .map(g=> g.dataset.group).join(',');
-    const cap = styleBar.querySelector('.style-bar-group[data-group="decor"] .style-bar-caption');
+    const cap = styleBar.querySelector('.style-bar-group[data-group="decor"] .style-bar-tag .tag-text');
     out.menuIsDecor = !styleBar.hidden && styleBarTarget && styleBarTarget.kind === 'node' && styleBarTarget.id === 'scH' &&
       out.menuGroups.split(',').includes('decor') && out.menuGroups.split(',').includes('border') &&
       !!cap && cap.textContent === HUB_TAG;
@@ -6875,6 +6875,21 @@
     out.decorStored = (workingNodes.find(t=> t[0] === 'scH') || [])[6].decor;
     out.borderKept = (workingNodes.find(t=> t[0] === 'scH') || [])[6].border;
     out.echoTookIt = echoes().length >= 1 && echoes().every(p=> !!p.getAttribute('stroke-dasharray'));
+    closeStyleBar();
+    /* With both tags, each scenery has its own row under its own tag, and
+       its own look. */
+    applyEdit(()=> workingNodes.push(['scB', 'Both', null, null, null, null, {pos:[X + 700, Y], tags:[HUB_TAG, LOCAL_TAG]}]));
+    await wait(300);
+    openStyleBar({kind: 'node', id: 'scB'});
+    await wait(100);
+    out.bothRows = [...styleBar.querySelectorAll('.style-bar-group[data-tag]:not([hidden])')]
+      .map(g=> g.querySelector('.style-bar-tag .tag-shape') ? g.dataset.tag : '?').join('|');
+    applyStyleBar('decorLocal', 'wavy');
+    await wait(300);
+    out.bothDecor = JSON.stringify((workingNodes.find(t=> t[0] === 'scB') || [])[6].decor);
+    const echoB = document.querySelector('.node-aura[data-id="scB"] .hub-echo');
+    out.bothEchoPlain = !!echoB && !echoB.getAttribute('stroke-dasharray');
+    out.bothSheetWavy = [...document.querySelectorAll('.node-aura[data-id="scB"] .local-sheet')].some(p=> p.tagName.toLowerCase() === 'path');
     closeStyleBar();
 
     /* Picked on its own, the scenery is lit the way everything else on
@@ -6907,8 +6922,11 @@
   check('the scenery can be pointed at, and pointing at it opens its entry\'s bar with the scenery\'s look named by its tag',
         rS.bands === 2 && rS.menuIsDecor, JSON.stringify({bands:rS.bands, groups:rS.menuGroups}));
   check('a look chosen there is the scenery\'s, not the box\'s',
-        rS.decorStored === 'dashed' && rS.borderKept === 'dashed' && rS.echoTookIt,
+        rS.decorStored && rS.decorStored.hub === 'dashed' && rS.borderKept === 'dashed' && rS.echoTookIt,
         JSON.stringify({decor:rS.decorStored, border:rS.borderKept}));
+  check('…each tag\'s scenery has a row of its own under the tag drawn as a tag, and a look of its own',
+        rS.bothRows === 'multiversal hub|local multiverse' && rS.bothDecor === '{"local":"wavy"}' && rS.bothEchoPlain && rS.bothSheetWavy,
+        JSON.stringify({rows: rS.bothRows, decor: rS.bothDecor, echo: rS.bothEchoPlain, sheet: rS.bothSheetWavy}));
   check('scenery picked on its own glows as anything picked does',
         rS.sceneryPicked === '["scH"]' && rS.sceneryGlows, rS.glow);
   check('picking the entry lights its scenery too', rS.entryLightsScenery, rS.entryLit);
@@ -10363,7 +10381,7 @@
       });
       await wait(150);
       const lv = nodes.get('l8v');
-      out.leverSquare = Math.abs(lv.w - lv.h) < 0.01;
+      out.leverSquare = Math.abs(lv.w - 64) < 0.01 && Math.abs(lv.h - 40) < 0.01;
       // 4: a split is written in a list of its own, and is no entry.
       const dot = splitEdgeAt('l8a', 'l8b', 0.5);
       await wait(150);
@@ -10415,7 +10433,7 @@
     check('a portrait is taken a little wider than chosen, and no wider than the picture', r.bled);
     check('a switch\'s step is never nought and always fits its range, and runs down a range written from its larger end',
           r.laid === '1/1/3 1/1/3 -7/4.5/3 5/-2/3', r.laid);
-    check('…and it is always square', r.leverSquare);
+    check('…and it keeps the size it was given, as any box does', r.leverSquare);
     check('a split is kept in a list of its own in the file, its line in a connector, and read back as the point it is', r.splitApart && r.splitRead, JSON.stringify([r.splitApart, r.splitRead]));
     check('…with no bar of an entry\'s, and nothing to copy', !r.splitBar && r.splitCopied === false, JSON.stringify([r.splitBar, r.splitCopied]));
     check('an entry made with Multi-connecting on is joined to the same entry again, by a connector of its own',
@@ -10455,10 +10473,12 @@
       nodeControlsOn('v2L');
       out.wavyBand = !!document.querySelector('.node[data-id="v2L"] .node-handle-band.wave');
       const face = document.querySelector('.node[data-id="v2L"] .lever-face');
-      const parts = [...face.querySelectorAll('.lever-handle, .lever-knob, .lever-base')].map(p => p.getBBox());
-      const top = Math.min(...parts.map(b => b.y)), bottom = Math.max(...parts.map(b => b.y + b.height));
       const n2 = nodes.get('v2L');
-      out.middle = Math.abs((top + bottom) / 2 - (n2.y + n2.h / 2));
+      const under = document.querySelector('.node[data-id="v2L"] > .lever-stick');
+      const stick = under.querySelector('.lever-handle'), knob = under.querySelector('.lever-knob'), num = face.querySelector('.lever-num');
+      out.middle = Math.abs(+stick.getAttribute('y1') - n2.y) + Math.abs(+stick.getAttribute('x1') - (n2.x + n2.w / 2))
+        + (+knob.getAttribute('cy') < n2.y ? 0 : 100) + Math.abs(+num.getAttribute('y') - (n2.y + n2.h / 2))
+        + (under.parentNode.firstElementChild === under ? 0 : 100);
       out.anchor = face.querySelector('.lever-num').getAttribute('text-anchor');
       /* 4: the split's colour is its arriving line's; a line leaving in another tints it from its side. */
       EDGE_STYLES.push({from: 'v4S', to: 'v4B', color: '#22aa44', colorFixed: true});
@@ -10477,7 +10497,10 @@
       const real = Object.getOwnPropertyDescriptor(window, 'visualViewport');
       const floor = document.getElementById('detail').offsetParent.getBoundingClientRect().bottom;
       Object.defineProperty(window, 'visualViewport', {configurable: true, value: {height: floor - 250, offsetTop: 0, scale: 1, addEventListener(){}}});
+      const field = document.createElement('input');
+      document.getElementById('detail').appendChild(field); field.focus();
       measureSheetRoom();
+      field.remove();
       out.lift = getComputedStyle(document.getElementById('detail')).getPropertyValue('--sheet-lift');
       if(real) Object.defineProperty(window, 'visualViewport', real); else delete window.visualViewport;
       measureSheetRoom();
@@ -10485,7 +10508,7 @@
     });
     check('a character\'s card glows as its portrait does at the same weight, and is not cut short', /sel-halo-/.test(r(out.halo)) && out.haloRoom, JSON.stringify(out));
     check('a wavy lever\'s frame of selection stays straight', !out.wavyBand, String(out.wavyBand));
-    check('a lever is drawn in the middle of its box, so turned it turns about itself', out.middle < 1, String(out.middle));
+    check('a lever is its box with the value in it and a stick standing on the middle of its top edge, drawn under the box', out.middle < 1, String(out.middle));
     check('a lever\'s value stands where it is aligned', out.anchor === 'end', String(out.anchor));
     check('a split is its arriving colour, tinted from the side a line of another colour leaves', out.split.fill === 'rgb(204, 34, 34)' && out.split.tints === 1 && out.split.right, JSON.stringify(out.split));
     check('a box can have a pop-up card with words of its own, and a template keeps it', out.pop.card && out.pop.words.replace(/\s/g, '') === 'Itscard' && out.pop.kept, JSON.stringify(out.pop));
@@ -10645,7 +10668,7 @@
     check('the card and its stub grow from where the stub meets the portrait, never moved off it',
       out && /^matrix\(0\.9/.test(out.hiddenT) && /^0px /.test(out.origin) && Math.abs(out.left - out.stub) < 0.5, JSON.stringify(out));
   });
-  await scenario("a figure's card scales as one, cuts to its picture, and has no pop-up card", async () => {
+  await scenario("a figure's card scales as one, grows its picture out of its top, and has no pop-up card", async () => {
     const out = await page.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const c = document.createElement('canvas'); c.width = 30; c.height = 20;
@@ -10664,14 +10687,23 @@
       const tb = figureFit(tee, 4 * GRID, GRID), tl = figureLayout(tee, tb.w, tb.h);
       out.tee = {cx: +(tl.cx / tb.w).toFixed(3), cy: +(tl.cy / tb.h).toFixed(3)};
       out.pop = boxMayHaveCard('rect', fig) || hasSideCard(Object.assign({}, nodes.get('fc1'), {popCard: true, popText: 'Words'}));
-      /* Cut, the outline above the rule is the picture's own box, and the rest is the figure below it. */
-      const n4 = nodes.get('fc4'), cut = n4.y + n4.cardTop;
+      /* Cut, the picture's own box stands on top, and the figure is whole under it. */
+      const n4 = nodes.get('fc4'), foot = n4.y + out.d.h;
       const run = n4.cardCutRun.map(p => ({x: n4.x + p.x * n4.w, y: n4.y + p.y * n4.h}));
-      const above = run.filter(p => p.y < cut - 0.5);
-      out.appendix = above.length === 2 && above.every(p => Math.abs(p.y - (cut - d4h(out)) ) < 1.6)
+      const above = run.filter(p => p.y < foot - 0.5);
+      out.appendix = above.length === 2 && above.every(p => Math.abs(p.y - n4.y) < 0.5)
         && Math.abs(Math.abs(above[1].x - above[0].x) - out.d.w) < 0.5;
-      function d4h(o){ return o.d.h; }
-      out.body = n4.cardBodyRun.every(p => n4.y + p.y * n4.h >= cut - 0.01);
+      out.body = n4.cardBodyRun.every(p => n4.y + p.y * n4.h >= foot - 0.01) &&
+        Math.max(...n4.cardBodyRun.map(p => p.y)) > 0.999;
+      /* The same picture is as wide on a plain box, and a figure made a card with nothing in it keeps its form. */
+      applyEdit(() => { workingNodes.push(['fc7', '', null, null, null, null, {pos: [47000, 46000], card: true, cardCut: true, image: pic}],
+                                         ['fc8', '', null, null, null, null, {pos: [47300, 46000], figure: 'decision'}],
+                                         ['fc9', '', null, null, null, null, {pos: [47600, 46000], figure: 'decision', card: true}]); });
+      rebuildChart(); await wait(80);
+      const i7 = document.querySelector('.node[data-id="fc7"] image:not(.card-img-backdrop image)');
+      out.sameWidth = [+i7.getAttribute('width'), out.d.w];
+      out.keptForm = ['fc8', 'fc9'].map(id => [nodes.get(id).w, nodes.get(id).h]);
+      out.picW = CARD_PIC_W;
       /* A card's picture keeps a least depth, however small the card is made. */
       applyEdit(() => { workingNodes.push(mk('fc5', 1500, [10, 10]), ['fc6', 'Knight', null, null, null, null, {pos: [48000, 46000], card: true, image: pic, size: [40, 10]}]); });
       rebuildChart(); await wait(80);
@@ -10683,9 +10715,42 @@
       b.x > 0 && b.y > 0 && b.x + b.w < b.W && b.back, JSON.stringify(out));
     check('…and grows with the figure, a template kept to its proportion whatever size it is given',
       b.w > a.w * 1.6 && c.W === b.W && c.H === b.H && Math.abs(c.w - b.w) < 0.5 && Math.abs(c.top - b.top) < 0.5, JSON.stringify(out));
-    check('cut to the picture, a figure is cut off at the rule and the picture grows out of the cut at its own proportions, nothing filled round it',
-      !d.back && Math.abs(d.w / d.h - 1.5) < 0.02 && Math.abs(d.y + d.h - d.top) < 1.5 && out.appendix && out.body, JSON.stringify(out));
+    check('cut to the picture, a figure stays whole and the picture grows out of its top at its own proportions, nothing filled round it',
+      !d.back && Math.abs(d.w / d.h - 1.5) < 0.02 && Math.abs(d.y) < 0.5 && out.appendix && out.body, JSON.stringify(out));
+    check('…the picture as wide on a figure as on a plain box', out.sameWidth[0] === out.picW && out.sameWidth[1] === out.picW, JSON.stringify(out.sameWidth));
+    check('a figure made a card with nothing in it keeps its form', JSON.stringify(out.keptForm[0]) === JSON.stringify(out.keptForm[1]), JSON.stringify(out.keptForm));
     check('a card\'s picture is never made so small that it is gone', out.least.every(v => v >= 20), JSON.stringify(out));
     check('a figure is offered no pop-up card', out.pop === false, JSON.stringify(out));
     check('a template\'s words stand in the middle of the roomiest place for their proportion', Math.abs(out.tee.cx - 0.5) < 0.02 && out.tee.cy < 0.3, JSON.stringify(out.tee));
+  });
+  await scenario("a figure's field stands on its words, and a cut figure's picture keeps its size as the figure grows", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const c = document.createElement('canvas'); c.width = 30; c.height = 20;
+      c.getContext('2d').fillRect(0, 0, 30, 20);
+      const pic = c.toDataURL('image/png');
+      const fig = {name: 'Helm', d: 'M10 0 L22 30 L78 30 L90 0 L100 35 L92 55 L95 75 L80 100 L20 100 L5 75 L8 55 L0 35 Z', ar: 1};
+      applyEdit(() => { workingNodes.push(['ff1', 'Words', null, null, null, null, {pos: [46000, 46000], figure: 'extract', size: [120, 90]}],
+        ['ff2', 'Knight', null, null, null, null, {pos: [46600, 46000], figure: fig, card: true, image: pic, cardCut: true, size: [200, 200]}]); });
+      rebuildChart(); await wait(120);
+      openNodeEditor('ff1'); await wait(300);
+      const ed = richFields.get('nodeEditorText').surface.getBoundingClientRect();
+      const ink = document.querySelector('.node[data-id="ff1"] .node-label-text').getBoundingClientRect();
+      const field = Math.abs((ed.top + ed.bottom) / 2 - (ink.top + ink.bottom) / 2);
+      closeNodeEditor(true); await wait(80);
+      const img = () => { const i = document.querySelector('.node[data-id="ff2"] image:not(.card-img-backdrop image)'); return [+i.getAttribute('width'), +i.getAttribute('height')]; };
+      const before = img();
+      const n = nodes.get('ff2'), g = document.querySelector('.node[data-id="ff2"]');
+      beginNodeResize(new MouseEvent('mousedown', {button:0, clientX:400, clientY:300}), n, g, {key:'e', sx:1, sy:0});
+      for(let k = 1; k <= 6; k++){
+        window.dispatchEvent(new MouseEvent('mousemove', {bubbles:true, clientX: 400 + k*30 * vs, clientY: 300}));
+        await wait(16);
+      }
+      window.dispatchEvent(new MouseEvent('mouseup', {bubbles:true}));
+      await wait(300);
+      return {field, before, after: img(), W: nodes.get('ff2').w};
+    });
+    check('a figure\'s field is put where its words are drawn, not in the middle of its box', out.field < 3, JSON.stringify(out));
+    check('…and a cut figure made larger keeps its picture\'s size, the figure widening under it',
+      Math.abs(out.after[0] - out.before[0]) < 0.5 && Math.abs(out.after[1] - out.before[1]) < 0.5 && out.W >= 320, JSON.stringify(out));
   });

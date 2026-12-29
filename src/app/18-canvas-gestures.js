@@ -967,16 +967,11 @@ window.addEventListener('mousemove', e=>{
       snapToGrid(st.originW + Math.max(dx*c.sx, dy*c.sy)));
     w = h = side;
   }
-  /* A switch is square, whichever way its corner is pulled: the same rule, its own floor. */
-  else if(st.node.lever){
-    w = h = Math.max(GRID, snapToGrid(st.originW + Math.max(dx*c.sx, dy*c.sy)));
-  }
   /* Never smaller than the entry closes to by itself (see n.minSize):
      the words stay a pixel inside the border however far in the corner
      is pulled. */
   const floor = st.node.minSize;
   if(floor){ w = Math.max(w, floor.w); h = Math.max(h, floor.h); }
-  if(st.node.lever) w = h = Math.max(w, h);
   /* Drawn at the next frame, however many moves come before it
      (resizeFrame). */
   st.want = {w, h};
@@ -1080,6 +1075,7 @@ window.addEventListener('mouseup', e=>{
   if(!st) return;
   connectorDragState = null;
   svg.classList.remove('connector-dragging');
+  svg.querySelectorAll('.drawn-from').forEach(x=> x.classList.remove('drawn-from'));
   rubberBand.style.display = 'none';
   rubberBand.removeAttribute('d');
   connectorRefusedMark.style.display = 'none';

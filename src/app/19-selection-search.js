@@ -66,7 +66,7 @@ function paintSelectionHighlight(id, opts){
   const multi = multiSelection.size > 1;
   try{ document.body.classList.toggle('multi-picked', multi); }catch(e){}
   const related = new Set([id]);
-  const crossed = new Set();
+  const crossed = new Set(), crossedUp = new Set();
   if(!multi){
     n.parents.forEach(p=>related.add(p));
     n.children.forEach(c=>related.add(c));
@@ -78,18 +78,24 @@ function paintSelectionHighlight(id, opts){
       if(a && isArrayNode(a)) arrayMembersDeep(a).forEach(m=> related.add(m));
     });
     /* A split is a point on one line, not an entry: what is on the far side
-       of it is kin, through as many splits as stand in a row. */
-    const through = [...related].filter(r=> r !== id && isSplitNode(nodes.get(r)));
-    if(isSplitNode(n)) through.push(id);
-    while(through.length){
-      const sp = nodes.get(through.pop());
-      if(!sp || crossed.has(sp.id)) continue;
-      crossed.add(sp.id);
-      [...sp.parents, ...sp.children].forEach(r=>{
-        related.add(r);
-        if(isSplitNode(nodes.get(r))) through.push(r);
-      });
-    }
+       of it is kin, through as many splits as stand in a row — up to the
+       parent from a child, which is no kin of its siblings, and down to
+       every child from the parent. */
+    const walk = (start, dir, set)=>{
+      const todo = [...start];
+      while(todo.length){
+        const sp = nodes.get(todo.pop());
+        if(!sp || set.has(sp.id)) continue;
+        set.add(sp.id);
+        sp[dir].forEach(r=>{
+          related.add(r);
+          if(isSplitNode(nodes.get(r))) todo.push(r);
+        });
+      }
+    };
+    const splitsOf = list=> list.filter(r=> isSplitNode(nodes.get(r)));
+    walk(isSplitNode(n) ? [id, ...splitsOf(n.parents)] : splitsOf(n.parents), 'parents', crossedUp);
+    walk(isSplitNode(n) ? [id, ...splitsOf(n.children)] : splitsOf(n.children), 'children', crossed);
   }
   /* A callout is part of the connector it points at, lit with it. */
   nodes.forEach(c=>{
@@ -174,7 +180,8 @@ function paintSelectionHighlight(id, opts){
       : multi ? (src ? related.has(src) && related.has(dst) : related.has(dst)) ||
                 pickedAbout.has(end + '\u0000' + dst)
       : src===id || dst===id || aboutMe || (!src && related.has(dst)) ||
-        crossed.has(src) || crossed.has(dst) ||
+        crossed.has(src) || crossed.has(dst) || crossedUp.has(dst) ||
+        (crossedUp.has(src) && (dst === id || crossedUp.has(dst))) ||
         !!(held && held.has(src) && held.has(dst)) ||
         !!(sum && sum.has(dst) && (!src || sum.has(src)));
     p.classList.toggle('lit', lit);
@@ -354,6 +361,8 @@ function closeToolbarMenus(keep){
     const elm = document.getElementById(id);
     if(elm) elm.classList.remove('open');
   });
+  // The studio is one of the bar's windows too, though it is not a menu.
+  if(keep !== 'studioPanel' && studioOpen()) setStudio(false);
 }
 /* A top-bar menu drops from its own button, placed once as it opens, pulled in
    so it stays on screen. */

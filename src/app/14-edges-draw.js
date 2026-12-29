@@ -693,10 +693,15 @@ function drawHops(lines){
   };
   crossed.forEach(c=> bandsOf(c.a, c.b).forEach(k=>{ if(!bands.has(k)) bands.set(k, []); bands.get(k).push(c); }));
   const cosMin = Math.cos((90 - HOP_MIN_ANGLE) * Math.PI / 180);
-  lines.forEach(line=>{
+  /* First where every line would hop; an upright line gives way to a level
+     one only where the level one does hop, so no square crossing is left
+     without an arch. */
+  const spot = (k, x)=> k + '|' + Math.round(x.x * 2) + '|' + Math.round(x.y * 2);
+  const hopped = new Set();
+  const plans = lines.map(line=>{
     const key = calloutEdgeKey(line.from, line.to);
     const r = isDoubleDash(line.style) ? HOP_R_DOUBLE : HOP_R;
-    const hops = [];
+    const legs = [];
     hopSegments(line).forEach(seg=>{
       // Level or upright to within half a unit: a route rounded off its grid still is.
       const level = Math.abs(seg.b.y - seg.a.y) < 0.5, upright = !level && Math.abs(seg.b.x - seg.a.x) < 0.5;
@@ -727,14 +732,24 @@ function drawHops(lines){
            one that cannot. */
         const ahead = planeRankOf(line.style) - planeRankOf(edgeStyleFor(c.from, c.to));
         if(ahead < 0) return;
+        let yields = false;
         if(!ahead && upright){
           const other = own.has(c.key) && lines.find(l=> calloutEdgeKey(l.from, l.to) === c.key);
           const otherLevel = Math.abs(c.b.y - c.a.y) < 0.5;
-          if(other && otherLevel) return;
-          if(!other && Math.abs(c.b.y - c.a.y) < Math.abs(c.b.x - c.a.x)) return;
+          if(other && otherLevel) yields = true;
+          else if(!other && Math.abs(c.b.y - c.a.y) < Math.abs(c.b.x - c.a.x)) return;
         }
-        here.push({s: along, x: x.x, y: x.y, over: c});
+        here.push({s: along, x: x.x, y: x.y, over: c, yields: yields ? spot(c.key + '>' + key, x) : null});
+        if(!yields) hopped.add(spot(key + '>' + c.key, x));
       }));
+      if(here.length) legs.push({seg, level, clearA, clearB, here});
+    });
+    return {line, r, legs};
+  });
+  plans.forEach(({line, r, legs})=>{
+    const hops = [];
+    legs.forEach(({seg, level, clearA, clearB, here: all})=>{
+      const here = all.filter(h=> !h.yields || !hopped.has(h.yields));
       if(!here.length) return;
       // Crossings an arch apart share one.
       here.sort((p, q)=> p.s - q.s);

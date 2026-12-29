@@ -95,10 +95,13 @@ function borderStyleOf(n){
 }
 /* The look of an entry's scenery. Solid is the default and is stored as
    nothing, exactly as a border's is. */
-function decorStyleOf(n){
-  const k = (n && n.decor) || 'solid';
+/* `tag` names whose scenery: each tag's may have a look of its own. */
+function decorStyleOf(n, tag){
+  const d = n && n.decor;
+  const k = (d && typeof d === 'object' ? d[decorKeyOf(tag)] : d) || 'solid';
   return BORDER_STYLES[k] ? k : 'solid';
 }
+function decorKeyOf(tag){ return tag === LOCAL_TAG ? 'local' : 'hub'; }
 /* Whether the outline actually ripples, asked of the drawing, not the setting:
    ports and connectors take their answers from it. */
 /* An amalgam ripples too: the plain rippled outline with its sweep as paint
@@ -300,6 +303,9 @@ const CARD_MEDIUM_SCALE = 1 / 1.5;
 /* The picture takes the heading's width; these bound only a picture sized by
    hand. */
 const CARD_IMG_MINH = 26, CARD_IMG_MAXH = 800;
+/* A picture grown out of a card's top (cardCut) starts this wide on every
+   kind of entry, whatever the entry's own size. */
+const CARD_PIC_W = 66;
 /* A free picture starts at a character bio's size. */
 const IMAGE_DEFAULT_W = BIO_SIZE, IMAGE_DEFAULT_H = BIO_SIZE;
 // A loose caption may run much wider than a chart entry before it wraps.
@@ -868,8 +874,12 @@ function entryModelOf(item){
     borderW: (opts && BORDER_WEIGHTS.includes(+opts.borderW)) ? +opts.borderW : null,
     /* The look of a hub's echo or a stack's sheets, its own rather than the
        box's (see decorStyleOf). */
-    decor: (opts && typeof opts.decor === 'string' && BORDER_STYLES[opts.decor])
-           ? opts.decor : null,
+    decor: !opts ? null
+      : typeof opts.decor === 'string' ? (BORDER_STYLES[opts.decor] ? opts.decor : null)
+      : opts.decor && typeof opts.decor === 'object'
+        ? (d=> Object.keys(d).length ? d : null)(Object.fromEntries(['hub', 'local']
+            .filter(k=> BORDER_STYLES[opts.decor[k]]).map(k=> [k, opts.decor[k]])))
+      : null,
     /* Square corners instead of rounded ones — see hasSquareCorners. */
     /* Square unless asked otherwise: an entry's default box has square
        corners, and rounding them is the choice that is recorded. */

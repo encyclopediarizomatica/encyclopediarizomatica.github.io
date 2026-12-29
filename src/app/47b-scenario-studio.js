@@ -7,7 +7,7 @@ function setStudio(open){
   p.hidden = !open;
   if(b){ b.classList.toggle('active', open); b.setAttribute('aria-pressed', open ? 'true' : 'false'); }
   if(!open){ scnPick = null; document.body.classList.remove('scn-picking'); }
-  if(open){ buildStudio(); placeStudio(); }
+  if(open){ closeToolbarMenus('studioPanel'); buildStudio(); placeStudio(); }
 }
 /* On a computer the studio opens under its own key; a phone keeps it full
    width. */
@@ -244,6 +244,16 @@ function buildStudio(){
     }));
     name.addEventListener('keydown', ev=>{ if(ev.key === 'Enter') name.blur(); ev.stopPropagation(); });
     top.appendChild(name);
+    // Off, it is kept as written and does nothing until it is on again.
+    const on = scnEl('label', 'toggle-switch scn-on');
+    on.title = s.off ? 'Off: switch this scenario on' : 'On: switch this scenario off';
+    on.innerHTML = '<input type="checkbox"><span class="toggle-track"></span><span class="toggle-thumb"></span>';
+    const box = on.querySelector('input');
+    box.checked = !s.off;
+    box.setAttribute('aria-label', 'This scenario is on');
+    box.addEventListener('change', ()=> editScenarios(l=>{ if(box.checked) delete l[si].off; else l[si].off = true; }));
+    top.appendChild(on);
+    if(s.off) card.classList.add('off');
     const del = scnEl('button', 'scn-x', '✕');
     del.type = 'button'; del.title = 'Remove this scenario';
     del.addEventListener('click', ()=> confirmThen('Remove this scenario?', 'Its conditions and actions go with it.', ()=>
@@ -262,6 +272,14 @@ function buildStudio(){
       rep.title = 'Every time it happens, or only the first time';
       head.appendChild(rep);
     }
+    // A cutscene holds the chart still while it plays; a reader may skip it.
+    const cut = scnEl('label', 'scn-cut-pick');
+    cut.title = 'A cutscene: while it plays the reader cannot use the chart, and may skip it';
+    cut.innerHTML = '<input type="checkbox"><span>cutscene</span>';
+    const cutBox = cut.querySelector('input');
+    cutBox.checked = !!s.cutscene;
+    cutBox.addEventListener('change', ()=> editScenarios(l=>{ if(cutBox.checked) l[si].cutscene = true; else delete l[si].cutscene; }));
+    head.appendChild(cut);
     card.appendChild(head);
     /* The further predicates, each joined to what is above it by AND or
        OR. */

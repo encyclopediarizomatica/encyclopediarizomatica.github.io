@@ -70,15 +70,19 @@ function syncStyleBarRows(){
   /* An entry's scenery is styled from its own bar, named by the tags that
      give it. */
   const scenery = t.kind === 'node' ? sceneryTagsOf(n) : [];
-  rows.decor.hidden = !scenery.length;
-  if(scenery.length){
-    let cap = rows.decor.querySelector('.style-bar-caption');
-    if(!cap){ cap = document.createElement('span'); cap.className = 'style-bar-caption'; cap.translate = false; rows.decor.prepend(cap); }
-    const words = scenery.join(', ');
-    if(cap.textContent !== words) cap.textContent = words;
-    const face = rows.decor.querySelector('.style-bar-drop-face');
-    if(face) face.title = 'Scenery of ' + words;
-  }
+  /* …each under its tag, drawn as the tags' drawer draws it. */
+  [rows.decor, rows.decorLocal].forEach(row=>{
+    const tag = row.dataset.tag;
+    row.hidden = !scenery.includes(tag);
+    if(row.hidden || row.querySelector('.style-bar-tag')) return;
+    const chip = document.createElement('span');
+    chip.className = 'style-bar-tag';
+    chip.translate = false;
+    chip.innerHTML = tagShapeHtml(tag, {special: tagIsSpecial(tag), why: SPECIAL_TAGS[tag]});
+    row.prepend(chip);
+    const face = row.querySelector('.style-bar-drop-face');
+    if(face) face.title = 'Scenery of ' + tag;
+  });
   rows.borderW.hidden = true;
   const isLink = t.kind === 'node' && isLinkNode(n);
   rows.linkInk.hidden = rows.linkGoes.hidden = rows.linkMark.hidden = !isLink;
@@ -97,7 +101,7 @@ function syncStyleBarRows(){
       b.classList.toggle('on', b.dataset.value === value);
     });
   };
-  if(scenery.length) light(rows.decor, decorStyleOf(n));
+  [rows.decor, rows.decorLocal].forEach(row=>{ if(!row.hidden) light(row, decorStyleOf(n, row.dataset.tag)); });
   const isArr = isArrayNode(n);
   rows.hatch.hidden = rows.arrayInk.hidden = !isArr;
   rows.link.hidden = !isArr;
@@ -328,13 +332,19 @@ function applyStyleBar(group, value){
     openSwitchMenu(r.left, r.bottom + 4, t.id);
     return;
   }
-  if(t.kind === 'node' && group === 'decor'){
+  if(t.kind === 'node' && (group === 'decor' || group === 'decorLocal')){
     applyEdit(()=>{
       const found = workingEntry(t.id);
       if(!found) return;
       const opts = entryOpts(found.entry);
-      // Solid is the absence of the field, as a border's is.
-      if(value === 'solid') delete opts.decor; else opts.decor = value;
+      /* One look for each tag's scenery; one written for all of it is
+         each one's until one is changed. Solid is the absence of a look. */
+      const was = opts.decor;
+      const d = was && typeof was === 'object' ? Object.assign({}, was)
+        : typeof was === 'string' ? {hub: was, local: was} : {};
+      d[group === 'decor' ? 'hub' : 'local'] = value;
+      Object.keys(d).forEach(k=>{ if(d[k] === 'solid') delete d[k]; });
+      if(Object.keys(d).length) opts.decor = d; else delete opts.decor;
       putEntry(found.index, found.entry, opts);
     });
     syncStyleBar();
@@ -552,7 +562,9 @@ function placePicturePlayer(){
      press, it is not shown. */
   const k = Math.min(1, vs);
   if(k < PICTURE_PLAYER_LEAST){ closePicturePlayer(); return; }
-  picturePlayer.style.transform = k < 1 ? `scale(${k.toFixed(3)})` : '';
+  /* `scale`, not `transform`, which its opening animation takes over and
+     lets go of with a jump. */
+  picturePlayer.style.scale = k < 1 ? k.toFixed(3) : '';
   const w = picturePlayer.offsetWidth * k, h = picturePlayer.offsetHeight * k;
   picturePlayer.style.left = (r.left - host.left + r.width / 2 - w / 2).toFixed(1) + 'px';
   picturePlayer.style.top = (r.bottom - host.top - h - Math.min(8, r.height * 0.06)).toFixed(1) + 'px';
