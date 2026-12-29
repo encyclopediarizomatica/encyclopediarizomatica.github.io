@@ -10703,6 +10703,16 @@
       const i7 = document.querySelector('.node[data-id="fc7"] image:not(.card-img-backdrop image)');
       out.sameWidth = [+i7.getAttribute('width'), out.d.w];
       out.keptForm = ['fc8', 'fc9'].map(id => [nodes.get(id).w, nodes.get(id).h]);
+      /* …and given a picture, it keeps that least size under it. */
+      applyEdit(() => { workingNodes.push(['fc10', '', null, null, null, null, {pos: [47900, 46000], figure: 'decision', card: true, cardCut: true, image: pic}]); });
+      rebuildChart(); await wait(80);
+      const n10 = nodes.get('fc10');
+      out.leastUnder = [round2(n10.cardBodyRun ? (Math.max(...n10.cardBodyRun.map(p => p.x)) - Math.min(...n10.cardBodyRun.map(p => p.x))) * n10.w : 0), nodes.get('fc8').w];
+      /* A new switch starts at the least size, as a new box does. */
+      const sw = addEntryOfStyle('switch', {x: 48200, y: 46000}), bx = addEntryOfStyle('rect', {x: 48400, y: 46000});
+      if(typeof closeNodeEditor === 'function') closeNodeEditor();
+      await wait(120);
+      out.switchLeast = [nodes.get(sw).w, nodes.get(sw).h, nodes.get(bx).w, nodes.get(bx).h];
       out.picW = CARD_PIC_W;
       /* A card's picture keeps a least depth, however small the card is made. */
       applyEdit(() => { workingNodes.push(mk('fc5', 1500, [10, 10]), ['fc6', 'Knight', null, null, null, null, {pos: [48000, 46000], card: true, image: pic, size: [40, 10]}]); });
@@ -10718,6 +10728,8 @@
     check('cut to the picture, a figure stays whole and the picture grows out of its top at its own proportions, nothing filled round it',
       !d.back && Math.abs(d.w / d.h - 1.5) < 0.02 && Math.abs(d.y) < 0.5 && out.appendix && out.body, JSON.stringify(out));
     check('…the picture as wide on a figure as on a plain box', out.sameWidth[0] === out.picW && out.sameWidth[1] === out.picW, JSON.stringify(out.sameWidth));
+    check('a figure given a picture keeps its least size under it', Math.abs(out.leastUnder[0] - out.leastUnder[1]) < 0.5, JSON.stringify(out.leastUnder));
+    check('a new switch starts at the least size of a new box', out.switchLeast[0] === out.switchLeast[2] && out.switchLeast[1] === out.switchLeast[3], JSON.stringify(out.switchLeast));
     check('a figure made a card with nothing in it keeps its form', JSON.stringify(out.keptForm[0]) === JSON.stringify(out.keptForm[1]), JSON.stringify(out.keptForm));
     check('a card\'s picture is never made so small that it is gone', out.least.every(v => v >= 20), JSON.stringify(out));
     check('a figure is offered no pop-up card', out.pop === false, JSON.stringify(out));

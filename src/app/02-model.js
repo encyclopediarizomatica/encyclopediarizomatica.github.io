@@ -323,7 +323,6 @@ var switchSteps = new Map();
 var mathSets = new Map();
 /* Features set aside: true hides them again. */
 const SHELVED = {switch: false, template: false};
-const LEVER_SIZE = 64;
 /* A lever's state (leverState, the reckoner, src/core/reckon.js), for an
    entry whose shape may be one, as a reader has left it. */
 function leverOf(id, opts, shape){

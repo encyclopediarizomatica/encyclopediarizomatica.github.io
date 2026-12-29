@@ -545,7 +545,7 @@ function leverBaseOf(n){
   const L = n.lever, s = Math.min(n.w, n.h);
   const lean = L.count > 2 ? 60 : 45;
   const knobR = s * 0.42 * Math.sqrt(weightK(n));
-  const len = s * 2.2;
+  const len = s * 1.1;
   return {x: n.x, y: n.y, w: n.w, h: n.h, bw: n.w, bh: n.h, by: n.y, lean, len, knobR};
 }
 /* A lever is its box, which shows the value, and a stick with a ball
@@ -1059,13 +1059,7 @@ const drawOne = (n)=>{
     /* …held to a figure's floor (figBox), so a card with nothing in it is
        the figure it was. */
     if(!manual){ w = Math.max(w, GRID); h = Math.max(h, GRID); }
-    let O = figureFit(cardFig, w, h, bandPic);
-    // At least as wide as a picture grown out of it, as a box is, and
-    // grown whole so it keeps its form.
-    for(let k = 0; growPic && !manual && k < 6 && O.w < grown.w - 0.01; k++){
-      const by = grown.w / O.w;
-      w *= by; h *= by; O = figureFit(cardFig, w, h, bandPic);
-    }
+    const O = figureFit(cardFig, w, h, bandPic);
     const W = round2(O.w), H = round2(O.h);
     const L = figureLayout(cardFig, W, H);
     /* A template card keeps its bands in the middle, where its margin is. */

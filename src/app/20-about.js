@@ -3,9 +3,13 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.46.2';
+const APP_VERSION = '0.46.3';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.46.3', date:'2026-12-29', title:'From the least', notes:[
+'A new switch starts at the least size, as any entry does, and its lever is half as long.',
+'A figure given a picture keeps its least size, the picture standing on it.',
+]},
   {v:'0.46.2', date:'2026-12-27', title:'Each in its place', notes:[
 'A scenario can be switched off in the studio and kept; the pictures the scenarios show are listed in My files.',
 'Writing in a figure, the field stands where its words are drawn, as a template\'s stand off its middle. On a phone the entry\'s sheet no longer rises with the keyboard for a field that is not in it, and a tap on open paper puts away the text toolbar.',

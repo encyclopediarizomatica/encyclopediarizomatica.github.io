@@ -6,6 +6,11 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.46.3 — "From the least" (2026-12-29)
+
+- A new switch starts at the least size, as any entry does, and its lever is half as long.
+- A figure given a picture keeps its least size, the picture standing on it.
+
 ## 0.46.2 — "Each in its place" (2026-12-27)
 
 - A scenario can be switched off in the studio and kept; the pictures the scenarios show are listed in My files.
