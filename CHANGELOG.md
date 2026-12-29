@@ -9,7 +9,7 @@ Releases before 0.9.0 were not numbered.
 ## 0.46.3 — "From the least" (2026-12-29)
 
 - A new switch starts at the least size, as any entry does, and its lever is half as long.
-- A figure given a picture keeps its least size, the picture standing on it.
+- A figure given a picture keeps its least size, the picture standing on it as wide as a least box shows it.
 
 ## 0.46.2 — "Each in its place" (2026-12-27)
 

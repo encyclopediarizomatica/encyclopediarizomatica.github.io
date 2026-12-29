@@ -10713,7 +10713,7 @@
       if(typeof closeNodeEditor === 'function') closeNodeEditor();
       await wait(120);
       out.switchLeast = [nodes.get(sw).w, nodes.get(sw).h, nodes.get(bx).w, nodes.get(bx).h];
-      out.picW = CARD_PIC_W;
+      out.picW = GRID;
       /* A card's picture keeps a least depth, however small the card is made. */
       applyEdit(() => { workingNodes.push(mk('fc5', 1500, [10, 10]), ['fc6', 'Knight', null, null, null, null, {pos: [48000, 46000], card: true, image: pic, size: [40, 10]}]); });
       rebuildChart(); await wait(80);

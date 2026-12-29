@@ -303,9 +303,9 @@ const CARD_MEDIUM_SCALE = 1 / 1.5;
 /* The picture takes the heading's width; these bound only a picture sized by
    hand. */
 const CARD_IMG_MINH = 26, CARD_IMG_MAXH = 800;
-/* A picture grown out of a card's top (cardCut) starts this wide on every
-   kind of entry, whatever the entry's own size. */
-const CARD_PIC_W = 66;
+/* A picture grown out of the top starts as small as a least box shows it,
+   so only a picture in a band is held to CARD_IMG_MINH. */
+function cardImgFloor(opts){ return opts.cardCut && !opts.cardCrop ? 1 : CARD_IMG_MINH; }
 /* A free picture starts at a character bio's size. */
 const IMAGE_DEFAULT_W = BIO_SIZE, IMAGE_DEFAULT_H = BIO_SIZE;
 // A loose caption may run much wider than a chart entry before it wraps.
@@ -920,11 +920,11 @@ function entryModelOf(item){
     /* A band depth set by hand, overriding the one the picture's own
        proportions ask for. Absent means the picture decides. */
     cardImgH: (opts && typeof opts.cardImgH === 'number' && Number.isFinite(opts.cardImgH))
-              ? Math.max(CARD_IMG_MINH, Math.min(CARD_IMG_MAXH, opts.cardImgH)) : null,
+              ? Math.max(cardImgFloor(opts), Math.min(CARD_IMG_MAXH, opts.cardImgH)) : null,
     /* Drawn width of a picture pulled in from the sides; absent means full card
        width. */
     cardImgW: (opts && typeof opts.cardImgW === 'number' && Number.isFinite(opts.cardImgW))
-              ? Math.max(CARD_IMG_MINH, opts.cardImgW) : null,
+              ? Math.max(cardImgFloor(opts), opts.cardImgW) : null,
     /* Keep a portrait's card always open. */
     bioCard: !!(opts && opts.bioCard),
     /* Any other entry may have such a card too, with words of its own. */

@@ -243,13 +243,13 @@ const COPY_LINK_ICON = 'M-0.6,0.6 L0.6,-0.6 M-0.3,-1.5 L0.6,-2.4 A1.27,1.27 0 0 
    probes; when it answers the chart is drawn again, once per new picture. */
 const imgAspects = new Map();
 /* The picture a card grows out of its top: its own size if a hand gave it one,
-   else CARD_PIC_W wide on every kind of entry. */
+   else as wide as the least box (GRID), the picture a least box shows. */
 function cardPicOf(n){
   const r = imageAspect(n.image) || 1;
   if(n.cardImgW != null && n.cardImgH != null) return {w: n.cardImgW, h: n.cardImgH};
   if(n.cardImgW != null) return {w: n.cardImgW, h: round2(n.cardImgW * r)};
   if(n.cardImgH != null) return {w: round2(n.cardImgH / r), h: n.cardImgH};
-  return {w: CARD_PIC_W, h: round2(CARD_PIC_W * r)};
+  return {w: GRID, h: round2(GRID * r)};
 }
 function imageAspect(src){
   if(!src) return 0;

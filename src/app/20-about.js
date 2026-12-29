@@ -8,7 +8,7 @@ const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
   {v:'0.46.3', date:'2026-12-29', title:'From the least', notes:[
 'A new switch starts at the least size, as any entry does, and its lever is half as long.',
-'A figure given a picture keeps its least size, the picture standing on it.',
+'A figure given a picture keeps its least size, the picture standing on it as wide as a least box shows it.',
 ]},
   {v:'0.46.2', date:'2026-12-27', title:'Each in its place', notes:[
 'A scenario can be switched off in the studio and kept; the pictures the scenarios show are listed in My files.',
