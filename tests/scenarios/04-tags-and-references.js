@@ -497,7 +497,7 @@
       /* Flags: the button wears the flag of
          the language spoken, English the American one — the emoji an
          entry's language tab wears, in the emoji face. */
-      const flagOf = el=> { const f = el.querySelector('.lang-flag'); return f && f.textContent === flagForCode({en:'US', ru:'RU'}[f.dataset.flag]) &&
+      const flagOf = el=> { const f = el.querySelector('.lang-flag'); return f && f.textContent === flagForCode({en:'EN', ru:'RU'}[f.dataset.flag]) &&
                                                                        /Noto Color Emoji/.test(getComputedStyle(f).fontFamily) ? f.dataset.flag : ''; };
       out.button = !!btn && flagOf(btn) === 'en' && btn.getAttribute('aria-label') === 'English';
       btn.click(); await wait(50);

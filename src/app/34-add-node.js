@@ -376,9 +376,9 @@ function figureLayout(fig, W, H){
       break;
     }
     case 'extract':
-      outline = [P(W/2,0), P(W,H), P(0,H)]; cy = H * 0.72; break;
+      outline = [P(W/2,0), P(W,H), P(0,H)]; cy = H * 0.75; break;
     case 'merge':
-      outline = [P(0,0), P(W,0), P(W/2,H)]; cy = H * 0.28; break;
+      outline = [P(0,0), P(W,0), P(W/2,H)]; cy = H * 0.25; break;
     case 'process':
       outline = [P(0,0), P(W,0), P(W,H), P(0,H)]; break;
     default: {
@@ -687,7 +687,7 @@ function waveRun(pts){
   const N = runNormals(pts);
   const per = pts.reduce((s, p, i)=> s + N[i].len, 0);
   if(per < LEN * 3) return null;
-  const step = LEN / WAVE_STEP_DIV;
+  let step = LEN / WAVE_STEP_DIV;
   const corners = C.map((c, i)=> c.cut ? i : -1).filter(i=> i >= 0);
   const closedLoop = !corners.some(i=> C[i].turn > cornerTurn());
   const n = pts.length;
@@ -701,15 +701,16 @@ function waveRun(pts){
     }
     const L = segs.reduce((s, g)=> s + g.len, 0);
     if(!(L > 0)) return;
-    const halves = Math.max(2, 2 * Math.round(L / LEN));
-    const hw = L / halves;
+    const halves = Math.max(4, 2 * Math.round(L / LEN));
+    const hw = L / halves, amp = rippleAmp(AMP, hw, LEN);
+    step = Math.min(LEN / WAVE_STEP_DIV, hw / 4);
     let u = 0;
     segs.forEach(g=>{
       const k = Math.max(1, Math.ceil(g.len / step));
       for(let t = 0; t < k; t++){
         const s = u + g.len * t / k;
         const ease = closed ? 1 : (()=>{ const e = Math.max(0, Math.min(1, Math.min(s, L - s) / hw)); return e*e*(3 - 2*e); })();
-        const rise = AMP * Math.sin(Math.PI * s / hw) * ease;
+        const rise = amp * Math.sin(Math.PI * s / hw) * ease;
         out.push({x: g.a.x + (g.b.x - g.a.x) * t / k - g.nrm.x * rise,
                   y: g.a.y + (g.b.y - g.a.y) * t / k - g.nrm.y * rise});
       }

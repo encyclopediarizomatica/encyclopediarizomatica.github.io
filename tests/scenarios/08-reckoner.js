@@ -462,7 +462,7 @@
       await wait(80);
       const g = ()=> document.querySelector(`.node[data-id="${lv}"]`);
       /* Picked, it glows; no frame. */
-      out.leverPicked = /drop-shadow/.test(getComputedStyle(g().querySelector(':scope > rect:not(.node-hover-pad)')).filter);
+      out.leverPicked = /drop-shadow|url\(/.test(((g)=>{ const h = g.querySelector(':scope > .node-halo'); return getComputedStyle(h || g.querySelector(':scope > :is(rect, path):not(.node-hover-pad)')).filter; })(g()));
       deselect();
       const box = g().querySelector(':scope > rect:not(.node-hover-pad)');
       out.leverBare = g().classList.contains('node-lever') && getComputedStyle(box).stroke !== 'rgba(0, 0, 0, 0)' &&
@@ -588,7 +588,7 @@
         const faint = getComputedStyle(probe).color; probe.remove();
         /* The morning's frame gave way to the glow by the evening's list. */
         out.frame = [cs.strokeDasharray, cs.stroke, faint];
-        out.leverFrame = cs.strokeDasharray === 'none' && cs.stroke !== 'rgba(0, 0, 0, 0)' && /drop-shadow/.test(cs.filter); }
+        out.leverFrame = cs.strokeDasharray === 'none' && cs.stroke !== 'rgba(0, 0, 0, 0)' && /drop-shadow|url\(/.test(((g)=>{ const h = g.querySelector(':scope > .node-halo'); return getComputedStyle(h || g.querySelector(':scope > :is(rect, path):not(.node-hover-pad)')).filter; })(g())); }
       /* …and its menu has a range and a step: from 0 by 0.5 to 2 is five
          positions, and the block writes the value. */
       buildLeverMenu(lv);
@@ -751,7 +751,7 @@
       closeSwitchMenu();
       /* …and lit as one drawing: the glow is the whole face's. */
       selectNode('lv1'); await wait(40);
-      out.oneGlow = /drop-shadow/.test(getComputedStyle(document.querySelector('.node[data-id="lv1"] > :is(rect, path):not(.node-hover-pad)')).filter) &&
+      out.oneGlow = /drop-shadow|url\(/.test(((g)=>{ const h = g.querySelector(':scope > .node-halo'); return getComputedStyle(h || g.querySelector(':scope > :is(rect, path):not(.node-hover-pad)')).filter; })(document.querySelector('.node[data-id="lv1"]'))) &&
                     getComputedStyle(document.querySelector('.node[data-id="lv1"] .lever-knob')).filter === 'none';
       deselect();
 

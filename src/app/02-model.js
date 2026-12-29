@@ -457,8 +457,16 @@ function tagColorsOf(tags){
 }
 // Kept in step with --emoji in the stylesheet.
 const EMOJI_FAMILY = "'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif";
-/* The default-text chip, drawn as SVG rectangles: Windows has no flag emoji. */
-const DEFAULT_LANG_CHIP = '\uD83C\uDDFA\uD83C\uDDF8';   // 🇺🇸
+/* English is the US and UK flags in one, each a half cut on the diagonal
+   (flagPairHtml, drawFlagPair); the default text's chip is English. */
+const US_FLAG = '\uD83C\uDDFA\uD83C\uDDF8', GB_FLAG = '\uD83C\uDDEC\uD83C\uDDE7';
+const EN_FLAG = US_FLAG + GB_FLAG;
+const DEFAULT_LANG_CHIP = EN_FLAG;
+// A flag is drawn in the emoji face, typed or spelt from a code.
+function isFlagText(lbl){ return /^(\uD83C[\uDDE6-\uDDFF]){2}$/.test(lbl) || lbl === EN_FLAG; }
+// What a flag is measured as: the pair is one flag wide.
+function flagMeasured(lbl){ return lbl === EN_FLAG ? US_FLAG : lbl; }
+function flagPairHtml(){ return `<span class="flag-pair"><span>${US_FLAG}</span><span>${GB_FLAG}</span></span>`; }
 
 /* A language tab named by an ISO 3166 country code (two or three letters) is
    shown and kept as that country's flag. Language-only codes (EN, ENG, JA) stay
@@ -499,6 +507,7 @@ const COUNTRY_CODES = (()=>{
 function flagForCode(text){
   const t = String(text || '').trim().toUpperCase();
   if(!/^[A-Z]{2,3}$/.test(t)) return null;
+  if(t === 'EN' || t === 'ENG') return EN_FLAG;
   const two = COUNTRY_CODES.get(t);
   if(!two) return null;
   return String.fromCodePoint(...[...two].map(c=> 0x1F1E6 + c.charCodeAt(0) - 65));

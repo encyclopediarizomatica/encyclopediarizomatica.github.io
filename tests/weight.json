@@ -1,6 +1,6 @@
 {
   "$comment": "What a reader downloads, gzipped, in bytes, and every change of it with why. Read and written by tools/weight.py; held by tests/build_guard.py both ways (see tools/weight.py).",
-  "reader": 228357,
+  "reader": 229133,
   "page": 21198,
   "ledger": [
     {
@@ -308,6 +308,13 @@
       "page": 21198,
       "why": "0.46.2 follow-ups: both arrowheads one drawing, a card's picture grown out of its top on every figure, tabs on a figure's outline",
       "notLazy": "the card layout, the seat of a grown picture and where a tab stands are how every reader's page draws a card and its tabs"
+    },
+    {
+      "date": "2026-12-29",
+      "version": "0.46.4",
+      "reader": 229133,
+      "page": 21198,
+      "why": "0.46.3–0.46.4: a grown picture as large as its body lets it, the English flag pair, a switch glowing with its lever, small borders keeping their dashes and waves"
     }
   ]
 }

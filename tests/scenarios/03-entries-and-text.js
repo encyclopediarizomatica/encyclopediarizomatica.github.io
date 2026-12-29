@@ -10478,7 +10478,7 @@
       const stick = under.querySelector('.lever-handle'), knob = under.querySelector('.lever-knob'), num = face.querySelector('.lever-num');
       out.middle = Math.abs(+stick.getAttribute('y1') - n2.y) + Math.abs(+stick.getAttribute('x1') - (n2.x + n2.w / 2))
         + (+knob.getAttribute('cy') < n2.y ? 0 : 100) + Math.abs(+num.getAttribute('y') - (n2.y + n2.h / 2))
-        + (under.parentNode.firstElementChild === under ? 0 : 100);
+        + (!under.previousElementSibling || under.previousElementSibling.classList.contains('node-halo') ? 0 : 100);
       out.anchor = face.querySelector('.lever-num').getAttribute('text-anchor');
       /* 4: the split's colour is its arriving line's; a line leaving in another tints it from its side. */
       EDGE_STYLES.push({from: 'v4S', to: 'v4B', color: '#22aa44', colorFixed: true});
@@ -10560,6 +10560,10 @@
       r.cell = figs.filter((f, i) => { const n = nodes.get('ef' + i), o = figureFit(f, GRID, GRID);
         return Math.abs(n.w - round2(o.w)) > 0.01 || Math.abs(n.h - round2(o.h)) > 0.01; });
       r.box = nodes.get('ef_r').w === GRID;
+      /* …and the cell stands inside the outline where the words go. */
+      const inPoly = (pts, x, y) => { let c = false; for(let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const a = pts[i], b = pts[j]; if((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
+      r.outside = figs.filter(f => { const o = figureFit(f, GRID, GRID), L = figureLayout(f, o.w, o.h), cx = L.cx ?? o.w / 2, cy = L.cy ?? o.h / 2, e = GRID / 2 - 0.05;
+        return ![[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([sx, sy]) => inPoly(L.outline, cx + sx * e, cy + sy * e)); });
       r.floor = figs.filter((f, i) => { const n = nodes.get('ef' + i); return !n.minSize || n.minSize.w > n.w + 0.01 || n.minSize.h > n.h + 0.01; });
       const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
       applyEdit(() => {
@@ -10587,6 +10591,7 @@
       return r;
     });
     check('an empty figure is its outline round one grid cell, as an empty box is that cell', !out.cell.length && out.box, JSON.stringify(out));
+    check('…with the cell inside the outline, where the words stand', !out.outside.length, JSON.stringify(out.outside));
     check('…and that is also as small as it may be made', !out.floor.length, JSON.stringify(out));
     check('a portrait with a double rim is cut inside the inner rail, its gutter paper; a single rim has none', out.gutter && out.inside && out.single, JSON.stringify(out));
     check('a portrait\'s card with a heavy rim keeps its words clear of the rim', out.cardClear, JSON.stringify(out));
@@ -10695,25 +10700,27 @@
         && Math.abs(Math.abs(above[1].x - above[0].x) - out.d.w) < 0.5;
       out.body = n4.cardBodyRun.every(p => n4.y + p.y * n4.h >= foot - 0.01) &&
         Math.max(...n4.cardBodyRun.map(p => p.y)) > 0.999;
-      /* The same picture is as wide on a plain box, and a figure made a card with nothing in it keeps its form. */
+      /* The same picture on a plain box, and a figure made a card with nothing in it keeps its form. */
       applyEdit(() => { workingNodes.push(['fc7', '', null, null, null, null, {pos: [47000, 46000], card: true, cardCut: true, image: pic}],
                                          ['fc8', '', null, null, null, null, {pos: [47300, 46000], figure: 'decision'}],
                                          ['fc9', '', null, null, null, null, {pos: [47600, 46000], figure: 'decision', card: true}]); });
       rebuildChart(); await wait(80);
-      const i7 = document.querySelector('.node[data-id="fc7"] image:not(.card-img-backdrop image)');
-      out.sameWidth = [+i7.getAttribute('width'), out.d.w];
       out.keptForm = ['fc8', 'fc9'].map(id => [nodes.get(id).w, nodes.get(id).h]);
       /* …and given a picture, it keeps that least size under it. */
       applyEdit(() => { workingNodes.push(['fc10', '', null, null, null, null, {pos: [47900, 46000], figure: 'decision', card: true, cardCut: true, image: pic}]); });
       rebuildChart(); await wait(80);
       const n10 = nodes.get('fc10');
+      /* The picture is as large as the body under it lets it be. */
+      out.fits = ['fc7', 'fc10'].map(id => { const n = nodes.get(id), i = document.querySelector(`.node[data-id="${id}"] image:not(.card-img-backdrop image)`);
+        const xs = n.cardBodyRun.map(p => p.x * n.w), ys = n.cardBodyRun.map(p => p.y * n.h);
+        const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys), w = +i.getAttribute('width'), h = +i.getAttribute('height');
+        return [round2(w), round2(h), round2(bw), round2(bh)]; });
       out.leastUnder = [round2(n10.cardBodyRun ? (Math.max(...n10.cardBodyRun.map(p => p.x)) - Math.min(...n10.cardBodyRun.map(p => p.x))) * n10.w : 0), nodes.get('fc8').w];
       /* A new switch starts at the least size, as a new box does. */
       const sw = addEntryOfStyle('switch', {x: 48200, y: 46000}), bx = addEntryOfStyle('rect', {x: 48400, y: 46000});
       if(typeof closeNodeEditor === 'function') closeNodeEditor();
       await wait(120);
       out.switchLeast = [nodes.get(sw).w, nodes.get(sw).h, nodes.get(bx).w, nodes.get(bx).h];
-      out.picW = GRID;
       /* A card's picture keeps a least depth, however small the card is made. */
       applyEdit(() => { workingNodes.push(mk('fc5', 1500, [10, 10]), ['fc6', 'Knight', null, null, null, null, {pos: [48000, 46000], card: true, image: pic, size: [40, 10]}]); });
       rebuildChart(); await wait(80);
@@ -10727,7 +10734,8 @@
       b.w > a.w * 1.6 && c.W === b.W && c.H === b.H && Math.abs(c.w - b.w) < 0.5 && Math.abs(c.top - b.top) < 0.5, JSON.stringify(out));
     check('cut to the picture, a figure stays whole and the picture grows out of its top at its own proportions, nothing filled round it',
       !d.back && Math.abs(d.w / d.h - 1.5) < 0.02 && Math.abs(d.y) < 0.5 && out.appendix && out.body, JSON.stringify(out));
-    check('…the picture as wide on a figure as on a plain box', out.sameWidth[0] === out.picW && out.sameWidth[1] === out.picW, JSON.stringify(out.sameWidth));
+    check('…the picture as large as the body under it lets it be, on a figure as on a plain box',
+      out.fits.every(([w, h, bw, bh]) => w <= bw + 0.5 && h <= bh + 0.5 && (Math.abs(w - bw) < 0.5 || Math.abs(h - bh) < 0.5)), JSON.stringify(out.fits));
     check('a figure given a picture keeps its least size under it', Math.abs(out.leastUnder[0] - out.leastUnder[1]) < 0.5, JSON.stringify(out.leastUnder));
     check('a new switch starts at the least size of a new box', out.switchLeast[0] === out.switchLeast[2] && out.switchLeast[1] === out.switchLeast[3], JSON.stringify(out.switchLeast));
     check('a figure made a card with nothing in it keeps its form', JSON.stringify(out.keptForm[0]) === JSON.stringify(out.keptForm[1]), JSON.stringify(out.keptForm));
@@ -10735,7 +10743,7 @@
     check('a figure is offered no pop-up card', out.pop === false, JSON.stringify(out));
     check('a template\'s words stand in the middle of the roomiest place for their proportion', Math.abs(out.tee.cx - 0.5) < 0.02 && out.tee.cy < 0.3, JSON.stringify(out.tee));
   });
-  await scenario("a figure's field stands on its words, and a cut figure's picture keeps its size as the figure grows", async () => {
+  await scenario("a figure's field stands on its words, and a cut figure's picture grows as the figure grows", async () => {
     const out = await page.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const c = document.createElement('canvas'); c.width = 30; c.height = 20;
@@ -10763,6 +10771,6 @@
       return {field, before, after: img(), W: nodes.get('ff2').w};
     });
     check('a figure\'s field is put where its words are drawn, not in the middle of its box', out.field < 3, JSON.stringify(out));
-    check('…and a cut figure made larger keeps its picture\'s size, the figure widening under it',
-      Math.abs(out.after[0] - out.before[0]) < 0.5 && Math.abs(out.after[1] - out.before[1]) < 0.5 && out.W >= 320, JSON.stringify(out));
+    check('…and a cut figure made larger grows its picture with it, the figure widening under it',
+      out.after[0] > out.before[0] * 1.5 && Math.abs(out.after[0] / out.after[1] - out.before[0] / out.before[1]) < 0.02 && out.W >= 320, JSON.stringify(out));
   });
