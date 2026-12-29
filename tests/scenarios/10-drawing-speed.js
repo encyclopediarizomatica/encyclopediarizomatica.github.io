@@ -1511,3 +1511,31 @@
     check('…its own line follows it, and what it does not touch keeps its drawing', out.during.nearRedrawn && out.during.farKept && out.during.farLineKept, JSON.stringify(out.during));
     check('…and the size let go at is the one written down', Array.isArray(out.size) && Math.abs(out.size[0] - out.w) < 0.01 && Math.abs(out.size[1] - out.h) < 0.01 && out.w >= 180, JSON.stringify(out));
   });
+
+  await scenario("undo and redo in a run draw the chart once for many steps, and one alone at once", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      applyEdit(() => { for(let i = 0; i < 6; i++) workingNodes.push([`uq${i}`, `Step ${i}`, null, null, null, null, {pos: [90000 + i * 300, -1400]}]); });
+      await wait(300);
+      const start = [...Array(6).keys()].map(i => nodes.get(`uq${i}`).x);
+      for(let i = 0; i < 6; i++) applyEdit(() => { const f = workingEntry(`uq${i}`), o = entryOpts(f.entry); o.pos = [o.pos[0] + 120, o.pos[1]]; putEntry(f.index, f.entry, o); });
+      await wait(400);
+      let drawn = 0;
+      const was = rebuildChart;
+      rebuildChart = function(){ drawn++; return was.apply(this, arguments); };
+      try{
+        // Six undos queued as held keys are: a task each, one after another.
+        await new Promise(res => { let k = 0; const go = () => { undoLastEdit(); if(++k < 6) setTimeout(go, 0); else res(); }; go(); });
+        await wait(600);
+        const back = [...Array(6).keys()].map(i => nodes.get(`uq${i}`).x);
+        const run = {drawn, same: back.every((x, i) => Math.abs(x - start[i]) < 0.01)};
+        // A redo alone, once the page is quiet, is drawn before it returns.
+        drawn = 0;
+        redoLastEdit();
+        const alone = {drawn, x: nodes.get('uq0').x, start: start[0]};
+        return {run, alone};
+      } finally { rebuildChart = was; }
+    });
+    check('six undos queued like held keys come back to where the chart was, drawn far fewer than six times', out.run.same && out.run.drawn >= 1 && out.run.drawn <= 3, JSON.stringify(out.run));
+    check('…and an undo or redo alone is drawn at once', out.alone.drawn === 1 && Math.abs(out.alone.x - out.alone.start - 120) < 0.01, JSON.stringify(out.alone));
+  });

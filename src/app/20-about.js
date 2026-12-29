@@ -3,9 +3,13 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.46.2';
+const APP_VERSION = '0.46.4';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.46.4', date:'2026-12-29', title:'Back at once', notes:[
+'Undo and redo keep up with the keys. Each step drew the whole chart again, about 200 ms on a chart of 360 entries, and a held Ctrl+Z queued its keys behind the drawing for seconds; now the chart steps at once and its drawing waits while the last one is still as recent as it took, so a run of steps is drawn together: fifteen queued undos 3 s → 0.3 s.',
+'A step that changed only entries keeps the drawings of the others, as a drop after a carry does, so one undo or redo alone is drawn in about half the time.'
+]},
   {v:'0.46.2', date:'2026-12-27', title:'Each in its place', notes:[
 'A scenario can be switched off in the studio and kept; the pictures the scenarios show are listed in My files.',
 'Writing in a figure, the field stands where its words are drawn, as a template\'s stand off its middle. On a phone the entry\'s sheet no longer rises with the keyboard for a field that is not in it, and a tap on open paper puts away the text toolbar.',

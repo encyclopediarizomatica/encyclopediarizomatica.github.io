@@ -8176,7 +8176,7 @@
       const tiled = document.getElementById('chartBackdrop');
       out.bgTile = tiled.tagName === 'rect' && tiled.getAttribute('fill') === 'url(#chart-backdrop-tile)' &&
                    document.querySelector('#chart-backdrop-tile image').getAttribute('href') === pic;
-      undoLastEdit(); undoLastEdit(); await wait(60);
+      undoLastEdit(); undoLastEdit(); await wait(60); while(historyFrame) await wait(20);
       out.bgUndone = SETTINGS.background && SETTINGS.background.color === '#fdf3d7' && !SETTINGS.background.image && !document.getElementById('chartBackdrop');
       closeBackgroundMenu();
     } finally {
@@ -8437,7 +8437,7 @@
       out.bgKeeps = one && !bgMenu.hidden && JSON.stringify(SETTINGS.background.gradient) === '["#123456"]' &&
                     bgMenu.querySelectorAll('.bg-swatches .swatch-chip:not(.swatch-blank)').length === 2;
       closeBackgroundMenu();
-      undoLastEdit(); undoLastEdit(); await wait(60);
+      undoLastEdit(); undoLastEdit(); await wait(60); while(historyFrame) await wait(20);
 
       /* 10: a picked connector's ends are its grips, shaped as heads, and
          carried, the connector is drawn where it would go. */

@@ -845,6 +845,8 @@ updateStats();
 /* `moved` says the edit only moved entries (saveNodePositions): unmoved entries
    are kept (drawOrKeep) and the drawers left alone. */
 function rebuildChart(how){
+  // An undo still to be drawn is drawn by this rebuild, side tabs and all.
+  if(historyFrame){ clearTimeout(historyFrame.timer); historyFrame = null; how = undefined; }
   const keepSelected = selectedId;
   const moved = !!(how && how.moved);
   underGlowsHold();

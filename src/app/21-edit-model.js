@@ -77,6 +77,9 @@ function partsDiffer(saved){
   }
   return false;
 }
+/* An undo or redo whose drawing waits (stepHistory); a rebuild before it
+   draws what it would have. A var: rebuilds run at boot. */
+var historyFrame = null;
 function takeSnapshot(){ return snapshotParts(); }
 function restoreSnapshot(s){
   SAVED_REGIONS.forEach(r=>{
