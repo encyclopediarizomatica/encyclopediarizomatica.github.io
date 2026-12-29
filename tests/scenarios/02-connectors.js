@@ -8225,7 +8225,7 @@
       out.stillWhenStill = none[0][0] === X && none[0][1] === Y + 40;
 
       /* 4, 6: a cut card is met at its body on its upright sides, its tabs
-         stand on the body, and taking its picture off leaves the body. */
+         stand on the body, and taking its picture off leaves the body as it was. */
       const IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
       applyEdit(()=>{
         workingNodes.push(['ck', 'Card', null, null, 'Body', null, {pos: [X, Y + 600], card: true, cardCut: true, image: IMG, size: [220, 260]}]);
@@ -8236,7 +8236,9 @@
       const bodyTop = ck.y + ck.cardBodyRun[0].y * ck.h;
       const route = drawnRoutes.get('ck::cr');
       out.cutMeetsBody = !!route && route.pts[0].y > bodyTop && route.pts[0].y < ck.y + ck.h;
-      out.tabsOnBody = Math.abs(tabBaseOf(ck).y + borderHalfOf(ck) - bodyTop) < 0.5;
+      const tb = tabBaseOf(ck), foot = tb.foot(tb.left + 2, tb.left + 12);
+      out.tabsOnBody = !!foot && Math.abs(foot.lo + borderHalfOf(ck) - bodyTop) < 0.5;
+      const bodyH = ck.y + ck.h - bodyTop;
       selectNode('ck');
       detailEditToggle.click();
       await wait(150);
@@ -8244,7 +8246,8 @@
       await wait(500);
       closeEditForm();
       const bare = nodes.get('ck');
-      out.picOffShrinks = !bare.image && bare.h < 80 && workingEntry('ck').entry[6].size[0] === 220;
+      out.picOff = [bare.h, bodyH, workingEntry('ck').entry[6].size];
+      out.picOffShrinks = !bare.image && Math.abs(bare.h - bodyH) < 1.5 && workingEntry('ck').entry[6].size[0] === 220;
       deselect();
 
       /* 3: a reading made over nothing is made over the word the caret is
@@ -8288,7 +8291,7 @@
           r.lastGrows && r.lastGrowsBack && r.stillWhenStill, JSON.stringify([r.lastGrows, r.lastGrowsBack, r.stillWhenStill]));
     check('a cut card is met on its sides at its body, and its tabs stand on the body',
           r.cutMeetsBody && r.tabsOnBody, JSON.stringify([r.cutMeetsBody, r.tabsOnBody]));
-    check('a card whose picture is taken off is its body, its width kept', r.picOffShrinks);
+    check('a card whose picture is taken off is its body, its width kept', r.picOffShrinks, JSON.stringify(r.picOff));
     check('a reading is put over the word at the caret, never over "word", and a second press goes into the reading',
           r.rubyOverWord && r.rubyAgain, JSON.stringify([r.rubyOverWord, r.rubyAgain]));
     check('where the caret cannot stay in a reading, the reading is typed in a box of its own', r.rubyBox);

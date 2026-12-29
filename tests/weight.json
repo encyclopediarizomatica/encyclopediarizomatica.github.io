@@ -1,7 +1,7 @@
 {
   "$comment": "What a reader downloads, gzipped, in bytes, and every change of it with why. Read and written by tools/weight.py; held by tests/build_guard.py both ways (see tools/weight.py).",
-  "reader": 226339,
-  "page": 21197,
+  "reader": 228357,
+  "page": 21198,
   "ledger": [
     {
       "date": "2026-11-21",
@@ -300,6 +300,14 @@
       "reader": 226339,
       "page": 21197,
       "why": "0.46.2 follow-ups: tags run past when cut short, cutscenes, the switch as a box with its lever on top"
+    },
+    {
+      "date": "2026-12-29",
+      "version": "0.46.2",
+      "reader": 228357,
+      "page": 21198,
+      "why": "0.46.2 follow-ups: both arrowheads one drawing, a card's picture grown out of its top on every figure, tabs on a figure's outline",
+      "notLazy": "the card layout, the seat of a grown picture and where a tab stands are how every reader's page draws a card and its tabs"
     }
   ]
 }

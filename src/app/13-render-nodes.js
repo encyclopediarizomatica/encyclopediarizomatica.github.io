@@ -52,8 +52,55 @@ function tabBaseOf(n){
      (tabMaskFor), their tops unchanged. */
   const sink = isWavyBorder(n) ? 2 * POCKET_AMP + NODE_BORDER_W : 0;
   /* A cut card's tabs stand on the body's top frame. */
-  const top = n.card && n.cardBodyRun && !quarterTurnOf(n) ? n.y + n.cardBodyRun[0].y * n.h : n.y;
-  return {y: top - own - out + sink, sink, left: n.x - own, right: n.x + n.w + own};
+  const run = tabRunOf(n);
+  const top = !run && n.card && n.cardBodyRun && !quarterTurnOf(n) ? n.y + n.cardBodyRun[0].y * n.h : n.y;
+  const base = {y: top - own - out + sink, sink, left: n.x - own, right: n.x + n.w + own};
+  if(run){
+    /* An outline that is not its box: every tab stands on it where it is,
+       its foot reaching down to the outline's lowest point under it. */
+    /* A card's row starts on its body, where it stands beside the picture. */
+    const body = n.card && n.cardBodyRun ? n.cardBodyRun.map(p=> ({x: n.x + p.x * n.w, y: n.y + p.y * n.h})) : run;
+    const ys = body.map(p=> p.y), hiY = Math.min(...ys), H = Math.max(...ys) - hiY;
+    const near = []; for(let k = 0; k <= 64; k++){ const x = n.x + n.w * k / 64; if(runTopAt(body, x) <= hiY + H / 4) near.push(x); }
+    if(near.length){ base.left = Math.min(...near) - own; base.right = Math.max(...near) + own; }
+    base.foot = (x0, x1)=>{
+      let hi = Infinity, lo = -Infinity;
+      for(let k = 0; k <= 8; k++){
+        const t = runTopAt(run, x0 + (x1 - x0) * k / 8);
+        if(t < Infinity){ hi = Math.min(hi, t); lo = Math.max(lo, t); }
+      }
+      return hi < Infinity ? {hi: hi - own - out + sink, lo: lo - own - out + sink} : null;
+    };
+    base.run = run;
+  }
+  return base;
+}
+/* The outline a figure's tabs stand on when it is not its box: a figure's,
+   or a card's grown round its picture. Upright only. */
+function tabRunOf(n){
+  if(quarterTurnOf(n)) return null;
+  if(n.card && n.cardCutRun) return n.cardCutRun.map(p=> ({x: n.x + p.x * n.w, y: n.y + p.y * n.h}));
+  const fig = nodeFigure(n);
+  if(!fig || fig === 'process') return null;
+  return figureLayout(fig, n.w, n.h).outline.map(p=> ({x: n.x + p.x, y: n.y + p.y}));
+}
+/* The topmost point of an outline above x. */
+function runTopAt(run, x){
+  let top = Infinity;
+  run.forEach((a, i)=>{
+    const b = run[(i + 1) % run.length];
+    if((a.x <= x) !== (b.x <= x)) top = Math.min(top, a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x));
+    else if(Math.abs(a.x - x) < 1e-9) top = Math.min(top, a.y);
+  });
+  return top;
+}
+/* What hides a tab's foot inside a figure, so it ends at the outline. */
+function tabFigureMaskFor(n, run, h, kind){
+  const id = defId('tabmask-' + kind + '-', n.id);
+  const m = el('mask', {id, maskUnits:'userSpaceOnUse', x: n.x - 60, y: n.y - 60, width: n.w + 120, height: h + 120}, nodeDefs);
+  el('rect', {x: n.x - 60, y: n.y - 60, width: n.w + 120, height: h + 120, fill:'#fff'}, m);
+  el('path', {d: 'M' + run.map(p=> `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' L') + ' Z', fill:'#000'}, m);
+  return `url(#${id})`;
 }
 /* How far the outermost border reaches past its line (half a stroke, half a
    double band, or a ripple's crest); gaps measured from a border use it. */
@@ -108,14 +155,16 @@ function drawLangChipRow(n, g, base, o){
     const chipW = Math.max(hh, textW + CHIP_PAD*k*2) + grow;
     const cx = cursorX + chipW/2;
     // Standing on the border: every tab's foot on the same line, in it.
-    const th = hh + base.sink + grow/2;
-    const cy = base.y + TAB_SINK - th/2;
+    const ft = base.foot ? base.foot(cursorX, cursorX + chipW) : null;
+    const reach = ft ? ft.lo - ft.hi : 0, footY = ft ? ft.lo : base.y;
+    const th = hh + base.sink + grow/2 + reach;
+    const cy = footY + TAB_SINK - th/2;
     const chipG = el('g', {class:'lang-chip' + (isActive ? ' active' : ''),
                            transform:`translate(${cx},${cy})`}, chipGroup);
     if(o.holes) n.tabHoles.push({x: cx - chipW/2, y: cy - th/2, w: chipW, h: th, r: CHIP_R});
     el('path', {d: tabOutline(chipW, th, CHIP_R), class:'lang-chip-bg',
                 'data-w': +chipW.toFixed(2), 'data-h': +th.toFixed(2), 'data-r': CHIP_R}, chipG);
-    const chipLabelEl = el('text', {x:0, y:2.1*k - base.sink/2 + grow/4, 'text-anchor':'middle', 'font-size':fs,
+    const chipLabelEl = el('text', {x:0, y:2.1*k - base.sink/2 + grow/4 - reach/2, 'text-anchor':'middle', 'font-size':fs,
                                     class:'lang-chip-label' + (isFlag(lbl) ? ' emoji' : '')}, chipG);
     chipLabelEl.textContent = lbl;
     el('title',{},chipG).textContent = idx===0 ? 'Show the default text' : `Show the "${lbl}" text`;
@@ -193,6 +242,15 @@ const COPY_LINK_ICON = 'M-0.6,0.6 L0.6,-0.6 M-0.3,-1.5 L0.6,-2.4 A1.27,1.27 0 0 
 /* Picture aspect ratios per source: the first draw uses the default band and
    probes; when it answers the chart is drawn again, once per new picture. */
 const imgAspects = new Map();
+/* The picture a card grows out of its top: its own size if a hand gave it one,
+   else CARD_PIC_W wide on every kind of entry. */
+function cardPicOf(n){
+  const r = imageAspect(n.image) || 1;
+  if(n.cardImgW != null && n.cardImgH != null) return {w: n.cardImgW, h: n.cardImgH};
+  if(n.cardImgW != null) return {w: n.cardImgW, h: round2(n.cardImgW * r)};
+  if(n.cardImgH != null) return {w: round2(n.cardImgH / r), h: n.cardImgH};
+  return {w: CARD_PIC_W, h: round2(CARD_PIC_W * r)};
+}
 function imageAspect(src){
   if(!src) return 0;
   if(imgAspects.has(src)) return imgAspects.get(src);
@@ -737,6 +795,11 @@ const drawOne = (n)=>{
   /* …or the figure a card is laid out in: bands stand where the figure holds
      words, the outline round them. */
   const cardFig = isCard ? nodeFigure(n) : null;
+  /* A card cut to its picture grows the picture out of its top: its bands,
+     and a figure round them, are laid out as if it had none (seatDepthOf). */
+  const growPic = isCard && !!n.image && !!n.cardCut && !n.cardCrop;
+  const bandPic = isCard && !!n.image && !growPic;
+  let grown = growPic ? cardPicOf(n) : null;
   /* Rounded or square: every radius goes through `rad`. */
   const square = hasSquareCorners(n);
   const rad = (r)=> square ? 0 : Math.max(0, r);
@@ -788,7 +851,18 @@ const drawOne = (n)=>{
      turned back for layout (see turnDrawing). */
   const turn = quarterTurnOf(n);
   const turned = turn === 90 || turn === 270;
-  const rawManual = (turned && n.size) ? {w: n.size.h, h: n.size.w} : n.size;
+  const handSize = (turned && n.size) ? {w: n.size.h, h: n.size.w} : n.size;
+  /* …and a size set by hand round a grown picture is the whole, so the body's
+     is what the picture leaves of it, standing where it is sunk. */
+  const bodyOfGrown = (m)=>{
+    let H = Math.max(GRID, m.h - grown.h);
+    for(let k = 0; k < 4 && cardFig; k++){
+      const sink = Math.min(seatDepthOf(figureLayout(cardFig, m.w, H).outline, grown.w), grown.h / 2);
+      H = Math.max(GRID, m.h - (grown.h - sink));
+    }
+    return {w: m.w, h: H};
+  };
+  const rawManual = growPic && handSize ? bodyOfGrown(handSize) : handSize;
   /* A size set by hand on a figure card is the outline's; the bands are
      laid out in the box it holds, worked out back from it. */
   /* A template keeps its proportion, so the size is first brought to it
@@ -797,7 +871,7 @@ const drawOne = (n)=>{
   const figManual = (figAr && rawManual)
     ? (rawManual.w / rawManual.h < figAr ? {w: rawManual.h * figAr, h: rawManual.h} : {w: rawManual.w, h: rawManual.w / figAr})
     : rawManual;
-  const manual = (cardFig && figManual) ? figureInnerOf(cardFig, figManual.w, figManual.h, true) : rawManual;
+  const manual = (cardFig && figManual) ? figureInnerOf(cardFig, figManual.w, figManual.h, bandPic) : rawManual;
   /* Text is never folded by the measurer: it breaks only where typed. The box
      widens to its maximum, then clips. */
   const noWrap = !isCalloutShape;
@@ -837,7 +911,7 @@ const drawOne = (n)=>{
   /* The middle band's words: the line its kind of medium writes
      (42-media-types.js). */
   const cardMediumText = isCard ? cardMediumOf(n) : '';
-  const cardBare = isCard && !n.image && !drawsOnChart(n.note || '') && !cardMediumText;
+  const cardBare = isCard && (!n.image || growPic) && !drawsOnChart(n.note || '') && !cardMediumText;
   const closesOnInk = !isRound && !isImage && (!isCard || cardBare);
   /* A card with only a picture and a heading keeps its heading's width. */
   const cardPicOnly = isCard && !cardBare && !drawsOnChart(n.note || '') && !cardMediumText;
@@ -919,7 +993,7 @@ const drawOne = (n)=>{
      double rails); a wavy card's rules are straight. */
   const ruleW = borderKey === 'double' ? dblBandOf(n) : borderWOf(n);
   const ruleIns = TEXT_GAP + ruleW / 2;
-  const hasPic = isCard && !!n.image;
+  const hasPic = bandPic;
   const hasMed = !!cardMediumText;
   const hasBody = isCard && drawsOnChart(n.note || '');
   const headIns = {top: hasPic ? ruleIns : inkPad, bottom: (hasMed || hasBody) ? ruleIns : inkPad};
@@ -929,7 +1003,7 @@ const drawOne = (n)=>{
     : (maxInkW > 0 ? round2(maxTotalH + headIns.top + headIns.bottom) : GRID);
   /* The picture band: as deep as the picture's proportions need; a hand-set
      depth overrides; a cropped card keeps the fixed band. */
-  const cardImgH = (isCard && n.image)
+  const cardImgH = bandPic
     ? (n.cardImgH != null ? n.cardImgH
        : n.cardCrop ? CARD_IMG_H
        /* As wide as the heading, as deep as that makes it; cardImgW/cardImgH
@@ -982,18 +1056,80 @@ const drawOne = (n)=>{
      centres words (figureLayout). */
   let cardIn = null;
   if(cardFig){
-    /* …held to a figure's floor (figBox). */
-    if(!manual){ w = Math.max(w, 2*GRID); h = Math.max(h, GRID); }
-    const O = figureFit(cardFig, w, h, true);
+    /* …held to a figure's floor (figBox), so a card with nothing in it is
+       the figure it was. */
+    if(!manual){ w = Math.max(w, GRID); h = Math.max(h, GRID); }
+    let O = figureFit(cardFig, w, h, bandPic);
+    // At least as wide as a picture grown out of it, as a box is, and
+    // grown whole so it keeps its form.
+    for(let k = 0; growPic && !manual && k < 6 && O.w < grown.w - 0.01; k++){
+      const by = grown.w / O.w;
+      w *= by; h *= by; O = figureFit(cardFig, w, h, bandPic);
+    }
     const W = round2(O.w), H = round2(O.h);
     const L = figureLayout(cardFig, W, H);
     /* A template card keeps its bands in the middle, where its margin is. */
     cardIn = cardFig.runs ? {dx: (W - w)/2, dy: (H - h)/2, w, h} : {dx: L.cx - w/2, dy: L.cy - h/2, w, h};
     n.w = w = W; h = H;
     if(minUpright){
-      const m = figureFit(cardFig, minUpright.w, minUpright.h, true);
+      const m = figureFit(cardFig, minUpright.w, minUpright.h, bandPic);
       n.minSize = {w: round2(m.w), h: round2(m.h)};
     }
+    if(!manual && !n.pos && typeof n.slotX === 'number') n.x = n.slotX + (n.slotW - w)/2;
+  }
+  /* The picture grown out of the top stands on the body where it is as wide
+     as the picture, and the box takes both. */
+  let seat = null;
+  if(growPic){
+    // At least as wide as its picture, as the box it stands on was.
+    if(!manual && !cardFig && w < grown.w) n.w = w = grown.w;
+    const outlineOf = (W, H)=> cardFig ? figureLayout(cardFig, W, H).outline
+                                       : [{x: 0, y: 0}, {x: W, y: 0}, {x: W, y: H}, {x: 0, y: H}];
+    let W = w, H = h;
+    if(handSize){
+      /* Sized by hand, the whole is the hand's: the words keep the room they
+         need and the picture, never larger than its own size, takes the rest. */
+      const T = turned ? {w: handSize.h, h: handSize.w} : handSize;
+      const words = Math.max(GRID, cardHeadH + cardMedH + cardBodyH);
+      W = T.w;
+      if(grown.w > W) grown = {w: W, h: round2(grown.h * W / grown.w)};
+      /* A template keeps its proportion: its width says its height, and the
+         picture stands on it at its own size. */
+      const kept = cardFig && cardFig.runs ? W / (cardFig.ar || 1) : 0;
+      let need = kept || words;
+      if(cardFig && !kept){
+        let lo = GRID, hi = Math.max(GRID, T.h);
+        for(let k = 0; k < 20; k++){ const m = (lo + hi) / 2; if(figureInnerOf(cardFig, W, m).h >= words) hi = m; else lo = m; }
+        need = hi;
+      }
+      H = Math.max(need, T.h - grown.h);
+      if(kept) H = kept;
+      for(let k = 0; k < 4 && !kept; k++){
+        const sink = Math.min(seatDepthOf(outlineOf(W, H), grown.w), grown.h / 2);
+        H = T.h - (grown.h - sink);
+        if(H < need){
+          const by = Math.max(CARD_IMG_MINH, T.h - need + sink) / grown.h;
+          if(by < 1) grown = {w: round2(grown.w * by), h: round2(grown.h * by)};
+          H = need;
+        }
+      }
+      if(cardFig){
+        const inner = figureInnerOf(cardFig, W, H);
+        const L = figureLayout(cardFig, W, H);
+        cardIn = cardFig.runs ? {dx: (W - inner.w)/2, dy: (H - inner.h)/2, w: inner.w, h: inner.h}
+                              : {dx: L.cx - inner.w/2, dy: L.cy - inner.h/2, w: inner.w, h: inner.h};
+      }
+    }
+    const out = outlineOf(W, H);
+    // Sunk no more than half its height, so it stands on the figure, not in it.
+    const sink = Math.min(seatDepthOf(out, grown.w), grown.h / 2);
+    const rise = grown.h - sink, TW = Math.max(W, grown.w);
+    seat = {bx: (TW - W) / 2, by: rise, W, H, out, sink};
+    cardIn = cardIn ? {dx: cardIn.dx + seat.bx, dy: cardIn.dy + rise, w: cardIn.w, h: cardIn.h}
+                    : {dx: seat.bx, dy: rise, w: W, h: H};
+    n.w = w = TW; h = H + rise;
+    if(n.minSize) n.minSize = turned ? {w: n.minSize.w + rise, h: Math.max(n.minSize.h, grown.w)}
+                                     : {w: Math.max(n.minSize.w, grown.w), h: n.minSize.h + rise};
     if(!manual && !n.pos && typeof n.slotX === 'number') n.x = n.slotX + (n.slotW - w)/2;
   }
   /* A card that is only a heading closes on its words like an entry, and
@@ -1048,7 +1184,7 @@ const drawOne = (n)=>{
      they need. */
   const cardTextH = cardHeadH + cardMedH + cardBodyH;
   /* …never more than is left once the words have theirs. */
-  const cardImgDepth = !isCard ? 0
+  const cardImgDepth = !isCard || growPic ? 0
     /* …whatever size the picture itself has (cardImgW, cardImgH); the rest of
        the band is filled. */
     /* …except a figure cut at its rule: its picture keeps its size and the
@@ -1069,7 +1205,7 @@ const drawOne = (n)=>{
   const cardMedB = isCard ? (cardBody ? cardHeadB + cardMedH : cY + cH) : 0;
   /* Picture band depth; used only by the drawing (ports treat the card as one
      box). */
-  n.cardTop = isCard ? cardImgB - n.y : 0;
+  n.cardTop = !isCard ? 0 : seat ? seat.by : cardImgB - n.y;
   /* The heading's band, where the inline editor stands. */
   n.cardHead = isCard ? {top: cardImgB - n.y, h: cardHeadB - cardImgB} : null;
 
@@ -1358,10 +1494,10 @@ const drawOne = (n)=>{
     /* Cut to the picture's own box, worked out from its proportions, not to its
        slot, so no empty margin stays inside the frame. */
     /* Not on a figure card: the figure is its outline already. */
-    const cutting = !!(n.cardCut && !n.cardCrop && n.image && cardImgB > n.y + 0.5 && !cardFig);
+    const cutting = !!(n.cardCut && !n.cardCrop && n.image && cardImgB > n.y + 0.5 && !cardFig && !seat);
     /* A figure is its own outline, so cutting there leaves the picture at
        its own proportions with nothing filled round it. */
-    const figCut = !!(cardFig && n.cardCut && !n.cardCrop && n.image);
+    const figCut = !!(cardFig && n.cardCut && !n.cardCrop && n.image && !seat);
     let picX = imgX, picY = imgY, picW = imgW, picH = imgH;
     if(cutting){
       const r = imageAspect(n.image);
@@ -1400,6 +1536,39 @@ const drawOne = (n)=>{
         figCutPts = below.slice(0, at + 1).concat(add, below.slice(at + 1));
         figBody = below;
       }
+    }
+    /* Grown: the body whole, the picture standing on it where it is sunk. */
+    if(seat){
+      const fx = n.x + seat.bx, fy = n.y + seat.by;
+      const body = seat.out.map(p=> ({x: fx + p.x, y: fy + p.y}));
+      const lineY = fy + seat.sink;
+      picW = grown.w; picH = grown.h; picX = n.x + (w - picW) / 2; picY = lineY - picH;
+      const below = seat.sink > 1e-6 ? clipRunBelow(body, lineY) : body;
+      const on = q=> Math.abs(q.y - lineY) < 1e-4;
+      const mid = n.x + w / 2;
+      let at = -1, best = -1;
+      below.forEach((a, i)=>{
+        const b = below[(i + 1) % below.length];
+        if(!on(a) || !on(b)) return;
+        const lo = Math.min(a.x, b.x), hi = Math.max(a.x, b.x);
+        const score = (mid >= lo - 1e-6 && mid <= hi + 1e-6 ? 1e6 : 0) + hi - lo;
+        if(score > best){ best = score; at = i; }
+      });
+      const L = {x: picX, y: lineY}, R = {x: picX + picW, y: lineY};
+      const up = q=> ({x: q.x, y: picY});
+      if(at >= 0){
+        const a = below[at], b = below[(at + 1) % below.length];
+        const add = a.x < b.x ? [L, up(L), up(R), R] : [R, up(R), up(L), L];
+        figCutPts = below.slice(0, at + 1).concat(add, below.slice(at + 1));
+      } else {
+        // A point at the top: the picture's foot goes round it.
+        let k = 0;
+        below.forEach((q, i)=>{ if(q.y < below[k].y) k = i; });
+        const prev = below[(k - 1 + below.length) % below.length];
+        const add = prev.x < below[k].x ? [L, up(L), up(R), R] : [R, up(R), up(L), L];
+        figCutPts = below.slice(0, k).concat(add, below.slice(k + 1));
+      }
+      figBody = below;
     }
     const cutPts = figCutPts || ((cutting && (picW < w - 0.5 || picY > n.y + 0.5))
       ? (picW < w - 0.5
@@ -1447,7 +1616,8 @@ const drawOne = (n)=>{
     const bleed = isWavy ? POCKET_AMP + 1 : 0;
     /* A picture pulled in from the sides stands in the middle of its band; at
        full width it reaches the border. */
-    n.cardImgBand = {top: bandY - n.y, h: bandH, roomW: bandW, roomH};
+    n.cardImgBand = seat ? {top: picY - n.y, h: picH, roomW: picW, roomH: picH}
+                         : {top: bandY - n.y, h: bandH, roomW: bandW, roomH};
     // A figure's cut picture is held by a hand's resize at the size it shows.
     if(figCutPts) Object.assign(n.cardImgBand, {picW, picH});
     if(n.image){
@@ -1519,7 +1689,8 @@ const drawOne = (n)=>{
       }
       return line(yy, 'card-rule', borderWOf(n));
     };
-    if(cardImgB > n.y + 0.5 && n.image) rule(cardImgB);
+    if(seat) rule(picY + picH);
+    else if(cardImgB > n.y + 0.5 && n.image) rule(cardImgB);
     if(cardMedium || cardBody) rule(cardHeadB);
     /* A figure's own lines (a subroutine's bars, a cylinder's lip), only
        below the cut when it is cut. */
@@ -1530,12 +1701,13 @@ const drawOne = (n)=>{
       partsIn = el('g', {'clip-path': `url(#${below.id})`}, g);
     }
     const partsFrom = g.lastChild;
-    if(cardFig) figureLayout(cardFig, w, h).parts.forEach(m=>
-      borderRing('path', ()=>({d: figurePolyD(m, n.x, n.y, true)}), c,
+    const fb = seat ? {x: n.x + seat.bx, y: n.y + seat.by, w: seat.W, h: seat.H} : {x: n.x, y: n.y, w, h};
+    if(cardFig) figureLayout(cardFig, fb.w, fb.h).parts.forEach(m=>
+      borderRing('path', ()=>({d: figurePolyD(m, fb.x, fb.y, true)}), c,
                  bgFillStyle || 'fill:var(--panel);').classList.add('figure-part'));
     if(partsIn !== g) while(partsFrom.nextSibling) partsIn.appendChild(partsFrom.nextSibling);
-    if(cardFig) figureLayout(cardFig, w, h).marks.forEach(m=>
-      el('path', {d: figurePolyD(m, n.x, n.y, false), stroke: c, class:'figure-mark',
+    if(cardFig) figureLayout(cardFig, fb.w, fb.h).marks.forEach(m=>
+      el('path', {d: figurePolyD(m, fb.x, fb.y, false), stroke: c, class:'figure-mark',
                   ...(borderDash ? {'stroke-dasharray': borderDash} : {})}, partsIn));
     // …and a rule between the middle band and the note only when there
     // are two bands down there to divide.
@@ -1828,7 +2000,7 @@ const drawOne = (n)=>{
        colour. */
     // The same sizes langChipsSpan measures the row by.
     const base = tabBaseOf(n);
-    const tabMask = tabMaskFor(n, h);
+    const tabMask = base.run ? tabFigureMaskFor(n, base.run, h, 'chips') : tabMaskFor(n, h);
     chipGroup = drawLangChipRow(n, g, base, {mask: tabMask, ink: tabInkOf(ringColors), holes: true,
                                                  weight: tabWeightOf(n)});
     // How far the chips reach along the top edge, for the panel and tests; they
@@ -2078,23 +2250,26 @@ const drawOne = (n)=>{
     const base = tabBaseOf(n);
     const linkInk = tabInkOf(ringColors);
     const linkW = tabWeightOf(n), tabGrow = tabGrowOf(n, linkW);
-    const lw = LINK_TAB + tabGrow, lh = LINK_TAB + base.sink + tabGrow/2;
-    const tabMask = tabMaskFor(n, h);
+    const lw = LINK_TAB + tabGrow;
+    const ft = base.foot ? base.foot(base.right - 2 - lw, base.right - 2) : null;
+    const reach = ft ? ft.lo - ft.hi : 0, footY = ft ? ft.lo : base.y;
+    const lh = LINK_TAB + base.sink + tabGrow/2 + reach;
+    const tabMask = base.run ? tabFigureMaskFor(n, base.run, h, 'link') : tabMaskFor(n, h);
     if(tabMask) linkWrap.setAttribute('mask', tabMask);
     const lg = el('g',{class:'node-link',
-      transform: `translate(${base.right - 2 - lw/2},${base.y + TAB_SINK - lh/2})`}, linkWrap);
-    n.tabHoles.push({x: base.right - 2 - lw, y: base.y + TAB_SINK - lh, w: lw, h: lh, r: 2.5});
+      transform: `translate(${base.right - 2 - lw/2},${footY + TAB_SINK - lh/2})`}, linkWrap);
+    n.tabHoles.push({x: base.right - 2 - lw, y: footY + TAB_SINK - lh, w: lw, h: lh, r: 2.5});
     el('path',{d: tabOutline(lw, lh, 2.5), class:'node-link-bg',
                'data-w': +lw.toFixed(2), 'data-h': +lh.toFixed(2)}, lg);
     const arrow = el('path',{d:'M-1.6,1.9 L1.6,-1.3 M-0.5,-1.3 L1.6,-1.3 L1.6,0.8', fill:'none',
                class:'node-link-arrow'}, lg);
-    if(base.sink || tabGrow) arrow.setAttribute('transform', `translate(0,${(-base.sink/2 + tabGrow/4).toFixed(2)})`);
+    if(base.sink || tabGrow || reach) arrow.setAttribute('transform', `translate(0,${(-base.sink/2 + tabGrow/4 - reach/2).toFixed(2)})`);
     if(linkInk) lg.style.setProperty('--tab-ink', solidInk(linkInk));
     if(linkW !== NODE_BORDER_W) lg.style.setProperty('--tab-w', +linkW.toFixed(2));
     const inner = entryLinkTarget(n.link);
     /* A link to another entry keeps the arrow rather than this chart's own
        icon. */
-    if(!inner && !linksIntoChart(n.link)) siteIconInto(lg, n.link, -base.sink/2);
+    if(!inner && !linksIntoChart(n.link)) siteIconInto(lg, n.link, -base.sink/2 - reach/2);
     el('title',{},lg).textContent = inner
       ? 'Go to ' + stripMarkup(nodes.get(inner.id).label || inner.id)
       : 'Open linked page ↗' + (siteHost(n.link) ? ' — ' + siteHost(n.link) : '');

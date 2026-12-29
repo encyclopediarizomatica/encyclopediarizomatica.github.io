@@ -13,7 +13,7 @@ Releases before 0.9.0 were not numbered.
 - A picture pop-up opens growing smoothly from the size it is given.
 - Each scenery tag has a row of its own on the style bar, under the tag drawn as a tag, between the bar's usual dividers, and a look of its own.
 - The scripts studio and the panels of the top bar close one another instead of standing on top of each other.
-- A figure cut to its picture, made larger, keeps its picture the size it was and grows under it.
+- A card cut to its picture grows the picture out of its top and keeps the whole box or figure under it; the picture starts the same width on every entry. Made a card with nothing in it, a figure keeps its form.
 - A switch is a box showing its value, with its lever standing on the box's top edge as a decoration, drawn under the box so it never crosses the value: the box turns, takes ports and is picked as any box does.
 - The logo's size is kept on a phone too.
 - With bridges on, every crossing at a right angle has one: where the level line cannot hop, the upright one does.
@@ -24,6 +24,7 @@ Releases before 0.9.0 were not numbered.
 - Past a split, a child is kin to its parent alone; the parent is kin to every child.
 - Many language tabs no longer overlap or run out of their entry: the entry widens for them.
 - A drawer grows out of its tab, with nothing appearing round it first.
+- Language chips and the link tab stand on a figure's own outline, wherever it is.
 - A tag too long for its place is cut short with an ellipsis wherever it is shown; pointed at or tapped, its words run past like a shop sign's.
 - A scenario can be a cutscene: while it plays the chart cannot be used, the first press says how to skip it, and the next skips it.
 

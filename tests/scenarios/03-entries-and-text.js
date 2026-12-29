@@ -10668,7 +10668,7 @@
     check('the card and its stub grow from where the stub meets the portrait, never moved off it',
       out && /^matrix\(0\.9/.test(out.hiddenT) && /^0px /.test(out.origin) && Math.abs(out.left - out.stub) < 0.5, JSON.stringify(out));
   });
-  await scenario("a figure's card scales as one, cuts to its picture, and has no pop-up card", async () => {
+  await scenario("a figure's card scales as one, grows its picture out of its top, and has no pop-up card", async () => {
     const out = await page.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const c = document.createElement('canvas'); c.width = 30; c.height = 20;
@@ -10687,14 +10687,23 @@
       const tb = figureFit(tee, 4 * GRID, GRID), tl = figureLayout(tee, tb.w, tb.h);
       out.tee = {cx: +(tl.cx / tb.w).toFixed(3), cy: +(tl.cy / tb.h).toFixed(3)};
       out.pop = boxMayHaveCard('rect', fig) || hasSideCard(Object.assign({}, nodes.get('fc1'), {popCard: true, popText: 'Words'}));
-      /* Cut, the outline above the rule is the picture's own box, and the rest is the figure below it. */
-      const n4 = nodes.get('fc4'), cut = n4.y + n4.cardTop;
+      /* Cut, the picture's own box stands on top, and the figure is whole under it. */
+      const n4 = nodes.get('fc4'), foot = n4.y + out.d.h;
       const run = n4.cardCutRun.map(p => ({x: n4.x + p.x * n4.w, y: n4.y + p.y * n4.h}));
-      const above = run.filter(p => p.y < cut - 0.5);
-      out.appendix = above.length === 2 && above.every(p => Math.abs(p.y - (cut - d4h(out)) ) < 1.6)
+      const above = run.filter(p => p.y < foot - 0.5);
+      out.appendix = above.length === 2 && above.every(p => Math.abs(p.y - n4.y) < 0.5)
         && Math.abs(Math.abs(above[1].x - above[0].x) - out.d.w) < 0.5;
-      function d4h(o){ return o.d.h; }
-      out.body = n4.cardBodyRun.every(p => n4.y + p.y * n4.h >= cut - 0.01);
+      out.body = n4.cardBodyRun.every(p => n4.y + p.y * n4.h >= foot - 0.01) &&
+        Math.max(...n4.cardBodyRun.map(p => p.y)) > 0.999;
+      /* The same picture is as wide on a plain box, and a figure made a card with nothing in it keeps its form. */
+      applyEdit(() => { workingNodes.push(['fc7', '', null, null, null, null, {pos: [47000, 46000], card: true, cardCut: true, image: pic}],
+                                         ['fc8', '', null, null, null, null, {pos: [47300, 46000], figure: 'decision'}],
+                                         ['fc9', '', null, null, null, null, {pos: [47600, 46000], figure: 'decision', card: true}]); });
+      rebuildChart(); await wait(80);
+      const i7 = document.querySelector('.node[data-id="fc7"] image:not(.card-img-backdrop image)');
+      out.sameWidth = [+i7.getAttribute('width'), out.d.w];
+      out.keptForm = ['fc8', 'fc9'].map(id => [nodes.get(id).w, nodes.get(id).h]);
+      out.picW = CARD_PIC_W;
       /* A card's picture keeps a least depth, however small the card is made. */
       applyEdit(() => { workingNodes.push(mk('fc5', 1500, [10, 10]), ['fc6', 'Knight', null, null, null, null, {pos: [48000, 46000], card: true, image: pic, size: [40, 10]}]); });
       rebuildChart(); await wait(80);
@@ -10706,8 +10715,10 @@
       b.x > 0 && b.y > 0 && b.x + b.w < b.W && b.back, JSON.stringify(out));
     check('…and grows with the figure, a template kept to its proportion whatever size it is given',
       b.w > a.w * 1.6 && c.W === b.W && c.H === b.H && Math.abs(c.w - b.w) < 0.5 && Math.abs(c.top - b.top) < 0.5, JSON.stringify(out));
-    check('cut to the picture, a figure is cut off at the rule and the picture grows out of the cut at its own proportions, nothing filled round it',
-      !d.back && Math.abs(d.w / d.h - 1.5) < 0.02 && Math.abs(d.y + d.h - d.top) < 1.5 && out.appendix && out.body, JSON.stringify(out));
+    check('cut to the picture, a figure stays whole and the picture grows out of its top at its own proportions, nothing filled round it',
+      !d.back && Math.abs(d.w / d.h - 1.5) < 0.02 && Math.abs(d.y) < 0.5 && out.appendix && out.body, JSON.stringify(out));
+    check('…the picture as wide on a figure as on a plain box', out.sameWidth[0] === out.picW && out.sameWidth[1] === out.picW, JSON.stringify(out.sameWidth));
+    check('a figure made a card with nothing in it keeps its form', JSON.stringify(out.keptForm[0]) === JSON.stringify(out.keptForm[1]), JSON.stringify(out.keptForm));
     check('a card\'s picture is never made so small that it is gone', out.least.every(v => v >= 20), JSON.stringify(out));
     check('a figure is offered no pop-up card', out.pop === false, JSON.stringify(out));
     check('a template\'s words stand in the middle of the roomiest place for their proportion', Math.abs(out.tee.cx - 0.5) < 0.02 && out.tee.cy < 0.3, JSON.stringify(out.tee));

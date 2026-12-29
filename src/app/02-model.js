@@ -303,6 +303,9 @@ const CARD_MEDIUM_SCALE = 1 / 1.5;
 /* The picture takes the heading's width; these bound only a picture sized by
    hand. */
 const CARD_IMG_MINH = 26, CARD_IMG_MAXH = 800;
+/* A picture grown out of a card's top (cardCut) starts this wide on every
+   kind of entry, whatever the entry's own size. */
+const CARD_PIC_W = 66;
 /* A free picture starts at a character bio's size. */
 const IMAGE_DEFAULT_W = BIO_SIZE, IMAGE_DEFAULT_H = BIO_SIZE;
 // A loose caption may run much wider than a chart entry before it wraps.

@@ -2030,7 +2030,7 @@
   .border-inner{fill:none;filter:none;}
   /* A figure's inner lines — a subroutine's bars, a cylinder's lip — are
      strokes only, drawn over the figure's own ground. */
-  .node > path.figure-mark{fill:none;pointer-events:none;}
+  .node path.figure-mark{fill:none;pointer-events:none;}
 
   /* Swatches beside the border-colors field, one per colour listed. */
   .swatch-strip{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:16px;}
