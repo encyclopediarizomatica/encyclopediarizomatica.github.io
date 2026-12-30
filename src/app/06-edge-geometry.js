@@ -112,30 +112,37 @@ function pocketOutline(x, y, w, h, out){
   return o;
 }
 function pocketOutlineFresh(x, y, w, h, out){
-  const r = Math.max(0, Math.min(POCKET_CORNER_R, w/2 - 1, h/2 - 1));
+  /* A small entry's corners are tighter, or they take the whole side. */
+  const cornerR = Math.min(POCKET_CORNER_R, Math.min(w - 2 * (out || 0), h - 2 * (out || 0)) * 0.1);
+  const r = Math.max(0, Math.min(cornerR + (out || 0), POCKET_CORNER_R, w/2 - 1, h/2 - 1));
   const corners = [{x:x + r, y}, {x:x + w - r, y}, {x:x + w, y:y + r},
                    {x:x + w, y:y + h - r}, {x:x + w - r, y:y + h},
                    {x:x + r, y:y + h}, {x, y:y + h - r}, {x, y:y + r},
                    {x:x + r, y}];          // closed: back to where it began
-  const samples = sampleRounded(corners, r, POCKET_WAVELEN / WAVE_STEP_DIV);
-  const total = samples.length ? samples[samples.length-1].s : 0;
-  if(total < POCKET_WAVELEN * 3) return null;
+  const total0 = 2 * (w + h);
+  if(total0 < POCKET_WAVELEN * 3) return null;
   /* The ripple is laid from the middle of each side: an even number of
      half-waves fitted to the entry's side, the same for every ring, easing to
      nothing at each corner so corners are clean turns. */
   const grow = out || 0;
   const bw = w - grow*2, bh = h - grow*2;
-  const r0 = Math.max(0, Math.min(POCKET_CORNER_R, bw/2 - 1, bh/2 - 1));
+  const r0 = Math.max(0, Math.min(cornerR, bw/2 - 1, bh/2 - 1));
+  /* At least two waves to a side, so a small entry is rippled, not a blob;
+     a short wave stands lower in proportion (rippleAmp). */
   const sideWave = (L0, L)=>{
     if(!(L0 > 0) || !(L > 0)) return null;
-    const halves = Math.max(2, 2 * Math.round(L0 / POCKET_WAVELEN));
+    const halves = Math.max(4, 2 * Math.round(L0 / POCKET_WAVELEN));
     return {L0, L, hw: L0 / halves};
   };
   const across = sideWave(bw - r0*2, w - r*2), down = sideWave(bh - r0*2, h - r*2);
+  const hwMin = Math.min(across ? across.hw : Infinity, down ? down.hw : Infinity);
+  const amp = rippleAmp(POCKET_AMP, hwMin, POCKET_WAVELEN);
+  const samples = sampleRounded(corners, r, Math.min(POCKET_WAVELEN / WAVE_STEP_DIV, hwMin / 4));
+  const total = samples.length ? samples[samples.length-1].s : 0;
   const rise = (wave, u)=>{
     if(!wave) return 0;
     const t = Math.max(0, Math.min(1, (wave.L/2 - Math.abs(u)) / wave.hw));
-    return POCKET_AMP * Math.sin(Math.PI * (u + wave.L0/2) / wave.hw) * t*t*(3 - 2*t);
+    return amp * Math.sin(Math.PI * (u + wave.L0/2) / wave.hw) * t*t*(3 - 2*t);
   };
   const cx = x + w/2, cy = y + h/2, eps = 1e-6;
   /* How far out the border stands, read off the drawn points. */
@@ -173,7 +180,7 @@ function pocketOutlineFresh(x, y, w, h, out){
     const t = (b.u - a.u) > 1e-9 ? (u - a.u) / (b.u - a.u) : 0;
     return a.off + (b.off - a.off) * t;
   };
-  return {samples, drawn, total, r, box: {x, y, w, h}, amp: POCKET_AMP,
+  return {samples, drawn, total, r, box: {x, y, w, h}, amp,
           offsetAt: (side, px, py)=> offAt(side, sideIsVertical(side) ? px : py)};
 }
 function pocketOutlineOfRing(n, ring){
@@ -621,6 +628,8 @@ function waveOffsetPoints(samples, amp, lam, from, to, closed){
 // Many small scallops rather than a few big ones: a fine ripple reads as
 // a deliberate frame, where a long slow wave just looks like a wobbly box.
 /* Border wavelength: long enough to read as a ripple, not a saw. */
+/* A wave shorter than the full one keeps the full one's steepness. */
+function rippleAmp(amp, hw, len){ return Math.min(amp, amp * 2 * hw / len); }
 const POCKET_WAVELEN = 10;
 // How far a ripple stands off its baseline.
 /* Border ripple amplitude: visible, and leaving daylight between rings. */
@@ -863,7 +872,9 @@ function fittedDash(d, dash){
   };
   pieces.forEach(L=>{
     if(!(L > 0)) return;
-    const n = Math.max(0, Math.round((L - d0) / P));
+    /* A side long enough for half a pattern keeps a gap, so a small entry's
+       dashes still read as dashes. */
+    const n = Math.max(L >= P / 2 ? 1 : 0, Math.round((L - d0) / P));
     const k = L / (n * P + d0);
     for(let r = 0; r < n; r++) pat.forEach((v, j)=> push(v * k, j % 2 === 0));
     push(d0 * k, true);

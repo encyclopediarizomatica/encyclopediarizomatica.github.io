@@ -426,6 +426,8 @@ function resizeFrame(st, last){
 }
 function cardPictureAsDrawn(n){
   if(!n || !n.card || !n.image || (n.cardImgW != null && n.cardImgH != null)) return null;
+  // A picture grown out of the top follows the body it stands on.
+  if(n.cardCut && !n.cardCrop) return null;
   const band = n.cardImgBand;
   if(!band || !(band.h > 0.5)) return null;
   if(band.picW != null) return {w: round2(band.picW), h: round2(band.picH)};

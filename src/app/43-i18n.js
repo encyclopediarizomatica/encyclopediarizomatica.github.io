@@ -181,10 +181,14 @@ const langToggle = document.getElementById('langToggle');
 const langMenu = document.getElementById('langMenu');
 /* Each language by its flag emoji (flagForCode), in the Noto face so Windows
    shows flags too. */
-const LANG_FLAG_CODES = {en: 'US', ru: 'RU'};
+const LANG_FLAG_CODES = {en: 'EN', ru: 'RU'};
 function wearFlag(holder, lang){
   const f = holder && holder.querySelector('.lang-flag');
-  if(f && f.dataset.flag !== lang){ f.textContent = flagForCode(LANG_FLAG_CODES[lang] || '') || ''; f.dataset.flag = lang; }
+  if(f && f.dataset.flag !== lang){
+    const flag = flagForCode(LANG_FLAG_CODES[lang] || '') || '';
+    if(flag === EN_FLAG) f.innerHTML = flagPairHtml(); else f.textContent = flag;
+    f.dataset.flag = lang;
+  }
 }
 if(langMenu) langMenu.querySelectorAll('[data-lang]').forEach(b=> wearFlag(b, b.dataset.lang));
 /* Every language is in the menu; one not yet translated is shown but cannot
