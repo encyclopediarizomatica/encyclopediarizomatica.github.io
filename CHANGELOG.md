@@ -6,6 +6,13 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.47.7 — "Finer and lower" (2026-12-30)
+
+- A wavy line ripples as finely as a wavy box, and a wavy figure as a box does.
+- On a phone Save stands on the keys' row, left of the main menu, and the top bar is a row shorter.
+- A merge's own open head takes its line into the point, as any connector's does.
+- A picked connector's open end is lit on the head itself and on the line in it, so the head and the line light as one.
+
 ## 0.47.5 — "Out at the corners" (2026-12-30)
 
 - A border that takes more room, heavier or double or wavy, grows its entry about its middle: a card and a figure too, which grew one way.

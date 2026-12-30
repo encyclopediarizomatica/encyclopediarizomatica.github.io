@@ -215,13 +215,20 @@ function drawEndGrips(host, target){
     el('circle', {cx: (-L / 2).toFixed(2), cy: 0, r: BEND_R + 3, class:'bend-hit'}, grow);
     const T = TEE_HALF + 1.2, w = TEE_W + 1.6;
     const d = kind === 'tee' ? `M${-TEE_GAP},${-T} L${-TEE_GAP},${T} L${-TEE_GAP - w},${T} L${-TEE_GAP - w},${-T} z`
-            : kind === 'open' ? `M${-L},${-H} L0,0 L${-L},${H}`
+            : kind === 'open' ? openGripD()
             : `M0,0 L${-L},${-H} L${-L},${H} z`;
     el('path', {d, class:'bend-end-mark'}, grow);
     el('title', {}, g).textContent = 'Drag onto another port of this entry to move this end there';
     g.addEventListener('mousedown', ev=> beginPortMove(ev, target, end));
     g.addEventListener('click', ev=> ev.stopPropagation());
   });
+}
+/* An open head's grip lies on the head itself, its sides and the line that
+   runs into its point, so the lit end is one piece with no line showing through. */
+function openGripD(){
+  const [p, q, r] = OPEN_TRIANGLE;
+  const f = v=> v.toFixed(2);
+  return `M${f(q[0])},${f(q[1])} L${f(p[0])},${f(p[1])} L${f(r[0])},${f(r[1])} M${f(q[0])},0 L${f(p[0])},0`;
 }
 /* Carrying an end to another port of its entry, read as connectorDropTarget
    reads a drop; elsewhere, the end stays. */

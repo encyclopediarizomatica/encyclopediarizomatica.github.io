@@ -433,8 +433,8 @@ function unfoldEnds(pts, p1, p2){
 }
 /* The wavy connector style, from the same half-waves as the rippled border;
    straight lead-ins at ends and elbows so every corner meets the baseline. */
-/* Half-wave length and swing, matched to the rippled border. */
-const EDGE_WAVE_LEN = 14;
+/* Wavelength and swing, matched to the rippled border. */
+const EDGE_WAVE_LEN = POCKET_WAVELEN;
 const EDGE_WAVE_PEAK = 1.6;
 /* Nothing stands between the wave and a bend any more: the line is drawn
    first, corners and all, and the wave is run along it — see wavyPath. */

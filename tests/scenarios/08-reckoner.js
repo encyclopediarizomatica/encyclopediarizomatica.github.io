@@ -207,8 +207,8 @@
       const q = sel=> document.querySelector(sel).getBoundingClientRect();
       const st = q('#saveState'), sv = q('#saveBtn');
       o.status = document.getElementById('saveState').classList.contains('dirty') &&
-                 st.left >= sv.right - 0.5 && Math.abs((st.top + st.bottom)/2 - (sv.top + sv.bottom)/2) < 6 &&
-                 st.right <= window.innerWidth;
+                 st.right <= sv.left + 0.5 && sv.left - st.right < 16 && Math.abs((st.top + st.bottom)/2 - (sv.top + sv.bottom)/2) < 6 &&
+                 st.left >= 0;
       /* The toolbar through the fold: at every frame it is there, at the
          bar's lower edge. */
       document.body.classList.add('touch-input');
@@ -231,7 +231,7 @@
       setPhoneBarHidden(0); await wait(600);
       return o;
     });
-    check('on a phone the chart\'s status stands to the right of Save', ph.status, JSON.stringify(ph));
+    check('on a phone the chart\'s status stands to the left of Save', ph.status, JSON.stringify(ph));
     check('…and while the bar folds, its toolbar stays at its lower edge rather than blanking',
           ph.fold.seen > 2 && ph.fold.lost === 0, JSON.stringify(ph.fold));
   } finally {

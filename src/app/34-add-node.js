@@ -679,8 +679,8 @@ function roundedRunD(pts, r){
 }
 /* Rippled like a box's border: each run between corners carries an even number
    of half-waves easing out at the corners. */
-/* A figure's ripple is finer than a box's. */
-function figureRipple(){ return {amp: 1, len: 7}; }
+/* A figure ripples as a box does. */
+function figureRipple(){ return {amp: POCKET_AMP, len: POCKET_WAVELEN}; }
 function waveRun(pts){
   const {amp: AMP, len: LEN} = figureRipple();
   const C = runCorners(pts, POCKET_CORNER_R);

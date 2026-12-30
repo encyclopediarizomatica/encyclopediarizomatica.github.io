@@ -3324,6 +3324,7 @@
       for(let i = 1; i < crests.length; i++) gaps.push(crests[i] - crests[i-1]);
       out.waveHalfWave = gaps.length
         ? +(gaps.reduce((a, b)=> a + b, 0) / gaps.length).toFixed(2) : null;
+      out.boxHalfWave = POCKET_WAVELEN / 2;
     }
 
     applyEdit(()=>{
@@ -3453,9 +3454,9 @@
         JSON.stringify({tried:rB.borderTried, worst:rB.borderWorst}));
   check('and an arrowhead comes to rest on it',
         rB.headOnBorder !== null && rB.headOnBorder < 1.2, String(rB.headOnBorder));
-  check('a wave turns no corner sharper than a curve does',
-        rB.waveWorstTurn > 150 && rB.waveHalfWave > 5,
-        JSON.stringify({turn:rB.waveWorstTurn, half:rB.waveHalfWave}));
+  check('a wave turns no corner sharper than a curve does, and its half-wave is a wavy box\'s',
+        rB.waveWorstTurn > 150 && Math.abs(rB.waveHalfWave - rB.boxHalfWave) < 0.3,
+        JSON.stringify({turn:rB.waveWorstTurn, half:rB.waveHalfWave, box:rB.boxHalfWave}));
   check('two entries a little out of line are joined by one straight run',
         rB.offsetKnees === 0, rB.offsetPts);
   check('and no route on a crowded chart crosses an entry',
@@ -9626,7 +9627,7 @@
     check('two lines that cross get exactly one arch between them, the level one where it has room, else the upright one over the head',
           out.every(s => /=ho[13]:1$/.test(s)) && out[0].endsWith('ho1:1') && out[3].endsWith('ho3:1'), JSON.stringify(out));
   });
-  await scenario("a wavy line crests outward on each sharp turn, and an open head's ends are cut square unless its line rounds", async () => {
+  await scenario("a wavy line crests outward on each sharp turn, and an open head's ends are cut square unless its line rounds, and a merge's and a lit one lie on it", async () => {
     const out = await page.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
       applyEdit(() => {
@@ -9661,4 +9662,32 @@
           out.turns >= 1 && out.crests.every(c => c.out && c.h > 0.8), JSON.stringify(out));
     check('an open head\'s ends are cut square, and round only on a line set to round its corners',
           out.caps[0] === 'butt' && out.caps[1] === 'round', JSON.stringify(out.caps));
+    const open = await page.evaluate(async ()=>{
+      const wait = ms=> new Promise(r=> setTimeout(r, ms));
+      applyEdit(()=>{
+        workingNodes = [['oa','A',null,null,null,null,{pos:[-60,-100],colors:['#c23b22']}],
+                        ['ob','B',null,null,null,null,{pos:[60,-100],colors:['#2f6fb5']}],
+                        ['om','M',['oa','ob'],null,null,null,{merge:true, pos:[0,60]}],
+                        ['oc','C',null,null,null,null,{pos:[250,60]}], ['od','D','oc',null,null,null,{pos:[420,60]}]];
+        refill(EDGE_STYLES, [{from:'', to:'om', openOut:true}, {from:'oc', to:'od', gradient:['#e53935','#1e88e5'], openOut:true}]);
+      });
+      rebuildChart(); await wait(300);
+      const o = {};
+      const head = document.querySelector('.edge-arrow.edge-open[data-to="om"]');
+      const tip = head.getAttribute('data-tip').split(',').map(Number);
+      const d = document.querySelector('.amalgam-out[data-to="om"]').getAttribute('d');
+      const end = d.match(/-?[\d.]+,-?[\d.]+/g).pop().split(',').map(Number);
+      o.reach = +Math.hypot(end[0] - tip[0], end[1] - tip[1]).toFixed(2);
+      openEdgeStylePopover('oc', 'od'); await wait(300);
+      const grip = document.querySelector('#bendLayer .bend-end.end-open[data-end="to"] .bend-end-mark');
+      const corners = (grip && grip.getAttribute('d').match(/-?[\d.]+,-?[\d.]+/g) || []).slice(0, 3).map(s=> s.split(',').map(Number));
+      o.onHead = corners.length === 3 && corners.every((c, k)=> Math.hypot(c[0] - OPEN_TRIANGLE[[1,0,2][k]][0], c[1] - OPEN_TRIANGLE[[1,0,2][k]][1]) < 0.02);
+      o.lineInside = !!grip && /M[^M]+M/.test(grip.getAttribute('d'));
+      closeEdgePopover();
+      return o;
+    });
+    check('a merge\'s own open head takes its line into the point, as any connector\'s does',
+          open.reach <= 2.2, JSON.stringify(open));
+    check('…and an open end, lit as its grip, lies on the head itself and the line in it',
+          open.onHead && open.lineInside, JSON.stringify(open));
   });

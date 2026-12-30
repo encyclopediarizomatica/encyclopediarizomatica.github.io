@@ -1119,8 +1119,9 @@ function drawMergedArrow(b, stem, colors, ring, side){
   /* Its own ends: head, T or nothing into the entry; head, T or nothing at the
      bar. */
   const headOut = os.arrow !== false, teeOut = headOut && os.teeOut;
-  const cutOut = !headOut ? 0 : teeOut ? TEE_CUT + teeBack(head, b.id) : ARROW_TRIM;
-  const cutIn = !os.arrowIn ? 0 : os.teeIn ? TEE_CUT : ARROW_TRIM;
+  /* An open head has no base: its line runs on into the point, as on any connector. */
+  const cutOut = !headOut ? 0 : teeOut ? TEE_CUT + teeBack(head, b.id) : os.openOut ? OPEN_CUT : ARROW_TRIM;
+  const cutIn = !os.arrowIn ? 0 : os.teeIn ? TEE_CUT : os.openIn ? OPEN_CUT : ARROW_TRIM;
   let d, from;
   if(os.sinusoid){
     d = wavyPath(route, cutIn, cutOut, false, edgeCornerR(os));

@@ -3,9 +3,15 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.47.5';
+const APP_VERSION = '0.47.7';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.47.7', date:'2026-12-30', title:'Finer and lower', notes:[
+'A wavy line ripples as finely as a wavy box, and a wavy figure as a box does.',
+'On a phone Save stands on the keys\' row, left of the main menu, and the top bar is a row shorter.',
+'A merge\'s own open head takes its line into the point, as any connector\'s does.',
+'A picked connector\'s open end is lit on the head itself and on the line in it, so the head and the line light as one.',
+]},
   {v:'0.47.5', date:'2026-12-30', title:'Out at the corners', notes:[
 'A border that takes more room, heavier or double or wavy, grows its entry about its middle: a card and a figure too, which grew one way.',
 'The main menu slides back out when it shuts, as it slid in.',
