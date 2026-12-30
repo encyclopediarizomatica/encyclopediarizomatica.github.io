@@ -3,10 +3,10 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.46.7';
+const APP_VERSION = '0.46.8';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
-  {v:'0.46.7', date:'2026-12-30', title:'In the hand', notes:[
+  {v:'0.46.8', date:'2026-12-30', title:'In the hand', notes:[
 'A language tab\'s field is as wide as its flag, and English\'s two flags in it are the size of every other flag.',
 'A tag\'s name is cut as short on a wide screen as on a phone, and runs past while pointed at; so do the names a tag menu offers.',
 'The theme and Export / Import are in the side menu too.',

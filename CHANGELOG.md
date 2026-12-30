@@ -6,7 +6,7 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
-## 0.46.7 — "In the hand" (2026-12-30)
+## 0.46.8 — "In the hand" (2026-12-30)
 
 - A language tab's field is as wide as its flag, and English's two flags in it are the size of every other flag.
 - A tag's name is cut as short on a wide screen as on a phone, and runs past while pointed at; so do the names a tag menu offers.
