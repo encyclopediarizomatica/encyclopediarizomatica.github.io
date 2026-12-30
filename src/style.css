@@ -413,6 +413,11 @@
   }
   @keyframes drawer-in{from{transform:translateX(100%);}to{transform:none;}}
   @keyframes scrim-in{from{opacity:0;}to{opacity:1;}}
+  /* …and goes back the way it came (.leaving, WINDOW_LEAVE_MS). */
+  .side-drawer[hidden].leaving{display:flex !important;pointer-events:none;animation:drawer-out .14s ease-in forwards;}
+  .side-scrim[hidden].leaving{display:block !important;pointer-events:none;animation:scrim-out .14s ease forwards;}
+  @keyframes drawer-out{from{transform:none;}to{transform:translateX(100%);}}
+  @keyframes scrim-out{from{opacity:1;}to{opacity:0;}}
   @media (prefers-reduced-motion: reduce){ .side-drawer, .side-scrim{animation:none;} }
   .drawer-head{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 8px 10px 12px;
     border-bottom:1px solid var(--line);margin-bottom:6px;}
@@ -1195,7 +1200,9 @@
   .edge-arrow.dim, .amalgam-bead.dim{opacity:0.05;}
   /* An open head is the line's own two strokes, at the line's weight. */
   /* Both heads are their sides stroked (drawArrowHead); a filled one is closed and filled too. */
-  .edge-arrow > path{stroke-width:1.6;stroke-linejoin:miter;stroke-miterlimit:4;stroke-linecap:round;}
+  /* A head's ends are cut square; a line set to round corners rounds them too. */
+  .edge-arrow > path{stroke-width:1.6;stroke-linejoin:miter;stroke-miterlimit:4;stroke-linecap:butt;}
+  .edge-arrow.edge-open.edge-round > path{stroke-linecap:round;stroke-linejoin:round;}
   .edge-arrow.lit > path{stroke-width:2.4;}
   .edge-arrow.lit, .amalgam-bead.lit{opacity:1;}
   /* A merge's junction and a split swell only while carried, about their own

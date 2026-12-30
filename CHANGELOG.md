@@ -6,6 +6,13 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.47.5 — "Out at the corners" (2026-12-30)
+
+- A border that takes more room, heavier or double or wavy, grows its entry about its middle: a card and a figure too, which grew one way.
+- The main menu slides back out when it shuts, as it slid in.
+- An open arrowhead's ends are cut square; they round only on a line set to round its corners.
+- A wavy line, a wavy border and a wavy figure crest outward on each sharp corner, the crest turning with it on the corner's diagonal, and each run between corners takes its own count of waves; a run whose waves come out shorter stands lower.
+
 ## 0.47.4 — "Let go" (2026-12-30)
 
 - The eraser lent to the pencil's right button lets go even when the browser keeps the release to itself, as its mouse gestures do: the next move with the button up, or the next press, ends it, what it rubbed out stays out, and the pencil is back as the pointer.

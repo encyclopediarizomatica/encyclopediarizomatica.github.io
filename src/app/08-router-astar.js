@@ -482,6 +482,12 @@ function wavyPoints(rawPts, trimIn, trimOut, short, cornerR){
   const total = samples[samples.length-1].s;
   if(total < EDGE_WAVE_LEN * (short ? 0.75 : 2)) return null;
   const lam = waveLambda(total, EDGE_WAVE_LEN);
+  /* A line with sharp turns crests outward on each turn, diagonally, and
+     each run between them takes its own count of waves. */
+  if(cornerR < CURVE_CORNER_R){
+    const shape = wavePhases(pts, samples, EDGE_WAVE_LEN, EDGE_WAVE_PEAK);
+    if(shape) return waveOffsetPoints(samples, EDGE_WAVE_PEAK, lam, cutIn, total - cutOut, false, shape);
+  }
   /* Which side the wave starts on: up for a horizontal start, left for a
      downward one, as notes do. */
   const a0 = samples[0], a1 = samples[Math.min(2, samples.length-1)];
@@ -490,6 +496,83 @@ function wavyPoints(rawPts, trimIn, trimOut, short, cornerR){
   const leansWrong = Math.abs(ny) > Math.abs(nx) ? ny > 0 : nx > 0;
   const amp = leansWrong ? -EDGE_WAVE_PEAK : EDGE_WAVE_PEAK;
   return waveOffsetPoints(samples, amp, lam, cutIn, total - cutOut, false);
+}
+/* The phase and height of a wave laid on a line with sharp turns: on each
+   turn a crest on its outer side, held round the turn; from the start and to
+   the end, the baseline. Between two of these the phase runs evenly, as near
+   to the wanted wavelength as the run's length and the crests' sides allow,
+   and a run whose waves come out shorter stands lower in proportion. */
+const WAVE_SHARP_TURN = Math.PI / 6;
+function wavePhases(pts, samples, want, peak){
+  const total = samples[samples.length - 1].s;
+  const nearest = (c)=>{
+    let best = 0, bd = Infinity;
+    samples.forEach((q, i)=>{ const d = Math.hypot(q.x - c.x, q.y - c.y); if(d < bd){ bd = d; best = i; } });
+    return samples[best].s;
+  };
+  const turns = [];
+  for(let i = 1; i < pts.length - 1; i++){
+    const a = pts[i - 1], c = pts[i], b = pts[i + 1];
+    const ux = c.x - a.x, uy = c.y - a.y, vx = b.x - c.x, vy = b.y - c.y;
+    const l1 = Math.hypot(ux, uy), l2 = Math.hypot(vx, vy);
+    if(l1 < 1e-6 || l2 < 1e-6) continue;
+    const cross = ux * vy - uy * vx, dot = ux * vx + uy * vy;
+    if(Math.abs(Math.atan2(cross, dot)) < WAVE_SHARP_TURN) continue;
+    const at = nearest(c), hold = Math.min(EDGE_CORNER_R, l1 / 2, l2 / 2) * 0.7;
+    // Positive offsets lie to the left of travel: a left turn's outside is its right.
+    turns.push({lo: Math.max(0, at - hold), hi: Math.min(total, at + hold), sign: cross > 0 ? -1 : 1});
+  }
+  if(!turns.length) return null;
+  const knots = [{s: 0, phi: 0}];
+  const step = (from, L, fit)=>{
+    const natural = 2 * Math.PI * L / want;
+    let best = null;
+    for(let k = 0; k < 400; k++){
+      const d = fit(k);
+      if(d === null) continue;
+      if(d > 1e-9 && (!best || Math.abs(d - natural) < Math.abs(best - natural))) best = d;
+      if(d > natural + Math.PI * 2) break;
+    }
+    return from + best;
+  };
+  let prev = knots[0], peaked = 0;
+  turns.forEach(t=>{
+    const L = Math.max(1e-6, t.lo - prev.s);
+    // The crest's sign: sin(phi) = t.sign.
+    const phi = step(prev.phi, L, k=>{
+      const d = (peaked ? Math.PI : Math.PI / 2) + k * Math.PI;
+      const sgn = Math.round(Math.sin(prev.phi + d));
+      return sgn === t.sign ? d : null;
+    });
+    knots.push({s: t.lo, phi, run: L}, {s: t.hi, phi});
+    prev = knots[knots.length - 1]; peaked = 1;
+  });
+  const L = Math.max(1e-6, total - prev.s);
+  knots.push({s: total, phi: step(prev.phi, L, k=> Math.PI / 2 + k * Math.PI), run: L});
+  /* Each run's height, and a crest takes the lower of the two beside it. */
+  const runAmp = (i)=>{
+    const a = knots[i - 1], b = knots[i];
+    if(!b.run) return peak;
+    const lamHere = 2 * Math.PI * (b.s - a.s) / Math.max(1e-6, b.phi - a.phi);
+    return peak * Math.min(1, lamHere / want);
+  };
+  const amps = knots.map((k, i)=>{
+    const here = i ? runAmp(i) : Infinity;
+    const next = i + 1 < knots.length ? runAmp(i + 1) : Infinity;
+    return Math.min(here, next, peak);
+  });
+  for(let i = 1; i < knots.length; i++)
+    if(!knots[i].run) amps[i] = amps[i - 1] = Math.min(amps[i], amps[i - 1]);
+  const find = (s)=>{
+    let i = 1;
+    while(i < knots.length - 1 && knots[i].s < s) i++;
+    const a = knots[i - 1], b = knots[i];
+    return {a, b, t: b.s > a.s ? Math.max(0, Math.min(1, (s - a.s) / (b.s - a.s))) : 0, i};
+  };
+  return {
+    phase: (s)=>{ const f = find(s); return f.a.phi + (f.b.phi - f.a.phi) * f.t; },
+    amp: (s)=>{ const f = find(s); return amps[f.i - 1] + (amps[f.i] - amps[f.i - 1]) * f.t; }
+  };
 }
 // The arrowhead angle is the skeleton's last tangent, not the wavy curve's;
 // zero-length segments are skipped.

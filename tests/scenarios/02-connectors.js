@@ -9626,3 +9626,39 @@
     check('two lines that cross get exactly one arch between them, the level one where it has room, else the upright one over the head',
           out.every(s => /=ho[13]:1$/.test(s)) && out[0].endsWith('ho1:1') && out[3].endsWith('ho3:1'), JSON.stringify(out));
   });
+  await scenario("a wavy line crests outward on each sharp turn, and an open head's ends are cut square unless its line rounds", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      applyEdit(() => {
+        workingNodes.push(['wc1', 'From', null, null, null, null, {pos: [53000, 53000]}],
+                          ['wc2', 'To', 'wc1', null, null, null, {pos: [53200, 53140]}],
+                          ['wc3', 'From', null, null, null, null, {pos: [53400, 53000]}],
+                          ['wc4', 'To', 'wc3', null, null, null, {pos: [53400, 53140]}],
+                          ['wc5', 'From', null, null, null, null, {pos: [53600, 53000]}],
+                          ['wc6', 'To', 'wc5', null, null, null, {pos: [53600, 53140]}]);
+        refill(EDGE_STYLES, EDGE_STYLES.concat([{from: 'wc1', to: 'wc2', sinusoid: true}, {from: 'wc3', to: 'wc4', openOut: true},
+                                   {from: 'wc5', to: 'wc6', openOut: true, square: false}]));
+      });
+      rebuildChart(); await wait(150);
+      const route = [...drawnRoutes.entries()].find(([k]) => /wc1/.test(k) && /wc2/.test(k))[1];
+      const pts = mergeCollinear(route.pts || route);
+      const wave = wavyPoints(pts, 0, 0, false, 0);
+      // At each turn the drawn line stands off it on the outer side, at the wave's height.
+      const crests = [];
+      for(let i = 1; i < pts.length - 1; i++){
+        const a = pts[i - 1], c = pts[i], b = pts[i + 1];
+        const cross = (c.x - a.x) * (b.y - c.y) - (c.y - a.y) * (b.x - c.x);
+        const near = wave.reduce((m, q) => Math.hypot(q.bx - c.x, q.by - c.y) < Math.hypot(m.bx - c.x, m.by - c.y) ? q : m);
+        const ox = near.x - near.bx, oy = near.y - near.by;
+        // The outer side: away from the turn's inside, which is toward a + b.
+        const inx = (a.x + b.x) / 2 - c.x, iny = (a.y + b.y) / 2 - c.y;
+        crests.push({out: ox * inx + oy * iny < 0, h: +Math.hypot(ox, oy).toFixed(2), turn: Math.sign(cross)});
+      }
+      const caps = ['wc4', 'wc6'].map(id => getComputedStyle(document.querySelector(`.edge-arrow[data-to="${id}"] > path`)).strokeLinecap);
+      return {turns: pts.length - 2, crests, caps};
+    });
+    check('a wavy line crests outward on each sharp turn, at the wave\'s height',
+          out.turns >= 1 && out.crests.every(c => c.out && c.h > 0.8), JSON.stringify(out));
+    check('an open head\'s ends are cut square, and round only on a line set to round its corners',
+          out.caps[0] === 'butt' && out.caps[1] === 'round', JSON.stringify(out.caps));
+  });

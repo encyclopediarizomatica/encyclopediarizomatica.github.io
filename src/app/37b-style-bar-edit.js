@@ -373,6 +373,7 @@ function applyStyleBar(group, value){
     if(!styleBar.hidden){ styleBar.style.left = left; styleBar.style.top = top; }
     return;
   } else if(t.kind === 'node' || t.kind === 'leader'){
+    const mid = (group === 'border' || group === 'borderW') ? entryMiddle(t.id) : null;
     applyEdit(()=>{
       const found = workingEntry(t.id);
       if(!found) return;
@@ -404,6 +405,7 @@ function applyStyleBar(group, value){
       }
       putEntry(found.index, found.entry, opts);
     });
+    if(mid) keepEntryMiddle(t.id, mid);
   } else if(t.kind === 'edge'){
     /* On every connector picked with this one; a toggle goes the way it goes on
        this one. */
@@ -584,4 +586,22 @@ function pictureAtPoint(ev){
   if(!img) return null;
   const r = img.getBoundingClientRect();
   return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom ? id : null;
+}
+
+/* A border that takes more room grows its entry every way alike: the place
+   it was put at moves by what its middle would have, in the same step. */
+function entryMiddle(id){
+  const n = nodes.get(id);
+  return n ? {x: n.x + n.w / 2, y: n.y + n.h / 2} : null;
+}
+function keepEntryMiddle(id, was){
+  const now = entryMiddle(id), found = workingEntry(id);
+  if(!now || !found) return;
+  const opts = entryOpts(found.entry);
+  const dx = round2(now.x - was.x), dy = round2(now.y - was.y);
+  if(!Array.isArray(opts.pos) || (!dx && !dy)) return;
+  opts.pos = [round2(opts.pos[0] - dx), round2(opts.pos[1] - dy)];
+  putEntry(found.index, found.entry, opts);
+  rebuildChart();
+  refreshSaveUI();
 }

@@ -3,9 +3,15 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.47.4';
+const APP_VERSION = '0.47.5';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.47.5', date:'2026-12-30', title:'Out at the corners', notes:[
+'A border that takes more room, heavier or double or wavy, grows its entry about its middle: a card and a figure too, which grew one way.',
+'The main menu slides back out when it shuts, as it slid in.',
+'An open arrowhead\'s ends are cut square; they round only on a line set to round its corners.',
+'A wavy line, a wavy border and a wavy figure crest outward on each sharp corner, the crest turning with it on the corner\'s diagonal, and each run between corners takes its own count of waves; a run whose waves come out shorter stands lower.',
+]},
   {v:'0.47.4', date:'2026-12-30', title:'Let go', notes:[
 'The eraser lent to the pencil\'s right button lets go even when the browser keeps the release to itself, as its mouse gestures do: the next move with the button up, or the next press, ends it, what it rubbed out stays out, and the pencil is back as the pointer.',
 'A card cut to its picture never shrinks the picture below what an unsized card shows, however small its box was sized: the box grows instead. A picture cut out or put back starts at that size, not at one its band was given.',
@@ -1738,7 +1744,7 @@ setTimeout(()=>{
   document.querySelectorAll('.about-overlay, .ask-overlay, .crop-overlay, .file-popover, .free-menu, .edge-popover, .style-bar-drop').forEach(e=> seen.add(e));
   seen.forEach(leavesAsWindows);
   /* Panels and menus shut by `hidden`, wherever and whenever they are made. */
-  const HIDDEN_LEAVERS = '.studio-panel, .tag-menu, .bg-menu, .touch-menu';
+  const HIDDEN_LEAVERS = '.studio-panel, .tag-menu, .bg-menu, .touch-menu, .side-drawer, .side-scrim';
   new MutationObserver(list=> list.forEach(m=>{
     const t = m.target;
     if(!t.matches || !t.matches(HIDDEN_LEAVERS)) return;

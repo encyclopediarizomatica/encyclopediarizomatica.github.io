@@ -692,6 +692,7 @@ function waveRun(pts){
   const closedLoop = !corners.some(i=> C[i].turn > cornerTurn());
   const n = pts.length;
   const out = [];
+  let amp = AMP;
   /* A run from corner i to j, sampled and pushed out along each side's normal. */
   const waveAlong = (seq, closed)=>{
     const segs = [];
@@ -702,15 +703,16 @@ function waveRun(pts){
     const L = segs.reduce((s, g)=> s + g.len, 0);
     if(!(L > 0)) return;
     const halves = Math.max(4, 2 * Math.round(L / LEN));
-    const hw = L / halves, amp = rippleAmp(AMP, hw, LEN);
+    const hw = L / halves;
+    amp = rippleAmp(AMP, hw, LEN);
     step = Math.min(LEN / WAVE_STEP_DIV, hw / 4);
     let u = 0;
     segs.forEach(g=>{
       const k = Math.max(1, Math.ceil(g.len / step));
       for(let t = 0; t < k; t++){
         const s = u + g.len * t / k;
-        const ease = closed ? 1 : (()=>{ const e = Math.max(0, Math.min(1, Math.min(s, L - s) / hw)); return e*e*(3 - 2*e); })();
-        const rise = amp * Math.sin(Math.PI * s / hw) * ease;
+        // A run between corners crests at both ends (cos), for the corner to hold.
+        const rise = closed ? amp * Math.sin(Math.PI * s / hw) : amp * Math.cos(Math.PI * s / hw);
         out.push({x: g.a.x + (g.b.x - g.a.x) * t / k - g.nrm.x * rise,
                   y: g.a.y + (g.b.y - g.a.y) * t / k - g.nrm.y * rise});
       }
@@ -723,15 +725,22 @@ function waveRun(pts){
     waveAlong(seq, true);
     return out;
   }
-  const bend = (c)=>{
+  /* A corner holds the crest of the runs either side, turning with it, so it
+     stands out on the corner's diagonal. */
+  const bend = (c, i)=>{
+    const n0 = N[(i - 1 + n) % n], n1 = N[i];
     for(let t = 0; t <= 4; t++){
       const v = t / 4, w = 1 - v;
-      out.push({x: w*w*c.a.x + 2*w*v*c.p.x + v*v*c.b.x, y: w*w*c.a.y + 2*w*v*c.p.y + v*v*c.b.y});
+      let nx = w * n0.x + v * n1.x, ny = w * n0.y + v * n1.y;
+      const d = Math.hypot(nx, ny) || 1;
+      nx /= d; ny /= d;
+      out.push({x: w*w*c.a.x + 2*w*v*c.p.x + v*v*c.b.x - nx * amp,
+                y: w*w*c.a.y + 2*w*v*c.p.y + v*v*c.b.y - ny * amp});
     }
   };
   corners.forEach((i, k)=>{
     const j = corners[(k + 1) % corners.length];
-    bend(C[i]);
+    bend(C[i], i);
     const seq = [{q: C[i].b, nrm: N[i]}];
     for(let m = (i + 1) % n; m !== j; m = (m + 1) % n) seq.push({q: pts[m], nrm: N[m]});
     seq.push({q: C[j].a, nrm: N[(j - 1 + n) % n]});

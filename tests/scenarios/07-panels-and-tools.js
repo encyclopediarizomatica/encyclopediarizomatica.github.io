@@ -3101,3 +3101,15 @@
     check('…and one undo puts the entries and the stroke back together',
       undone.x === picked.x && undone.ink[0][0] === 52000 && undone.ink[0][1] === 51900, JSON.stringify(undone));
   });
+  await scenario("the side menu goes back as it came", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      openSideDrawer(true); await wait(260);
+      openSideDrawer(false); await wait(30);
+      const leaving = sideDrawer.classList.contains('leaving') && getComputedStyle(sideDrawer).display !== 'none'
+        && /drawer-out/.test(getComputedStyle(sideDrawer).animationName);
+      await wait(WINDOW_LEAVE_MS + 80);
+      return {leaving, gone: getComputedStyle(sideDrawer).display === 'none' && !sideDrawer.classList.contains('leaving')};
+    });
+    check('the side menu slides back out when it shuts, then is gone', out.leaving && out.gone, JSON.stringify(out));
+  });

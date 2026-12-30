@@ -10833,3 +10833,24 @@
     });
     check('a cut card sized smaller than it closes to keeps the picture an unsized one has', Math.abs(out.sized[0] - out.sized[1]) < 0.5 && out.sized[0] > 10, JSON.stringify(out));
   });
+  await scenario("a border that takes more room grows its entry about its middle, a card's and a figure's too", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      applyEdit(() => { workingNodes.push(['bm1', 'Card', null, null, 'a note', null, {pos: [54000, 54000], card: true}],
+        ['bm2', 'Figure', null, null, null, null, {pos: [54300, 54000], figure: 'decision'}]); });
+      rebuildChart(); await wait(100);
+      const mid = id => { const n = nodes.get(id); return [n.x + n.w / 2, n.y + n.h / 2, n.h]; };
+      const res = {};
+      for(const id of ['bm1', 'bm2']){
+        const a = mid(id);
+        styleBarTarget = {kind: 'node', id};
+        applyStyleBar('border', 'double'); applyStyleBar('borderW', 4.8);
+        const b = mid(id);
+        styleBarTarget = null;
+        res[id] = {moved: +Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(2), grew: +(b[2] - a[2]).toFixed(2)};
+      }
+      return res;
+    });
+    check('a heavier or double border grows a card and a figure about their middles',
+          Object.values(out).every(r => r.moved < 0.05 && r.grew > 1), JSON.stringify(out));
+  });
