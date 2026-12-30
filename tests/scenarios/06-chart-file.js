@@ -1133,6 +1133,7 @@
     await page.evaluate(() => { SETTINGS.title = 'Rivers of the North'; delete SETTINGS.logo; rebuildChart(); });
     const before = await page.evaluate(() => ({mark: !document.getElementById('wordmark').hidden,
       logo: !document.getElementById('brandLogo').hidden}));
+    await page.locator('#menuToggle').click();
     await page.locator('#aboutToggle').click();
     await page.locator('#aboutChartEdit summary').click();
     const empty = await page.evaluate(() => !document.getElementById('chartLogoEmpty').hidden && document.getElementById('chartLogoClear').hidden);
@@ -1159,13 +1160,15 @@
       const sentLogo = JSON.parse(lifted.parts.chart).settings.logo;
       out.lifted = /^media\/[0-9a-f]{64}\.png$/.test(sentLogo) && !!lifted.files[sentLogo];
       const logo = SETTINGS.logo;
-      undoLastEdit(); await wait(50);
-      out.undone = SETTINGS.logo === undefined && img.hidden && !document.getElementById('wordmark').hidden;
-      redoLastEdit(); await wait(50);
-      out.redone = SETTINGS.logo === logo && !img.hidden;
+      /* An undo's drawing may wait for the one before it, so each is waited for. */
+      const until = async (ok)=>{ for(let t = 0; t < 40 && !ok(); t++) await wait(25); return ok(); };
+      undoLastEdit();
+      out.undone = await until(()=> SETTINGS.logo === undefined && img.hidden && !document.getElementById('wordmark').hidden);
+      redoLastEdit();
+      out.redone = await until(()=> SETTINGS.logo === logo && !img.hidden);
       /* Each place the owner presses puts the logo there against the name, and is a step of undo. */
       const places = document.getElementById('chartLogoPlace');
-      out.placesOffered = !places.hidden && places.querySelector('[data-logo-place="left"]').getAttribute('aria-pressed') === 'true';
+      out.placesOffered = await until(()=> !places.hidden && places.querySelector('[data-logo-place="left"]').getAttribute('aria-pressed') === 'true');
       const press = async p => { places.querySelector(`[data-logo-place="${p}"]`).click(); await wait(60); };
       await press('right');
       out.right = SETTINGS.logoPlace === 'right' && !mark.hidden && box(img).left >= box(mark).right

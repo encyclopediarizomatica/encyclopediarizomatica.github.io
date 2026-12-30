@@ -259,7 +259,7 @@ const COPY_LINK_ICON = 'M-0.6,0.6 L0.6,-0.6 M-0.3,-1.5 L0.6,-2.4 A1.27,1.27 0 0 
    probes; when it answers the chart is drawn again, once per new picture. */
 const imgAspects = new Map();
 /* The picture a card grows out of its top: its own size if a hand gave it one,
-   else the largest that fits the body it stands on (W by H), following it. */
+   else as tall as the words' room (W by H) and no wider, following it. */
 function cardPicOf(n, W, H){
   const r = imageAspect(n.image) || 1;
   if(n.cardImgW != null && n.cardImgH != null) return {w: n.cardImgW, h: n.cardImgH};
@@ -829,7 +829,12 @@ const drawOne = (n)=>{
   const growPic = isCard && !!n.image && !!n.cardCut && !n.cardCrop;
   const bandPic = isCard && !!n.image && !growPic;
   const picHeld = growPic && (n.cardImgW != null || n.cardImgH != null);
-  const picOn = (W, H)=> cardPicOf(n, W, H);
+  /* Fitted to the room the words have, which every shape keeps round the
+     same grid cell, so one picture is one size on every entry. */
+  const picOn = (W, H)=>{
+    const I = cardFig ? figureInnerOf(cardFig, W, H) : {w: W, h: H};
+    return cardPicOf(n, I.w, I.h);
+  };
   let grown = null;
   /* Rounded or square: every radius goes through `rad`. */
   const square = hasSquareCorners(n);
@@ -1110,7 +1115,19 @@ const drawOne = (n)=>{
   let seat = null;
   if(growPic){
     // At least as wide as a picture sized by hand.
-    const held = picHeld ? picOn(w, h) : null;
+    /* Unsized, the picture is as tall as the words are and no wider than
+       they, on every shape alike; made larger, it grows as the body does. */
+    const wordsH0 = Math.max(GRID, cardHeadH + cardMedH + cardBodyH);
+    const wordsW0 = Math.max(GRID, Math.min(CARD_MAXW, Math.ceil(inkW)));
+    const leastW = cardFig ? figureFit(cardFig, wordsW0, wordsH0).w : wordsW0;
+    const picFor = (W)=>{
+      if(picHeld) return cardPicOf(n, 0, 0);
+      const r = imageAspect(n.image) || 1, k = Math.max(1, W / leastW);
+      let ph = wordsH0 * k, pw = ph / r;
+      if(pw > wordsW0 * k){ pw = wordsW0 * k; ph = pw * r; }
+      return {w: round2(pw), h: round2(ph)};
+    };
+    const held = picHeld ? picFor(w) : null;
     if(!manual && !cardFig && held && w < held.w) n.w = w = held.w;
     const outlineOf = (W, H)=> cardFig ? figureLayout(cardFig, W, H).outline
                                        : [{x: 0, y: 0}, {x: W, y: 0}, {x: W, y: H}, {x: 0, y: H}];
@@ -1132,9 +1149,9 @@ const drawOne = (n)=>{
         need = hi;
       }
       H = kept || Math.max(need, T.h / 2);
-      grown = narrow(picOn(W, H));
+      grown = narrow(picFor(W));
       for(let k = 0; k < 16 && !kept; k++){
-        let g = narrow(picOn(W, H));
+        let g = narrow(picFor(W));
         const sink = Math.min(seatDepthOf(outlineOf(W, H), g.w), g.h / 2);
         let Hn = T.h - (g.h - sink);
         if(Hn < need){
@@ -1152,7 +1169,7 @@ const drawOne = (n)=>{
                               : {dx: L.cx - inner.w/2, dy: L.cy - inner.h/2, w: inner.w, h: inner.h};
       }
     }
-    if(!grown) grown = picOn(W, H);
+    if(!grown) grown = picFor(W);
     const out = outlineOf(W, H);
     // Sunk no more than half its height, so it stands on the figure, not in it.
     const sink = Math.min(seatDepthOf(out, grown.w), grown.h / 2);
@@ -1730,7 +1747,10 @@ const drawOne = (n)=>{
     let partsIn = g;
     if(figCutPts){
       const below = el('clipPath', {id: defId('cardbelow-', n.id)}, nodeDefs);
-      el('path', {d: figurePolyD(figBody, 0, 0, true)}, below);
+      /* Under a seated picture, every piece of a template below its foot,
+         not only the piece the picture stands on. */
+      if(seat) el('rect', {x: n.x - w, y: picY + picH, width: w * 3, height: h * 2}, below);
+      else el('path', {d: figurePolyD(figBody, 0, 0, true)}, below);
       partsIn = el('g', {'clip-path': `url(#${below.id})`}, g);
     }
     const partsFrom = g.lastChild;
@@ -2202,8 +2222,17 @@ const drawOne = (n)=>{
     if(isSplit){
       const ports = el('g', {class:'node-handles split-ports'}, controls);
       const colour = portRingColor(n, 0) || (n.colors && n.colors[0]) || null;
+      /* The strips stand just clear of the dot, which is wider than the
+         square, so neither the dot nor its light covers them. */
+      const dot = g.querySelector('.bio-ring');
+      const R = (dot ? +dot.getAttribute('r') || n.w / 2 : n.w / 2) + 0.35, T = 1.1;
+      const cx = n.x + n.w / 2, cy = n.y + h / 2;
+      const shown = {top: {x: cx - R, y: cy - R - T, width: 2 * R, height: T},
+                     bottom: {x: cx - R, y: cy + R, width: 2 * R, height: T},
+                     left: {x: cx - R - T, y: cy - R, width: T, height: 2 * R},
+                     right: {x: cx + R, y: cy - R, width: T, height: 2 * R}};
       PORT_SIDES.forEach(side=>{
-        const band = sideBandRect(n, h, side, 0);
+        const band = {show: shown[side]};
         const out = {top: {x: n.x, y: n.y - SPLIT_PORT_REACH, width: n.w, height: SPLIT_PORT_REACH},
                      bottom: {x: n.x, y: n.y + h, width: n.w, height: SPLIT_PORT_REACH},
                      left: {x: n.x - SPLIT_PORT_REACH, y: n.y, width: SPLIT_PORT_REACH, height: h},

@@ -313,6 +313,7 @@
   check('and offers no sign-in, having no site to sign in to', !!r2 && !r2.signIn);
 
   const popup = c.waitForEvent('page');
+  await site.click('#menuToggle');
   await site.click('#ownerBtn');
   await popup;
   await site.waitForFunction(() => !readOnlyView, null, {timeout: 5000}).catch(() => {});
@@ -900,12 +901,12 @@
     marks: [...document.querySelectorAll('#suggestionLayer .suggestion-mark')].map(g => g.dataset.id),
     owned: !!window.__owned,
     avatar: (a => a && !a.hidden ? a.getAttribute('src') : null)(document.getElementById('ownerAvatar')),
-    door: !!document.querySelector('#ownerBtn.signed-in svg') && !document.getElementById('ownerBtn').textContent.trim(),
+    door: !!document.querySelector('#ownerBtn.signed-in svg') && document.getElementById('ownerBtn').textContent.trim() === 'Sign out' && document.getElementById('drawerWho').textContent === 'a-reader',
     field: (t => t && {min: parseFloat(getComputedStyle(t).minHeight), line: parseFloat(getComputedStyle(t).lineHeight) ||
                        parseFloat(getComputedStyle(t).fontSize) * 1.2})(document.getElementById('commentText'))
   }));
   check('the reader signs in as a reader', api.loginAs.join() === 'reader', api.loginAs.join());
-  check('signed in, the bar shows the account\'s GitHub picture and a door to sign out by',
+  check('signed in, the side menu shows the account\'s GitHub picture, its name and a door to sign out by',
         r1.avatar === 'https://github.com/a-reader.png?size=64' && r1.door, JSON.stringify({avatar: r1.avatar, door: r1.door}));
   check('the suggestion field is never shorter than four lines, however small the card',
         r1.field && r1.field.min >= r1.field.line * 4, JSON.stringify(r1.field));
@@ -964,6 +965,7 @@
 
   api.account = 'owner';
   const popup2 = c.waitForEvent('page');
+  await site.click('#menuToggle');
   await site.click('#ownerBtn');
   await popup2;
   await site.waitForFunction(() => !readOnlyView, null, {timeout: 5000}).catch(() => {});

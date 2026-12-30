@@ -249,6 +249,8 @@
   try{
     await pp.goto(`http://127.0.0.1:${PORT}/${PAGE}`, {waitUntil:'networkidle'});
     await wait(900);
+    await pp.tap('#menuToggle');
+    await wait(300);
     await pp.tap('#aboutToggle');
     await wait(400);
     const about = await pp.evaluate(()=>{
@@ -620,9 +622,12 @@
       applyEdit(()=>{ workingNodes.push(['tl1', 'Tagged', null, null, null, null, {pos: [54000, 54000], tags: ['A very long tag name that goes on and on and on']}]); });
       rebuildChart(); selectNode('tl1'); await wait(300);
       const t = [...document.querySelectorAll('#detailTags .tag-shape .tag-text')].find(x=> /very long/.test(x.textContent));
-      const out = {cut: !!t && t.scrollWidth > t.clientWidth && getComputedStyle(t).textOverflow === 'ellipsis'};
+      const out = {cut: !!t && t.scrollWidth > t.clientWidth && getComputedStyle(t).textOverflow === 'ellipsis',
+                   w: t.closest('.tag-shape').getBoundingClientRect().width};
       t.dispatchEvent(new PointerEvent('pointerover', {bubbles: true, pointerType: 'mouse'}));
-      await wait(1200);
+      // A longer run is slower: it holds still for its first 15%.
+      const moved = ()=>{ const x = t.querySelector('.tag-run'); return x && new DOMMatrix(getComputedStyle(x).transform).m41 < -1; };
+      for(let i = 0; i < 40 && !moved(); i++) await wait(100);
       const run = t.querySelector('.tag-run');
       out.runs = !!run && t.classList.contains('running') && new DOMMatrix(getComputedStyle(run).transform).m41 < -1;
       out.same = t.textContent === 'A very long tag name that goes on and on and on';
@@ -631,5 +636,6 @@
       return out;
     });
     check('a long tag is cut short with an ellipsis', r.cut, JSON.stringify(r));
+    check('…as short on a wide screen as on a phone', r.w <= 110.5, JSON.stringify(r));
     check('…pointed at, its words run past and keep what they say; let go, they stop', r.runs && r.same && r.stops, JSON.stringify(r));
   });

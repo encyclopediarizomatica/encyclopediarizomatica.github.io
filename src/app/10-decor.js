@@ -91,18 +91,20 @@ function runTagWords(t, once){
   t.classList.toggle('run-once', !!once);
   t.classList.add('running');
 }
+// A tag's words, and a tag menu's offer of one.
+const RUNNING_TAG = '.tag-shape .tag-text, .tag-menu button';
 function stopTagWords(t){ if(t) t.classList.remove('running', 'run-once'); }
 document.addEventListener('pointerover', ev=>{
-  const t = ev.target && ev.target.closest && ev.target.closest('.tag-shape .tag-text');
+  const t = ev.target && ev.target.closest && ev.target.closest(RUNNING_TAG);
   if(t) runTagWords(t, ev.pointerType === 'touch');
 });
 document.addEventListener('pointerout', ev=>{
   if(ev.pointerType === 'touch') return;
-  const t = ev.target && ev.target.closest && ev.target.closest('.tag-shape .tag-text');
+  const t = ev.target && ev.target.closest && ev.target.closest(RUNNING_TAG);
   if(t && !t.contains(ev.relatedTarget)) stopTagWords(t);
 });
 document.addEventListener('animationend', ev=>{
-  if(ev.animationName === 'tag-run') stopTagWords(ev.target.closest('.tag-text'));
+  if(ev.animationName === 'tag-run') stopTagWords(ev.target.closest(RUNNING_TAG));
 });
 /* A tag's eyelet: a ring, or a hollow star for a tag that acts. One string for
    every place. */

@@ -8401,21 +8401,14 @@
       out.stubStays = down[0][1] === Y + 260 && down[1][1] === Y + 260;
       rebuildChart();
 
-      /* 2, 5: Save is square; the way out sits over the face's corner. */
+      /* 2, 5: Save is square; the face heads the side menu, and the way in or out is a row of it. */
       const save = document.getElementById('saveBtn').getBoundingClientRect();
       out.saveSquare = Math.abs(save.width - save.height) < 1;
       const doorWas = ownerBtn.hidden;
       ownerBtn.hidden = false; ownerAvatar.hidden = false; placeOwnerBtn();
-      const face = ownerFace.getBoundingClientRect(), door = ownerBtn.getBoundingClientRect();
-      out.doorOnFace = ownerBtn.parentNode === ownerFace && Math.abs(door.width - door.height) < 1 &&
-                       door.right > face.right - 1 && door.bottom > face.bottom - 1 && door.left > face.left + face.width / 2;
-      /* Signed out, the way in stands where the face does, as big, a
-         rounded square (it stood under
-         the language until then). */
+      out.faceInMenu = !ownerFace.hidden && !!ownerFace.closest('#sideDrawer .drawer-head');
       ownerAvatar.hidden = true; placeOwnerBtn();
-      { const inB = ownerBtn.getBoundingClientRect(), fB = ownerFace.getBoundingClientRect();
-        out.doorHome = ownerBtn.parentNode === ownerFace && !ownerFace.hidden && ownerBtn.classList.contains('as-face') &&
-                       Math.abs(inB.width - fB.width) < 1.5 && Math.abs(inB.height - fB.height) < 1.5 && parseFloat(getComputedStyle(ownerBtn).borderTopLeftRadius) > 2; }
+      out.doorInMenu = ownerFace.hidden && ownerBtn.classList.contains('drawer-row') && !!ownerBtn.closest('#sideDrawer');
       ownerBtn.hidden = doorWas; placeOwnerBtn();
 
       /* 4, 7: the marks. */
@@ -8473,7 +8466,7 @@
     check('the stretch into an entry holds its head, its corner and line between, every way round', r.legRule && !r.short.length, JSON.stringify(r.short.slice(0, 8)));
     check('a step between facing ports turns halfway, unless the head needs more', !r.grew.length, JSON.stringify(r.grew.slice(0, 8)));
     check('carried, the long stretch grows and a short stub at the other entry stays', r.stubStays);
-    check('Save is square, the way out is a square over the face\'s corner, and the way in stands where the face does', r.saveSquare && r.doorOnFace && r.doorHome, JSON.stringify(r));
+    check('Save is square; the account\'s face heads the side menu, and the way in or out is a row of it', r.saveSquare && r.faceInMenu && r.doorInMenu, JSON.stringify(r));
     check('the reading button, the kinds in My files and the hops wear their new marks', r.rubyFace && r.fileMarks && r.hopsMark, JSON.stringify(r));
     check('the background\'s colours are squares: one is the field\'s colour, a second makes a gradient', r.bgKeeps);
     check('a picked connector\'s end is its own grip, shaped as its head or dashed without one', r.endIsGrip);
@@ -8827,12 +8820,15 @@
       seatUnderGlows();
       const face = underGlowLayer.querySelector('.under-glow');
       out.glow = face ? getComputedStyle(face).filter : '';
-      deselect(); await wait(30);
+      deselect(); await wait(200);
 
-      /* Its ports are an entry's strips on the sides of its square, shown when pointed at. */
+      /* Its ports are an entry's strips round its dot, shown when pointed at or picked. */
       nodeControlsOn(dot);
       const pts = [...document.querySelectorAll(`.node[data-id="${dot}"] .split-port .node-handle-band`)];
       out.port = [pts.length, pts[0] ? getComputedStyle(pts[0]).opacity : ''];
+      selectNode(dot); await wait(40);
+      out.portPicked = pts[0] ? getComputedStyle(document.querySelector(`.node[data-id="${dot}"] .split-port .node-handle-band`)).opacity : '';
+      deselect(); await wait(30);
 
       /* A character's card and its line at the rim's weight. */
       const widths = id => {
@@ -8856,8 +8852,8 @@
     });
     check('a picked split steps nothing else back', r.dimmed === 0, String(r.dimmed));
     check('…and glows as a picked line does', /drop-shadow|sel-halo/.test(r.glow), r.glow);
-    check('a split\'s ports are four strips round its square, shown only when pointed at',
-          r.port[0] === 4 && r.port[1] === '0', JSON.stringify(r.port));
+    check('a split\'s ports are four strips round its dot, shown when it is picked or pointed at',
+          r.port[0] === 4 && r.port[1] === '0' && +r.portPicked > 0, JSON.stringify(r.port.concat(r.portPicked)));
     check('a character\'s card and its line are as heavy as the portrait\'s rim, at any weight',
           r.plain.every(w => Math.abs(w - r.plain[0]) < 0.01) && r.heavy.every(w => Math.abs(w - r.heavy[0]) < 0.01) && r.heavy[0] > r.plain[0],
           JSON.stringify([r.plain, r.heavy]));
@@ -9563,11 +9559,13 @@
       });
       rebuildChart(); await wait(80); nodeControlsOn('pq2');
       const pn = nodes.get('pq2'), mx = pn.x + pn.w / 2, my = pn.y + pn.h / 2;
-      /* Each strip lies on its side of the square, and is taken hold of outside it. */
+      /* Each strip stands on its side just clear of the dot, and is taken hold of outside the square. */
+      const dotR = +document.querySelector('.node[data-id="pq2"] .bio-ring').getAttribute('r');
       out.split = [...document.querySelectorAll('.node[data-id="pq2"] .split-port')].map(h => {
         const band = h.querySelector('.node-handle-band').getBBox(), hit = h.querySelector('.node-handle-hit').getBBox();
-        const bx = band.x + band.width / 2, by = band.y + band.height / 2;
-        const onSide = Math.abs(Math.abs(bx - mx) - pn.w / 2) < 0.01 || Math.abs(Math.abs(by - my) - pn.h / 2) < 0.01;
+        const side = h.dataset.side;
+        const near = {top: my - (band.y + band.height), bottom: band.y - my, left: mx - (band.x + band.width), right: band.x - mx}[side];
+        const onSide = near > dotR && near < dotR + 1;
         const outside = hit.x >= pn.x + pn.w - 0.01 || hit.x + hit.width <= pn.x + 0.01 || hit.y >= pn.y + pn.h - 0.01 || hit.y + hit.height <= pn.y + 0.01;
         return onSide && outside;
       }).join();
@@ -9586,7 +9584,7 @@
     check('…a line drawn to the other border near it takes the nearest port open there, and its own border may still share it', out.ringPick === 1 && out.samePick === 0, JSON.stringify(out));
     check('…the corner grips are drawn over the tabs', out.gripsLast, JSON.stringify(out));
     check('…each border\'s port dots wear its colour, and grown they do not reach the next border\'s', out.dotInks === 'rgb(32, 36, 43)|rgb(42, 157, 143)' && out.apart, JSON.stringify(out));
-    check('a split\'s ports are four strips on the sides of its square, taken hold of outside it', out.split === 'true,true,true,true', JSON.stringify(out));
+    check('a split\'s ports are four strips on its sides just clear of the dot, taken hold of outside its square', out.split === 'true,true,true,true', JSON.stringify(out));
     check('…and the port a line is drawn from stays lit until it is let go, with no pointer over it', out.drawnFrom && out.letGo, JSON.stringify(out));
   });
   await scenario("past a split, a child is kin to its parent alone and the parent to every child", async () => {
@@ -9602,4 +9600,26 @@
     });
     check('a child past a split lights its parent and not its siblings', out.child === 'skP skA', JSON.stringify(out));
     check('…and the parent lights every child past it', out.parent === 'skP skA skB', JSON.stringify(out));
+  });
+
+  await scenario("every crossing gets one arch, never two, beside a head too", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const X = 47000, Y = 47000, out = [];
+      for(const d of [12, 16, 30, 60]){
+        applyEdit(() => {
+          ['ho1', 'ho2', 'ho3', 'ho4'].forEach(id => { const i = workingNodes.findIndex(n => idOf(n) === id); if(i >= 0) workingNodes.splice(i, 1); });
+          workingNodes.push(['ho1', 'A', null, null, null, null, {pos: [X, Y]}]);
+          workingNodes.push(['ho2', 'A', 'ho1', null, null, null, {pos: [X, Y + 300]}]);
+          workingNodes.push(['ho3', 'L', null, null, null, null, {pos: [X - 300, Y + 150]}]);
+          workingNodes.push(['ho4', '3', 'ho3', null, null, null, {pos: [X + d, Y + 150]}]);
+        });
+        drawnEdges = new Map(); routeLast = null; rebuildChart(); await wait(120);
+        const arches = hoppedLines.filter(h => /^ho/.test(h.line.from)).map(h => h.line.from + ':' + h.list.length);
+        out.push(d + '=' + arches.join('+'));
+      }
+      return out;
+    });
+    check('two lines that cross get exactly one arch between them, the level one where it has room, else the upright one over the head',
+          out.every(s => /=ho[13]:1$/.test(s)) && out[0].endsWith('ho1:1') && out[3].endsWith('ho3:1'), JSON.stringify(out));
   });

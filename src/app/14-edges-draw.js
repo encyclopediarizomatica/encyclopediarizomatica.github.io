@@ -588,10 +588,11 @@ function flushPendingCallouts(){
    lengthens and shortens like a real connector. */
 
 /* Hops: where two connectors truly cross, one arches over the other. Only at a
-   real crossing at a fair angle (HOP_MIN_ANGLE), on straight legs clear of
-   turns, heads and the crossed line's ends; crossings an arch apart share one. */
+   real crossing at a fair angle (HOP_MIN_ANGLE), on a straight leg; near a
+   turn or a head the arch is smaller; crossings an arch apart share one. */
 const HOP_R = 4.5, HOP_R_DOUBLE = 6;
 const HOP_MIN_ANGLE = 35;          // degrees between the two lines
+const HOP_R_LEAST = 1.5;           // the smallest arch drawn where a whole one has no room
 let hoppedLines = [];
 /* A route's points without repeats and without those on a straight run between
    their neighbours: such a point is no turn, and a crossing beside it must not be kept off it. */
@@ -668,7 +669,6 @@ function planeRankOf(style){ return style && style.plane === 'front' ? 1 : style
 function drawHops(lines){
   hoppedLines = [];
   if(!lines.length) return;
-  const own = new Set(lines.map(l=> calloutEdgeKey(l.from, l.to)));
   /* What can be crossed: every line on the chart as drawn, the merges'
      lineages and arrows as well as the ordinary ones. */
   const crossed = [];
@@ -693,26 +693,21 @@ function drawHops(lines){
   };
   crossed.forEach(c=> bandsOf(c.a, c.b).forEach(k=>{ if(!bands.has(k)) bands.set(k, []); bands.get(k).push(c); }));
   const cosMin = Math.cos((90 - HOP_MIN_ANGLE) * Math.PI / 180);
-  /* First where every line would hop; an upright line gives way to a level
-     one only where the level one does hop, so no square crossing is left
-     without an arch. */
-  const spot = (k, x)=> k + '|' + Math.round(x.x * 2) + '|' + Math.round(x.y * 2);
-  const hopped = new Set();
-  const plans = lines.map(line=>{
+  /* Every crossing each line could hop, with the widest arch that has room
+     there: a crossing close to a turn or a head still gets a smaller one. */
+  const cands = [];
+  lines.forEach(line=>{
     const key = calloutEdgeKey(line.from, line.to);
     const r = isDoubleDash(line.style) ? HOP_R_DOUBLE : HOP_R;
-    const legs = [];
     hopSegments(line).forEach(seg=>{
       // Level or upright to within half a unit: a route rounded off its grid still is.
       const level = Math.abs(seg.b.y - seg.a.y) < 0.5, upright = !level && Math.abs(seg.b.x - seg.a.x) < 0.5;
       if(!level && !upright) return;
-      /* Clear of the turn at either end, and of the line's own ends; the
-         drawn line already stops where a head begins. */
+      // Clear of the turn at either end; the drawn line already stops where a head begins.
       const clearA = seg.first ? 1 : line.cornerR;
       const clearB = seg.last ? 1 : line.cornerR;
-      const keepA = clearA + r + 1, keepB = clearB + r + 1;
-      if(seg.len <= keepA + keepB) return;
-      const seen = new Set(), here = [];
+      if(seg.len <= clearA + clearB + 2 * HOP_R_LEAST + 2) return;
+      const seen = new Set();
       bandsOf(seg.a, seg.b).forEach(k=> (bands.get(k) || []).forEach(c=>{
         if(seen.has(c) || c.key === key) return;
         seen.add(c);
@@ -720,52 +715,55 @@ function drawHops(lines){
         const x = segCross(seg.a, seg.b, c.a, c.b, true);
         if(!x) return;
         const along = x.t * seg.len;
-        if(along < keepA || seg.len - along < keepB) return;
+        const room = Math.min(r, along - clearA - 1, seg.len - along - clearB - 1);
+        if(room < HOP_R_LEAST) return;
         // At a fair angle: |sin| between the two at least that of HOP_MIN_ANGLE.
         const cos = Math.abs(((seg.b.x - seg.a.x) * (c.b.x - c.a.x) + (seg.b.y - seg.a.y) * (c.b.y - c.a.y)) / (seg.len * c.len));
         if(cos > cosMin) return;
-        // Clear of the crossed line's ends, and of its heads where it has them.
-        const onC = c.at + x.u * c.len, cs = edgeStyleFor(c.from, c.to);
-        if(onC < (cs.arrowIn ? ARROW_LEN : 0) + r + 1 || c.total - onC < (cs.arrow ? ARROW_LEN : 0) + r + 1) return;
-        /* Who goes over: a line set in front of the other, else the level
-           one of two that could both hop; an upright line hops only over
-           one that cannot. */
-        const ahead = planeRankOf(line.style) - planeRankOf(edgeStyleFor(c.from, c.to));
-        if(ahead < 0) return;
-        let yields = false;
-        if(!ahead && upright){
-          const other = own.has(c.key) && lines.find(l=> calloutEdgeKey(l.from, l.to) === c.key);
-          const otherLevel = Math.abs(c.b.y - c.a.y) < 0.5;
-          if(other && otherLevel) yields = true;
-          else if(!other && Math.abs(c.b.y - c.a.y) < Math.abs(c.b.x - c.a.x)) return;
-        }
-        here.push({s: along, x: x.x, y: x.y, over: c, yields: yields ? spot(c.key + '>' + key, x) : null});
-        if(!yields) hopped.add(spot(key + '>' + c.key, x));
+        // On the crossed line, a head included, not where it meets an entry.
+        const onC = c.at + x.u * c.len;
+        if(onC < 1 || c.total - onC < 1) return;
+        /* Over a head, the arch bulges away from it rather than into it. */
+        const cs = edgeStyleFor(c.from, c.to), bulge = level ? {x: 0, y: -1} : {x: 1, y: 0};
+        const tip = cs.arrow && c.total - onC < ARROW_LEN + r ? c.b : cs.arrowIn && onC < ARROW_LEN + r ? c.a : null;
+        const flip = !!tip && (tip.x - x.x) * bulge.x + (tip.y - x.y) * bulge.y > 0;
+        cands.push({line, key, other: c.key, over: c, seg, level, clearA, clearB, s: along, x: x.x, y: x.y, flip,
+                    room, full: room > r - 0.01, rank: planeRankOf(line.style) - planeRankOf(edgeStyleFor(c.from, c.to))});
       }));
-      if(here.length) legs.push({seg, level, clearA, clearB, here});
     });
-    return {line, r, legs};
   });
-  plans.forEach(({line, r, legs})=>{
+  /* One arch to a crossing, never two: of the two lines, the one in front,
+     else the one with room for a whole arch, else the level one. A line
+     whose partner cannot hop there hops alone. */
+  const better = (a, b)=> a.rank !== b.rank ? a.rank > b.rank : a.full !== b.full ? a.full :
+    a.level !== b.level ? a.level : a.room !== b.room ? a.room > b.room : a.key < b.key;
+  const wins = cands.filter(a=>{
+    const b = cands.find(q=> q.key === a.other && q.other === a.key && Math.abs(q.x - a.x) < 2 && Math.abs(q.y - a.y) < 2);
+    return !b || better(a, b);
+  });
+  const byLine = new Map();
+  wins.forEach(w=>{ if(!byLine.has(w.line)) byLine.set(w.line, []); byLine.get(w.line).push(w); });
+  byLine.forEach((mine, line)=>{
+    const r = isDoubleDash(line.style) ? HOP_R_DOUBLE : HOP_R;
     const hops = [];
-    legs.forEach(({seg, level, clearA, clearB, here: all})=>{
-      const here = all.filter(h=> !h.yields || !hopped.has(h.yields));
-      if(!here.length) return;
-      // Crossings an arch apart share one.
-      here.sort((p, q)=> p.s - q.s);
+    [...new Set(mine.map(w=> w.seg))].forEach(seg=>{
+      const here = mine.filter(w=> w.seg === seg).sort((p, q)=> p.s - q.s);
+      // Crossings an arch apart share one, as wide as the narrowest has room for.
       let group = [here[0]];
-      const flush = ()=> hops.push({seg, level, clearA, clearB, from: group[0], to: group[group.length - 1], over: group.map(g=> g.over)});
+      const flush = ()=> hops.push({seg, level: group[0].level, clearA: group[0].clearA, clearB: group[0].clearB,
+        from: group[0], to: group[group.length - 1], over: group.map(g=> g.over), r: Math.min(...group.map(g=> g.room)),
+        flip: group.some(g=> g.flip)});
       for(let i = 1; i < here.length; i++){
         if(here[i].s - group[group.length - 1].s < 2 * r + 3) group.push(here[i]);
         else { flush(); group = [here[i]]; }
       }
       flush();
     });
-    if(hops.length) seatHops(line, hops, r);
+    seatHops(line, hops, r);
   });
 }
 /* Writes each hop into the line's own path, bulging up for a level line and
-   right for an upright one. */
+   right for an upright one, or the other way over an arrowhead. */
 function seatHops(line, hops, r){
   /* A line a carry moved by a transform is written in its own space,
      where it stands as it was drawn (shiftCarriedDrawing). */
@@ -779,12 +777,13 @@ function seatHops(line, hops, r){
   hops.forEach(h=>{
     const seg = h.seg;
     const ux = (seg.b.x - seg.a.x) / seg.len, uy = (seg.b.y - seg.a.y) / seg.len;
-    const nx = h.level ? 0 : 1, ny = h.level ? -1 : 0;
+    const way = h.flip ? -1 : 1, nx = h.level ? 0 : way, ny = h.level ? -way : 0;
     const at = (s, up)=> ({x: seg.a.x + ux * s + nx * (up || 0), y: seg.a.y + uy * s + ny * (up || 0)});
-    const a = Math.min(h.from.s, h.to.s) - r, b = Math.max(h.from.s, h.to.s) + r;
+    const hr = h.r || r;
+    const a = Math.min(h.from.s, h.to.s) - hr, b = Math.max(h.from.s, h.to.s) + hr;
     const m = (a + b) / 2, rx = (b - a) / 2;
-    const cmds = ` L${f(at(a))} C${f(at(a, r * K))} ${f(at(m - rx * K, r))} ${f(at(m, r))}`
-               + ` C${f(at(m + rx * K, r))} ${f(at(b, r * K))} ${f(at(b))}`;
+    const cmds = ` L${f(at(a))} C${f(at(a, hr * K))} ${f(at(m - rx * K, hr))} ${f(at(m, hr))}`
+               + ` C${f(at(m + rx * K, hr))} ${f(at(b, hr * K))} ${f(at(b))}`;
     let onLeg = null;
     if(line.wave){
       // The fade has to fit on the leg, or it would end at a corner.

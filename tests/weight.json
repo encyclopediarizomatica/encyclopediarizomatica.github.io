@@ -1,7 +1,7 @@
 {
   "$comment": "What a reader downloads, gzipped, in bytes, and every change of it with why. Read and written by tools/weight.py; held by tests/build_guard.py both ways (see tools/weight.py).",
-  "reader": 229133,
-  "page": 21198,
+  "reader": 230322,
+  "page": 21446,
   "ledger": [
     {
       "date": "2026-11-21",
@@ -315,6 +315,20 @@
       "reader": 229133,
       "page": 21198,
       "why": "0.46.3–0.46.4: a grown picture as large as its body lets it, the English flag pair, a switch glowing with its lever, small borders keeping their dashes and waves"
+    },
+    {
+      "date": "2026-12-30",
+      "version": "0.47.2",
+      "reader": 229649,
+      "page": 21408,
+      "why": "0.47.2 (list, 2026-12-30): the side menu every reader opens (its key, rows and open/close) and still pictures during a carry of many; the drawer is read by readers, so not lazy"
+    },
+    {
+      "date": "2026-12-30",
+      "version": "0.47.3",
+      "reader": 230322,
+      "page": 21446,
+      "why": "0.47.3 (list, 2026-12-30): one arch per crossing chosen for both lines, the theme and file rows of the side menu, a tag menu's names running past; all drawn or opened by readers, so not lazy"
     }
   ]
 }

@@ -185,6 +185,32 @@ function carryDrew(key, ms){
   b.st.needs.set(key, ms);
   b.st.drewAt.set(key, b.st.passNo);
 }
+/* Moving pictures stand still while many entries are carried, and play
+   again at the drop. */
+function holdCarriedPictures(st){
+  if(!st || st.picturesHeld || st.members.length < 2) return;
+  st.picturesHeld = true;
+  const held = [];
+  st.members.forEach(m=>{
+    const g = m.g || nodeLayer.querySelector(`[data-id="${cssEscape(m.id)}"]`);
+    if(!g) return;
+    g.querySelectorAll('image[data-src]').forEach(img=>{
+      if(img.dataset.anim ? !img.dataset.playing : !pictureMoves(img.dataset.src)) return;
+      const was = img.getAttribute('href');
+      held.push([img, was]);
+      stillFrameOf(img.dataset.src, (url)=>{
+        if(url && nodeDragState === st){ img.setAttribute('href', url); img.setAttributeNS('http://www.w3.org/1999/xlink', 'href', url); }
+      });
+    });
+  });
+  st.picturesHeld = held;
+}
+function releaseCarriedPictures(st){
+  const held = st && Array.isArray(st.picturesHeld) ? st.picturesHeld : null;
+  if(!held) return;
+  st.picturesHeld = true;
+  held.forEach(([img, was])=>{ img.setAttribute('href', was); img.setAttributeNS('http://www.w3.org/1999/xlink', 'href', was); });
+}
 /* A carry of everything moves the drawing, not the lines in it (carryPlate):
    one transform a frame, nothing drawn until the drop. */
 function carryPlate(st){
@@ -857,7 +883,7 @@ function shiftCarriedDrawing(old, c, T, ck, hopLines){
   moveDrawing(old, c, T);
   c.sigD = null;
   const move = list=> list && list.map(q=> ({x: q.x + T.x, y: q.y + T.y}));
-  if(c.hop) hopLines.push(Object.assign({}, c.hop, {pts: move(c.hop.pts), off: T}));
+  if(c.hop) hopLines.push(Object.assign({}, c.hop, {pts: move(c.hop.pts), hopPts: move(c.hop.hopPts), off: T}));
   carryShifts.set(ck, T);
 }
 function carryStash(portRec, style){

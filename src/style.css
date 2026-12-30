@@ -251,10 +251,11 @@
   .ink-stroke{fill:none;stroke:var(--ink);stroke-opacity:0.82;stroke-linecap:round;stroke-linejoin:round;}
   /* A stroke a frame took with the entries glows as they do. */
   .ink-stroke.ink-picked{filter:drop-shadow(0 0 2.2px rgba(194,59,34,0.95)) drop-shadow(0 0 7px rgba(194,59,34,0.5));}
-  body.ink-pen:not(.read-only) svg#canvas, body.ink-pen:not(.read-only) svg#canvas *{cursor:crosshair !important;}
-  body.ink-eraser:not(.read-only) svg#canvas, body.ink-eraser:not(.read-only) svg#canvas *{
-    cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='8.5' fill='white' fill-opacity='0.5' stroke='%23333' stroke-width='1.2'/%3E%3C/svg%3E") 10 10, cell !important;
-  }
+  /* The tool in the hand is the pointer: the pencil by its point, the eraser by its edge. */
+  body.ink-pen:not(.read-only) svg#canvas, body.ink-pen:not(.read-only) svg#canvas *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linejoin='round' stroke-linecap='round'%3E%3Cg stroke='white' stroke-width='4'%3E%3Cpath d='M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z'/%3E%3Cpath d='M14.2 6.4l3.4 3.4M4 20l4.6-1.2'/%3E%3C/g%3E%3Cg stroke='%23222' stroke-width='1.7' fill='white'%3E%3Cpath d='M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z'/%3E%3Cpath d='M14.2 6.4l3.4 3.4M4 20l4.6-1.2'/%3E%3C/g%3E%3C/svg%3E") 4 20, crosshair !important;}
+  body.ink-eraser:not(.read-only) svg#canvas, body.ink-eraser:not(.read-only) svg#canvas *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linejoin='round' stroke-linecap='round'%3E%3Cg stroke='white' stroke-width='4'%3E%3Cpath d='M8.5 19.5L3.8 14.8a1.8 1.8 0 0 1 0-2.6l8.4-8.4a1.8 1.8 0 0 1 2.6 0l5.4 5.4a1.8 1.8 0 0 1 0 2.6l-8.2 8.2'/%3E%3Cpath d='M8.5 19.5H20M8.6 9.4l6 6'/%3E%3C/g%3E%3Cg stroke='%23222' stroke-width='1.7' fill='white'%3E%3Cpath d='M8.5 19.5L3.8 14.8a1.8 1.8 0 0 1 0-2.6l8.4-8.4a1.8 1.8 0 0 1 2.6 0l5.4 5.4a1.8 1.8 0 0 1 0 2.6l-8.2 8.2'/%3E%3Cpath d='M8.5 19.5H20M8.6 9.4l6 6'/%3E%3C/g%3E%3C/svg%3E") 6 17, cell !important;}
+  body.ink-pen:not(.read-only) svg#canvas.grabbing, body.ink-pen:not(.read-only) svg#canvas.grabbing *,
+  body.ink-eraser:not(.read-only) svg#canvas.grabbing, body.ink-eraser:not(.read-only) svg#canvas.grabbing *{cursor:grabbing !important;}
   body.ink-pen:not(.read-only) svg#canvas, body.ink-eraser:not(.read-only) svg#canvas{touch-action:none;}
   /* The owner's way in, on the published site only (see 36-site-owner.js).
      Quiet on purpose: every reader sees it, and nearly none of them are
@@ -275,14 +276,8 @@
   .owner-avatar{width:26px;height:26px;border-radius:50%;flex:0 0 auto;display:block;
     border:1px solid var(--line);background:var(--panel-2);object-fit:cover;}
   .owner-avatar[hidden]{display:none;}
-  /* The face, with the way out as a square over its lower right corner. */
-  .owner-face{position:relative;margin-left:10px;flex:0 0 auto;display:inline-block;line-height:0;}
+  .owner-face{flex:0 0 auto;display:inline-block;line-height:0;}
   .owner-face[hidden]{display:none;}
-  .owner-face > .owner-btn{position:absolute;right:-4px;bottom:-4px;margin:0;padding:0;
-    width:16px;height:16px;border-radius:3px;background:var(--panel);}
-  .owner-face > .owner-btn svg{width:11px;height:11px;}
-  .owner-face > .owner-btn.as-face{position:static;width:26px;height:26px;border-radius:6px;background:transparent;}
-  .owner-face > .owner-btn.as-face svg{width:15px;height:15px;}
   /* Everything that writes to the chart is hidden outright in a read-only
      view rather than left visible and failing on click. Reading, search,
      tag filters, language tabs and the bio cards all stay. */
@@ -387,18 +382,12 @@
     .topbar > .icon-btn svg{width:19px;height:19px;}
     /* The keys stand in groups: how it looks, what is read, what is made,
        the files, and about. */
-    #studioToggle, #filesToggle, #aboutToggle{margin-left:10px;}
+    #studioToggle, #filesToggle, .topbar > .menu-toggle{margin-left:10px;}
     .search-wrap{flex:1 1 280px;max-width:440px;margin-left:auto;}
     .search-wrap input{padding:10px 12px 10px 34px;border-radius:8px;font-size:13px;}
     .search-wrap svg{left:12px;top:12px;}
     .topbar-stats{display:flex;flex-direction:column;align-items:flex-start;line-height:1.35;}
-    .owner-avatar{width:40px;height:40px;}
-    .owner-face{margin-left:2px;}
     .save-btn{width:40px;height:40px;border-radius:8px;}
-    .owner-face > .owner-btn{width:18px;height:18px;}
-    .owner-face > .owner-btn svg{width:12px;height:12px;}
-    .owner-face > .owner-btn.as-face{width:40px;height:40px;border-radius:9px;}
-    .owner-face > .owner-btn.as-face svg{width:20px;height:20px;}
     /* A message in the pill stays at the end of the tool row so a long one
        does not push Save to a new line; cut short, its full text is the
        title. */
@@ -407,11 +396,45 @@
     .save-state .save-text{overflow:hidden;text-overflow:ellipsis;min-width:0;}
     body.read-only .save-state{position:static;max-width:none;padding:5px 11px;}
   }
-  /* The language over the account's way in or out. */
-  .tb-account{display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 auto;}
-  .tb-account .icon-btn.lang-toggle{width:34px;height:20px;border-radius:5px;}
-  .tb-account .owner-btn{margin-left:0;padding:2px 8px;}
-  .tb-account .owner-btn svg{width:14px;height:14px;}
+  /* The side menu, as a phone's navigation drawer: a veil, a sheet from the
+     right, rows of an icon and its words, the one under the hand a pill. */
+  .menu-toggle{flex:0 0 auto;}
+  .menu-toggle.on{color:var(--accent);border-color:var(--accent);}
+  .side-scrim{position:fixed;inset:0;z-index:89;background:rgba(10,14,20,0.32);animation:scrim-in .18s ease;}
+  .side-drawer{
+    position:fixed;top:0;right:0;bottom:0;z-index:90;width:min(300px, 86vw);box-sizing:border-box;
+    display:flex;flex-direction:column;gap:2px;padding:10px 8px;overflow-y:auto;
+    background:var(--panel);border-left:1px solid var(--line);box-shadow:-8px 0 28px rgba(0,0,0,0.18);
+    font-family:'IBM Plex Sans',system-ui,sans-serif,'Noto Color Emoji';
+    animation:drawer-in .2s cubic-bezier(.2,.7,.3,1);
+  }
+  @keyframes drawer-in{from{transform:translateX(100%);}to{transform:none;}}
+  @keyframes scrim-in{from{opacity:0;}to{opacity:1;}}
+  @media (prefers-reduced-motion: reduce){ .side-drawer, .side-scrim{animation:none;} }
+  .drawer-head{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 8px 10px 12px;
+    border-bottom:1px solid var(--line);margin-bottom:6px;}
+  .drawer-head .owner-avatar{width:34px;height:34px;}
+  .drawer-who{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-size:14px;font-weight:600;color:var(--ink);}
+  .drawer-close{flex:0 0 auto;width:34px;height:34px;border:none;border-radius:50%;background:none;
+    color:var(--ink-dim);font-size:22px;line-height:1;cursor:pointer;}
+  .drawer-close:hover{background:var(--panel-2);color:var(--ink);}
+  .side-drawer .drawer-row{
+    display:flex;align-items:center;gap:16px;width:100%;min-height:44px;box-sizing:border-box;
+    margin:0;padding:0 16px;border:none;border-radius:22px;background:none;
+    color:var(--ink);font:inherit;font-size:14px;letter-spacing:0;text-transform:none;text-align:left;
+    cursor:pointer;line-height:1.2;
+  }
+  .side-drawer .drawer-row[hidden]{display:none;}
+  .side-drawer .drawer-row:hover, .side-drawer .drawer-row:focus-visible{background:var(--panel-2);}
+  .side-drawer .drawer-row.on, .side-drawer .drawer-row[aria-pressed="true"]{background:rgba(194,59,34,0.12);color:var(--accent);}
+  .side-drawer .drawer-row > svg{width:20px;height:20px;flex:0 0 20px;color:var(--ink-dim);}
+  .side-drawer .drawer-row .lang-flag{width:20px;flex:0 0 20px;text-align:center;font-size:15px;}
+  .drawer-label{flex:1 1 auto;min-width:0;}
+  .drawer-value{flex:0 0 auto;color:var(--ink-faint);font-size:12.5px;}
+  .side-drawer .owner-btn.signed-in, .side-drawer .owner-btn.signed-in > svg{color:var(--accent);}
+  .drawer-sep{border:none;border-top:1px solid var(--line);margin:6px 8px;}
+  .file-popover.lang-menu{z-index:120;}
   /* The second row: the width of the bar, thin, under a hairline. */
   /* A size up on a computer: at 26 by
      24 the tools read as small beside the bar above them. */
@@ -444,8 +467,6 @@
   .hex-reset.pipette-reset{margin-left:-4px;align-self:center;}
   .hex-reset.pipette-reset[hidden]{display:none;}
   /* The look on trial, worn or not (54-trial-look.js). */
-  .topbar > .icon-btn.skin-toggle{width:auto;padding:0 9px;font-size:11px;}
-  @media (max-width: 720px){ .topbar > .icon-btn.skin-toggle{width:34px;padding:0;font-size:8.5px;} }
 
   /* ---------- Main area ---------- */
   /* No browser text selection on the canvas: nothing there is copyable text
@@ -913,7 +934,7 @@
   svg.connector-dragging .node-handle-band{opacity:0.16;}
   .node-handle:hover .node-handle-band{opacity:0.6;}
   svg.connector-dragging .node-handle.drop-target .node-handle-band{opacity:0.9;}
-  body.touch-input .node-split.selected .node-handle-band{opacity:0.16;}
+  .node-split.selected .node-handle-band{opacity:0.3;}
   /* The port a line is being drawn from stays lit, with no pointer over it
      on a touch screen (beginConnectorDrag). */
   .node .node-handle.drawn-from .node-handle-band{opacity:0.9;}
@@ -1182,7 +1203,8 @@
     transform-box:fill-box;transform-origin:center;transition:transform 90ms ease-out;
   }
   .amalgam-bead.bead-carried, .node-split.dragging > circle:not(.split-hit):not(.node-hover-pad),
-  .node-split:hover > circle:not(.split-hit):not(.node-hover-pad){transform:scale(1.6);} /* SPLIT_HOVER_GROW */
+  /* A split in focus keeps its size, so its ports stay in sight. */
+  .node-split:not(.selected):hover > circle:not(.split-hit):not(.node-hover-pad){transform:scale(1.6);} /* SPLIT_HOVER_GROW */
   body.read-only .node-split:hover > circle:not(.split-hit):not(.node-hover-pad){transform:none;}
 
 
@@ -1237,7 +1259,6 @@
   }
   .side-tab.shutting:not(.open) .side-tab-body{visibility:visible;pointer-events:none;
     animation:side-tab-fall 0.18s ease-in forwards;}
-  .side-tab.shutting:not(.open) .side-tab-handle{z-index:1;}
   @keyframes side-tab-fall{
     from{clip-path:inset(-24px -24px -24px 0);}
     to{clip-path:inset(0 100% calc(100% - var(--side-tab-len)) 0);}
@@ -1279,8 +1300,8 @@
   }
   /* An open drawer and its tab are one thing: the tab takes the drawer's
      ground and covers the rule between them, the way the tab of a folder
-     is part of the folder. */
-  .side-tab.open .side-tab-handle{
+     is part of the folder, until the drawer has gone back into it. */
+  .side-tab.open .side-tab-handle, .side-tab.shutting .side-tab-handle{
     background:var(--panel);width:26px;z-index:1;border-right:none;
     border-radius:0;box-shadow:none;
   }
@@ -1553,13 +1574,14 @@
   .tag-shape.tag-shape-special{cursor:help;}
   /* However long its name, a tag is cut short with an ellipsis; pointed at
      or tapped, its words run past (runTagWords). */
-  .tag-shape{max-width:180px;box-sizing:border-box;}
-  .tag-shape > .tag-text{min-width:0;overflow:hidden;text-overflow:ellipsis;}
-  .tag-shape > .tag-text.running, .legend-item .name .tag-text.running{text-overflow:clip;}
-  .tag-text.running > .tag-run{display:inline-block;animation:tag-run var(--tag-run-s, 3s) ease-in-out infinite;}
-  .tag-text.run-once > .tag-run{animation-iteration-count:1;}
+  .tag-shape{max-width:110px;box-sizing:border-box;}
+  .tag-shape > .tag-text{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .tag-menu button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;}
+  .tag-shape > .tag-text.running, .legend-item .name .tag-text.running, .tag-menu button.running{text-overflow:clip;}
+  .running > .tag-run{display:inline-block;animation:tag-run var(--tag-run-s, 3s) ease-in-out infinite;}
+  .run-once > .tag-run{animation-iteration-count:1;}
   @keyframes tag-run{0%, 15%{transform:translateX(0);} 50%, 65%{transform:translateX(var(--tag-run));} 100%{transform:translateX(0);}}
-  @media (prefers-reduced-motion: reduce){ .tag-text.running > .tag-run{animation:none;} .tag-text.running{text-overflow:ellipsis;} }
+  @media (prefers-reduced-motion: reduce){ .running > .tag-run{animation:none;} .tag-text.running, .tag-menu button.running{text-overflow:ellipsis;} }
   .tag-menu button .tag-eye-star{display:inline-block;width:8px;height:8px;margin-right:4px;vertical-align:-0.5px;}
   .tag-chip{
     display:inline-flex;align-items:center;gap:4px;
@@ -1786,12 +1808,18 @@
 
   /* A language tab is a Tags-row chip whose name is typed: same face and
      size, no frame of its own. */
-  .lang-tab-chip .lang-tab-name{
-    background:none;border:none;padding:0;margin:0;outline:none;
-    font-family:'IBM Plex Mono',monospace,'Noto Color Emoji';font-size:10px;
+  .editor-field .lang-tab-chip input.lang-tab-name{
+    background:none;border:none;border-radius:0;padding:0;margin:0;outline:none;
+    font-family:'IBM Plex Mono',monospace,'Noto Color Emoji';font-size:10px;line-height:16px;
     color:var(--ink-dim);min-width:16px;
   }
   .lang-tab-chip:focus-within{border-color:var(--accent);}
+  .lang-tab-chip{position:relative;}
+  .lang-tab-face{display:none;position:absolute;left:4px;top:50%;transform:translateY(-50%);font-size:10px;pointer-events:none;}
+  .lang-tab-chip.flag-pair-shown .lang-tab-face{display:inline-grid;}
+  .editor-field .lang-tab-chip.flag-pair-shown input.lang-tab-name{color:transparent;}
+  .lang-tab-chip.refused{border-color:var(--danger, #c23b22);animation:lang-refused 0.3s 2;}
+  @keyframes lang-refused{25%{transform:translateX(-2px);}75%{transform:translateX(2px);}}
   .lang-tab-chip .lang-tab-name::placeholder{color:var(--ink-faint);}
   .lang-tab-chips:empty::before{content:'No tabs';}
   /* Locked styles the field, not the words: the text is drawn as it is
@@ -3497,6 +3525,14 @@
   .style-row .style-reroute:disabled{opacity:0.3;cursor:default;}
   .style-select.select-face{display:inline-flex;align-items:center;justify-content:space-between;gap:5px;
     background-image:none;padding:0 5px;text-align:left;}
+  /* A dressed select with no look of its own wears the inputs': never the browser's button. */
+  :where(.select-face:not(.style-select)){
+    font-family:'IBM Plex Mono',monospace,'Noto Color Emoji';font-size:12px;line-height:1.5;
+    background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:5px 9px;
+    transition:border-color .15s;
+  }
+  :where(.select-face:not(.style-select)):hover{border-color:var(--accent);}
+  :where(.select-face:not(.style-select)):focus-visible{outline:none;border-color:var(--accent);}
   .select-face:not(.style-select){display:inline-flex;align-items:center;justify-content:space-between;gap:5px;cursor:pointer;}
   .select-face-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .select-face .tb-caret{width:9px;height:6px;flex:0 0 auto;color:var(--ink-faint);}
@@ -4096,15 +4132,10 @@
        their columns rather than spilling into it. How many columns
        (--keys) is as many as fit beside the account (fitPhoneKeys). */
     .topbar::after{content:'';grid-row:2 / 4;grid-column:-3 / -2;}
-    /* The right-hand column: the language and the way in or out, and
-       under them Save — or, for a reader, the badge. */
-    .tb-account{grid-row:2;grid-column:-2 / -1;flex-direction:row;justify-self:end;}
-    .owner-face{grid-row:2;grid-column:-3 / -2;justify-self:end;margin-left:0;}
+    /* The right-hand column: the menu's key, and under it Save — or, for
+       a reader, the badge. */
+    .topbar > .menu-toggle{grid-row:2;grid-column:-2 / -1;justify-self:end;}
     .save-btn, .view-badge{grid-row:3;grid-column:-2 / -1;justify-self:end;margin-left:0;}
-    /* On the site a reader has both the badge and the owner's way in, and
-       beside the buttons there is room for one. The badge goes: no Save
-       button already says the same thing. */
-    body.read-only .view-badge:has(~ .tb-account .owner-btn:not([hidden])){display:none;}
     /* The status pill says why a save or an edit was refused, so it is
        given a row of its own while it has something to say rather than
        being cut to fit beside the buttons. */
@@ -4114,17 +4145,6 @@
     .save-state.show:not(.err){grid-row:3;grid-column:-2 / -1;justify-self:end;max-width:92px;
       padding:3px 8px;gap:5px;line-height:1.15;border-radius:10px;}
     .save-state.show:not(.err) ~ .save-btn{grid-column:-3 / -2;}
-    /* Signed in with a face: the face, with its way out, at the right
-       edge, Save at its left, and how the chart stands under the two, to
-       the right. The language, when there is
-       a choice of one, steps left of Save. */
-    .topbar:has(> .owner-face:not([hidden])) > .owner-face{grid-row:2;grid-column:-2 / -1;justify-self:end;align-self:center;}
-    .topbar:has(> .owner-face:not([hidden])) > .save-btn{grid-row:2;grid-column:-3 / -2;justify-self:end;}
-    .topbar:has(> .owner-face:not([hidden])) > .tb-account{grid-row:2;grid-column:-3 / -2;justify-self:end;margin-right:40px;}
-    .topbar:has(> .owner-face:not([hidden])) > .save-state.show:not(.err){grid-row:3;grid-column:-3 / -1;max-width:none;}
-    /* With no Save beside the face, the second row has no room left for the
-       language: it goes under, left of the badge. */
-    body.read-only .topbar:has(> .owner-face:not([hidden])) > .tb-account{grid-row:3;margin-right:0;}
     .topbar-stats{display:none;}
     /* The tools are a toolbar of their own, as on a wide screen: the
        bar's last row, its whole width, under a hairline. */

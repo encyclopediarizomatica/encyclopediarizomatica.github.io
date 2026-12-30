@@ -150,25 +150,21 @@ const SIGN_OUT_DOOR_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" aria-
 const ownerAvatar = document.getElementById('ownerAvatar');
 const ownerFace = document.getElementById('ownerFace');
 if(ownerAvatar) ownerAvatar.addEventListener('error', ()=>{ ownerAvatar.hidden = true; placeOwnerBtn(); });
-/* With a face, sign-out is a small square on its lower right corner; without,
-   it stands under the language as sign-in. */
-/* Signed out, sign-in stands where the face will, a rounded square. */
+/* The side menu's head: the face and who it is, or nobody yet. */
 function placeOwnerBtn(){
   if(!ownerFace || !ownerAvatar || !ownerBtn) return;
-  const onFace = !ownerAvatar.hidden;
-  const wayIn = !onFace && !ownerBtn.hidden && !ownerBtn.classList.contains('signed-in');
-  ownerFace.hidden = !(onFace || wayIn);
-  ownerBtn.classList.toggle('as-face', wayIn);
-  const home = document.querySelector('.tb-account');
-  if((onFace || wayIn) && ownerBtn.parentNode !== ownerFace) ownerFace.appendChild(ownerBtn);
-  else if(!onFace && !wayIn && home && ownerBtn.parentNode !== home) home.appendChild(ownerBtn);
+  ownerFace.hidden = ownerAvatar.hidden;
+  const who = document.getElementById('drawerWho');
+  const name = siteOwner || siteReader;
+  if(who) who.textContent = ownerBtn.hidden ? '' : name && name !== 'owner' ? name : name ? 'Signed in' : 'Not signed in';
 }
 function updateOwnerBtn(){
   if(!ownerBtn) return;
   // GitHub's sign-in will not open in a frame, and nobody signs in there.
   ownerBtn.hidden = !(ON_SITE && SITE_API) || EMBED || IN_FRAME;
   const who = siteOwner || siteReader;
-  ownerBtn.innerHTML = who ? SIGN_OUT_DOOR_SVG : GITHUB_MARK_SVG;
+  ownerBtn.innerHTML = (who ? SIGN_OUT_DOOR_SVG : GITHUB_MARK_SVG) +
+    `<span class="drawer-label">${who ? 'Sign out' : 'Sign in with GitHub'}</span>`;
   ownerBtn.setAttribute('aria-label', who ? 'Sign out' : 'Sign in');
   ownerBtn.classList.toggle('signed-in', !!who);
   if(ownerAvatar){

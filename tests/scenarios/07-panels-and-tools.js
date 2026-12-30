@@ -402,20 +402,20 @@
         .filter(e=> getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0);
       const off = kids.filter(e=>{ const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 0.5; })
         .map(e=> e.id || e.className);
-      const btns = [...document.querySelectorAll('.topbar > .icon-btn')].filter(e=> getComputedStyle(e).display !== 'none');
+      const btns = [...document.querySelectorAll('.topbar > .icon-btn:not(.menu-toggle)')].filter(e=> getComputedStyle(e).display !== 'none');
       return {off, scroll: document.documentElement.scrollWidth, width: innerWidth,
               rows: new Set(btns.map(b=> Math.round(b.getBoundingClientRect().top))).size,
-              /* The working keys on the left, the account, Save and the
-                 language on the right. */
+              /* The working keys on the left, the side menu's key and Save
+                 on the right. */
               left: Math.max(...btns.map(b=> b.getBoundingClientRect().right)) <=
-                    Math.min(...['.tb-account', '.save-btn'].map(q=> document.querySelector(q))
+                    Math.min(...['.menu-toggle', '.save-btn'].map(q=> document.querySelector(q))
                       .filter(e=> e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0)
                       .map(e=> e.getBoundingClientRect().left)) + 0.5,
               search: document.getElementById('searchInput').getBoundingClientRect().width};
     });
     check('every control in the bar is on the screen', bar.off.length === 0, bar.off.join(', '));
     check('the page is no wider than the phone', bar.scroll <= bar.width, `${bar.scroll} > ${bar.width}`);
-    check('the working keys stand in two rows at most, left of the account and Save', bar.rows <= 2 && bar.left, JSON.stringify(bar));
+    check('the working keys stand in two rows at most, left of the side menu\'s key and Save', bar.rows <= 2 && bar.left, JSON.stringify(bar));
     check('the search has room to be typed in', bar.search >= 120, `${bar.search}px`);
     // The view's place is shown on a phone too, on the screen and clear of the add button.
     const coord = await pp.evaluate(()=>{
@@ -794,7 +794,7 @@
     const held = window.open;
     window.open = (url)=>{ opened.push(String(url)); return {}; };
     try{ btn.onclick(); } finally { window.open = held; }
-    out.sign = {label: btn.getAttribute('aria-label'), mark: !!btn.querySelector('svg') && !btn.textContent.trim(), url: opened[0] || ''};
+    out.sign = {label: btn.getAttribute('aria-label'), mark: !!btn.querySelector('svg') && btn.textContent.trim() === 'Sign in with GitHub', url: opened[0] || ''};
     out.suggestNote = !!document.getElementById('suggestNote');
     out.stickerProse = !!document.querySelector('#stickerOverlay p, .sticker-hint');
     // A GIF is kept byte for byte, so it still moves.
@@ -821,7 +821,7 @@
      is not any more, and the JSON is the file it is. */
   check('…its exports are a row of four file icons, HTML, JSON, PNG and SVG, Import across the bottom',
         r.file.cols === 4 && r.file.pics.join() === 'HTML,JSON,PNG,SVG' && r.file.wide.includes('fileImport'), JSON.stringify(r.file));
-  check('there is one Sign in, and it asks for a reader\'s session',
+  check('there is one Sign in, GitHub\'s mark and its words, and it asks for a reader\'s session',
         r.sign.label === 'Sign in' && r.sign.mark && /\/login\?/.test(r.sign.url) && /as=reader/.test(r.sign.url), JSON.stringify(r.sign));
   check('Suggestions and Stickers carry no notes', !r.suggestNote && !r.stickerProse, JSON.stringify(r));
   check('a GIF sticker is kept byte for byte, so it moves', r.gif);
@@ -834,9 +834,9 @@
     const out = {};
     const pause = ms => new Promise(ok => setTimeout(ok, ms));
     const rect = id=> document.getElementById(id).getBoundingClientRect();
-    /* Export/Import and Stickers drop from their own buttons. */
+    /* Export/Import drops from the side menu's key, Stickers from its own. */
     document.getElementById('fileToggle').click(); await pause(100);
-    out.file = {pop: rect('filePopover'), btn: rect('fileToggle')};
+    out.file = {pop: rect('filePopover'), btn: rect('menuToggle')};
     document.getElementById('fileToggle').click();
     document.getElementById('filesToggle').click(); await pause(100);
     out.stick = {pop: rect('stickerOverlay'), btn: rect('filesToggle'),
@@ -906,7 +906,7 @@
     return out;
   });
   const near = (a, b)=> Math.abs(a - b) < 1.5;
-  check('Export/Import opens under its own button', near(r.file.pop.left, r.file.btn.left) && r.file.pop.top >= r.file.btn.bottom - 1,
+  check('Export/Import opens under the side menu\'s key', r.file.pop.right >= r.file.btn.left && r.file.pop.top >= r.file.btn.bottom - 1,
         JSON.stringify(r.file));
   check('Stickers is a menu under its own button, with a + to add, and its button shuts it',
         near(r.stick.pop.left, r.stick.btn.left) && r.stick.pop.top >= r.stick.btn.bottom - 1 && r.stick.plus === '+' &&
@@ -1626,7 +1626,7 @@
         const hs = window.__barHeights, lo = Math.min(...hs), hi = Math.max(...hs);
         return {gone: b.classList.contains('gone'), top: Math.round(svg.getBoundingClientRect().top),
                 gone2: b.classList.contains('gone2'), tools: shown('#toolRow'),
-                kept: shown('.brand') && shown('.search-wrap'), buttons: shown('#aboutToggle'),
+                kept: shown('.brand') && shown('.search-wrap'), buttons: shown('#menuToggle'),
                 folded: hs.some(h=> h > lo + 2 && h < hi - 2)}; });
       return {kept: Math.abs(was[0] - now[0]) < 0.6 && Math.abs(was[1] - now[1]) < 0.6, bar, was, now};
     };
@@ -2993,7 +2993,7 @@
       document.getElementById('skinToggle').click();
       const on = {
         skin: document.documentElement.getAttribute('data-skin'),
-        icons: document.querySelectorAll('.topbar .fl-icon, #sideTabs .fl-icon').length,
+        icons: document.querySelectorAll('.topbar .fl-icon, #sideTabs .fl-icon, #sideDrawer .fl-icon').length,
         wanted: Object.keys(FLUENT_ICONS).length,
         sheet: !!document.getElementById('trialLook'),
         pressed: document.getElementById('skinToggle').getAttribute('aria-pressed'),

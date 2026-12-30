@@ -454,7 +454,11 @@ function wearPicture(img, src, mode){
     img.setAttribute('href', u);
   };
   mode = pictureAnimOf(mode);
-  if(!mode){ put(src); return; }
+  if(!mode){
+    // Kept so a carry of many can still it (holdCarriedPictures).
+    img.dataset.src = src;
+    put(src); return;
+  }
   img.dataset.anim = mode;
   img.dataset.src = src;
   const known = stillFrames.get(src);

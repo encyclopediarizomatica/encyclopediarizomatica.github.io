@@ -35,10 +35,6 @@
     <!-- The bar: the view and the
          panels on the left, the search, the counts and the account on the
          right, and under it a thin row of the tools that change the chart. -->
-    <button class="icon-btn" id="themeToggle" title="Dark background">
-      <svg class="theme-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M6 6l1.5 1.5m9 9L18 18M6 18l1.5-1.5m9-9L18 6"/></svg>
-      <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
-    </button>
     <!-- The patches: a key of its own, as large as the rest. The alignment grid went down to the tools that
          change the chart, beside the guides and the hops. -->
     <button class="icon-btn" id="lodToggle" title="Patches from far away — past a point, entries are drawn as a patch per tag, then per category">
@@ -58,15 +54,6 @@
     <button class="icon-btn" id="filesToggle" title="My files — the stickers, and every picture and video in the chart">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h4.2l2 2.2H19A1.5 1.5 0 0 1 20.5 9.2V17.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M3.5 10.5h17"/></svg>
     </button>
-    <button class="icon-btn" id="commentsToggle" title="Suggestions" style="display:none;">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.8-.9L3 20.5l1.6-4.7A8.4 8.4 0 0 1 3.6 11.5a8.4 8.4 0 0 1 8.9-8.4 8.4 8.4 0 0 1 8.5 8.4z"/></svg>
-    </button>
-    <button class="icon-btn" id="fileToggle" title="Export or import this chart as a file">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3.5H7a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3.5V8h4.5"/><path d="M12 11.5v5.5M9.5 14.5 12 17l2.5-2.5"/></svg>
-    </button>
-    <button class="icon-btn" id="aboutToggle" title="About this project">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.7" r="0.9" fill="currentColor" stroke="none"/></svg>
-    </button>
     <div class="search-wrap">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       <input id="searchInput" type="text" aria-label="Search the chart" placeholder="Search…" autocomplete="off">
@@ -80,15 +67,11 @@
     <button class="save-btn" id="saveBtn" disabled title="Publish your changes to this page (Ctrl+S)">Save</button>
     <div class="view-badge" title="You are viewing this chart; only its owner can change it">View only</div>
     
-    <!-- The account's face, and over its corner the way out. -->
-    <span class="owner-face" id="ownerFace" hidden><img class="owner-avatar" id="ownerAvatar" hidden alt=""></span>
-    <!-- The language over the way in or out of the account. -->
-    <div class="tb-account">
-      <button class="icon-btn lang-toggle" id="langToggle" title="Language" aria-haspopup="menu" data-lang="en">
-      <span class="lang-flag" aria-hidden="true"></span>
+    <!-- One key for the account, the language, the theme, the look, the
+         file, About and Suggestions, which stand in the side menu it opens. -->
+    <button class="icon-btn menu-toggle" id="menuToggle" title="Menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="sideDrawer">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
-      <button class="owner-btn" id="ownerBtn" hidden aria-label="Sign in" title="Sign in with GitHub: anyone may suggest a change, and the owner edits."></button>
-    </div>
     <!-- The second row: undo, redo, the guides, the hops and the grid, then the hand tools —
          the pencil, the eraser, the eyedropper and the style brush. -->
     <div class="toolrow" id="toolRow">
@@ -134,6 +117,38 @@
       </button>
     </div>
   </div>
+
+  <!-- The side menu, from the right where its key is. -->
+  <div class="side-scrim" id="sideScrim" hidden></div>
+  <aside class="side-drawer" id="sideDrawer" hidden aria-label="Menu">
+    <div class="drawer-head">
+      <span class="owner-face" id="ownerFace" hidden><img class="owner-avatar" id="ownerAvatar" hidden alt=""></span>
+      <span class="drawer-who" id="drawerWho" translate="no"></span>
+      <button type="button" class="drawer-close" id="drawerClose" title="Close" aria-label="Close">×</button>
+    </div>
+    <button class="drawer-row owner-btn" id="ownerBtn" hidden aria-label="Sign in" title="Sign in with GitHub: anyone may suggest a change, and the owner edits."></button>
+    <button class="drawer-row lang-toggle" id="langToggle" title="Language" aria-haspopup="menu" data-lang="en">
+      <span class="lang-flag" aria-hidden="true"></span><span class="drawer-label">Language</span>
+    </button>
+    <button class="drawer-row" id="themeToggle" title="Dark background">
+      <svg class="theme-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M6 6l1.5 1.5m9 9L18 18M6 18l1.5-1.5m9-9L18 6"/></svg>
+      <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      <span class="drawer-label">Theme</span><span class="drawer-value" id="themeValue">Light</span>
+    </button>
+    <hr class="drawer-sep">
+    <button class="drawer-row" id="fileToggle" title="Export or import this chart as a file">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3.5H7a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3.5V8h4.5"/><path d="M12 11.5v5.5M9.5 14.5 12 17l2.5-2.5"/></svg>
+      <span class="drawer-label">Export / Import</span>
+    </button>
+    <button class="drawer-row" id="aboutToggle" title="About this project">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.7" r="0.9" fill="currentColor" stroke="none"/></svg>
+      <span class="drawer-label">About this project</span>
+    </button>
+    <button class="drawer-row" id="commentsToggle" title="Suggestions" style="display:none;">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.8-.9L3 20.5l1.6-4.7A8.4 8.4 0 0 1 3.6 11.5a8.4 8.4 0 0 1 8.9-8.4 8.4 8.4 0 0 1 8.5 8.4z"/></svg>
+      <span class="drawer-label">Suggestions</span>
+    </button>
+  </aside>
 
   <div class="main">
     <svg id="canvas" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="The chart — its entries are listed as text under About this project">
