@@ -51,7 +51,7 @@ async function readAsAReader(page){
     const tab = page.locator('#' + id);
     if(await tab.isVisible()){ await tab.click(); await page.waitForTimeout(250); await tab.click(); }
   }
-  await page.locator('#aboutToggle').click(); await page.waitForTimeout(300);
+  await page.locator('#menuToggle').click(); await page.locator('#aboutToggle').click(); await page.waitForTimeout(300);
   const tv = page.locator('#textViewToggle');
   if(await tv.isVisible()){ await tv.click(); await page.waitForTimeout(400); await page.keyboard.press('Escape'); }
   await page.keyboard.press('Escape');

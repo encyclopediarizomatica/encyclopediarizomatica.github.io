@@ -38,8 +38,8 @@ const FLUENT_ICONS = {
 // The words a key carries, where there is room for them.
 const FLUENT_LABELS = {
   themeToggle: 'Dark', lodToggle: 'Patches', minimapToggle: 'Overview', readerToggle: 'As a reader',
-  studioToggle: 'Scenarios', filesToggle: 'My files', commentsToggle: 'Suggestions', fileToggle: 'Export',
-  aboutToggle: 'About', guideToggle: 'Guides', hopsToggle: 'Hops', gridToggle: 'Grid', inkPen: 'Pencil',
+  studioToggle: 'Scenarios', filesToggle: 'My files', fileToggle: 'Export',
+  guideToggle: 'Guides', hopsToggle: 'Hops', gridToggle: 'Grid', inkPen: 'Pencil',
   inkEraser: 'Eraser', pipetteTool: 'Eyedropper', areaTool: 'Select', stylePaintTool: 'Style brush'
 };
 
@@ -162,26 +162,29 @@ function wearSkin(name){
     }
   }
   try{ localStorage.setItem(SKIN_KEY, look[0]); }catch(e){}
-  skinToggle.textContent = look[1];
+  skinToggle.querySelector('.drawer-value').textContent = look[1];
   skinToggle.setAttribute('aria-pressed', look[2] ? 'true' : 'false');
   // The bar changes height, and the view is sized from what is left.
   window.dispatchEvent(new Event('resize'));
 }
 const skinToggle = document.createElement('button');
 skinToggle.type = 'button';
-skinToggle.className = 'icon-btn skin-toggle';
+skinToggle.className = 'drawer-row skin-toggle';
 skinToggle.id = 'skinToggle';
-skinToggle.textContent = 'Classic';
+skinToggle.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">' +
+  '<path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.7-.8 1.4-1.8-.4-1.3.4-2.4 1.8-2.4H17a3.5 3.5 0 0 0 3.5-3.5c0-5.2-3.8-9.3-8.5-9.3z"/>' +
+  '<circle cx="7.8" cy="11" r="1.1" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.3" r="1.1" fill="currentColor" stroke="none"/>' +
+  '<circle cx="15" cy="7.8" r="1.1" fill="currentColor" stroke="none"/></svg><span class="drawer-label">Look</span><span class="drawer-value">Classic</span>';
 skinToggle.title = 'The look of the page: press to switch between the current one and the one on trial';
 skinToggle.setAttribute('aria-pressed', 'false');
 skinToggle.onclick = ()=>{
   const i = SKINS.findIndex(k=> k[0] === skinNow());
   wearSkin(SKINS[(i + 1) % SKINS.length][0]);
 };
-// Beside About, not with the tools: in the reader's view too, and in reach on a phone.
+// In the side menu, before About: in the reader's view too.
 {
   const about = document.getElementById('aboutToggle');
-  if(about) about.after(skinToggle);
+  if(about) about.before(skinToggle);
   let saved = null;
   try{ saved = localStorage.getItem(SKIN_KEY); }catch(e){}
   if(saved && saved !== 'classic') wearSkin(saved);

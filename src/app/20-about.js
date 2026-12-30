@@ -3,9 +3,18 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.46.5';
+const APP_VERSION = '0.46.6';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.46.6', date:'2026-12-30', title:'One key for the rest', notes:[
+'A picture grown out of a card\'s top starts as tall as the card\'s words, the same on every shape, since every shape is built on the same grid cell; it grows with the entry by the same measure, unless its size was set by hand.',
+'A template of several pieces keeps every piece under a picture grown out of its top.',
+'A language tab named English shows the US and UK flags as one in its field too, and one entry cannot have the same language twice; English counts as the default text\'s.',
+'Moving pictures stand still while many entries are carried, and play again at the drop.',
+'A split in focus keeps its size, and its ports stand just clear of its dot, so neither the dot nor its light covers them.',
+'On a phone a tag\'s name is cut short everywhere it is shown, as the tags list cuts it, and so are the names a tag menu offers.',
+'The language, the account, the page\'s look, About and Suggestions are in a side menu, opened by one key at the right of the top bar.'
+]},
   {v:'0.46.5', date:'2026-12-29', title:'Back at once', notes:[
 'Undo and redo keep up with the keys. Each step drew the whole chart again, about 200 ms on a chart of 360 entries, and a held Ctrl+Z queued its keys behind the drawing for seconds; now the chart steps at once and its drawing waits while the last one is still as recent as it took, so a run of steps is drawn together: fifteen queued undos 3 s → 0.3 s.',
 'A step that changed only entries keeps the drawings of the others, as a drop after a carry does, so one undo or redo alone is drawn in about half the time.'
@@ -1219,6 +1228,27 @@ document.getElementById('aboutToggle').onclick = ()=>{
   aboutOverlay.classList.add('open');
 };
 document.getElementById('aboutClose').onclick = ()=> aboutOverlay.classList.remove('open');
+/* The side menu: opened by its key, closed by its veil, its ×, Escape, or
+   by a row that opens a panel of its own. */
+const sideDrawer = document.getElementById('sideDrawer');
+const sideScrim = document.getElementById('sideScrim');
+const menuToggle = document.getElementById('menuToggle');
+function openSideDrawer(on){
+  if(!sideDrawer) return;
+  if(on === undefined) on = sideDrawer.hidden;
+  sideDrawer.hidden = !on;
+  sideScrim.hidden = !on;
+  menuToggle.setAttribute('aria-expanded', on ? 'true' : 'false');
+  menuToggle.classList.toggle('on', on);
+  if(!on){ const m = document.getElementById('langMenu'); if(m) m.classList.remove('open'); }
+}
+if(sideDrawer){
+  menuToggle.addEventListener('click', ev=>{ ev.stopPropagation(); closeToolbarMenus(); openSideDrawer(); });
+  sideScrim.addEventListener('click', ()=> openSideDrawer(false));
+  document.getElementById('drawerClose').addEventListener('click', ()=> openSideDrawer(false));
+  ['aboutToggle', 'commentsToggle'].forEach(id=> document.getElementById(id).addEventListener('click', ()=> openSideDrawer(false)));
+  document.addEventListener('keydown', ev=>{ if(ev.key === 'Escape' && !sideDrawer.hidden) openSideDrawer(false); });
+}
 aboutOverlay.addEventListener('click', e=>{ if(e.target===aboutOverlay) aboutOverlay.classList.remove('open'); });
 /* A panel's veil lies over the top bar, so a click on it over a key is the
    key's: its own key closes the panel, another opens its own in its place. */

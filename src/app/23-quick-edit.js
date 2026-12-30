@@ -184,14 +184,37 @@ function makeLangTabRow(list, tab){
     preview();
     queueNodeEditCommit();
   });
-  /* A country code becomes its flag on leaving the field, not on every key. */
+  /* A country code becomes its flag on leaving the field, not on every key;
+     a language an entry already has (English is its default text) is
+     refused, and the field goes back to what it was. */
+  name.dataset.was = name.value;
   name.addEventListener('change', ()=>{
     const flag = flagForCode(name.value);
-    // English stays as typed: a field cannot draw its two flags as one.
-    if(!flag || flag === name.value || flag === EN_FLAG) return;
-    name.value = flag;
-    name.dispatchEvent(new Event('input'));
+    if(name.value.trim() && langTabTaken(list, chip, flag || name.value)){
+      name.value = name.dataset.was;
+      chip.classList.add('refused');
+      chip.title = 'This entry already has this language';
+      setTimeout(()=>{ chip.classList.remove('refused'); chip.title = ''; }, 1600);
+      name.dispatchEvent(new Event('input'));
+      return;
+    }
+    if(flag && flag !== name.value){
+      name.value = flag;
+      name.dispatchEvent(new Event('input'));
+    }
+    name.dataset.was = name.value;
   });
+  /* English's two flags are one in the field too: drawn over it as a pair
+     while it is not being typed in. */
+  const face = document.createElement('span');
+  face.className = 'lang-tab-face';
+  face.setAttribute('aria-hidden', 'true');
+  face.innerHTML = flagPairHtml();
+  const showFace = ()=> chip.classList.toggle('flag-pair-shown',
+    document.activeElement !== name && (name.value === EN_FLAG || flagForCode(name.value) === EN_FLAG));
+  name.addEventListener('input', showFace);
+  name.addEventListener('focus', showFace);
+  name.addEventListener('blur', showFace);
   // A chip is as wide as the name in it, like every other chip in this row.
   name.addEventListener('input', ()=>{ name.size = Math.max(2, name.value.length + 1); });
   name.size = Math.max(2, name.value.length + 1);
@@ -208,9 +231,23 @@ function makeLangTabRow(list, tab){
   });
 
   chip.appendChild(name);
+  chip.appendChild(face);
   chip.appendChild(del);
   list.appendChild(chip);
+  showFace();
   return chip;
+}
+/* One language once: a tab's code, flag or name is compared with every other
+   tab's, and with English, the default text's. */
+function langKeyOf(text){
+  const t = String(text || '').trim();
+  return flagForCode(t) || (isFlagText(t) ? t : t.toUpperCase());
+}
+function langTabTaken(list, chip, text){
+  const key = langKeyOf(text);
+  if(key === EN_FLAG) return true;
+  return [...list.querySelectorAll('.lang-tab-chip')].some(c=> c !== chip &&
+    langKeyOf(c.querySelector('.lang-tab-name').value) === key);
 }
 function fillLangTabs(list, tabs){
   list.innerHTML = '';

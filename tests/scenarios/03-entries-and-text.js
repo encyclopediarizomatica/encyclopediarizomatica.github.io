@@ -8805,8 +8805,10 @@
     // A row by the middle of what stands in it: Save is taller than the account beside it.
     kids.forEach(e=>{ const b = e.getBoundingClientRect(); const k = Math.round((b.top + b.height / 2) / 8); if(!rows.has(k)) rows.set(k, []); rows.get(k).push(b); });
     const saveBox = document.getElementById('saveBtn').getBoundingClientRect();
-    // Save on a row of its own keeps to the right end, as it is meant to.
-    const lefts = [...rows.values()].filter(rs=> !(rs.length === 1 && rs[0].left === saveBox.left && rs[0].top === saveBox.top))
+    const stateBox = document.getElementById('saveState').getBoundingClientRect();
+    const isSaveOrState = b=> (b.left === saveBox.left && b.top === saveBox.top) || (b.left === stateBox.left && b.top === stateBox.top);
+    // Save, and the chart's state beside it, on a row of their own keep to the right end, as they are meant to.
+    const lefts = [...rows.values()].filter(rs=> !rs.every(isSaveOrState))
       .map(rs=> Math.min(...rs.map(b=> b.left)));
     const save = document.getElementById('saveBtn').getBoundingClientRect();
     // The second toolbar is the bar's last row, under Save.
@@ -10123,21 +10125,18 @@
         tick();
         for(const lv of [1, 2, 1, 0]){ setPhoneBarHidden(lv); await wait(500); }
         on = false;
-        ownerBtn.hidden = false; ownerBtn.classList.add('signed-in');
-        ownerAvatar.src = 'https://github.com/x.png'; ownerAvatar.hidden = false; placeOwnerBtn();
         const state = document.getElementById('saveState');
         state.classList.add('show'); document.getElementById('saveStateText').textContent = 'Unsaved changes';
         await wait(200);
         const R = e=> e.getBoundingClientRect();
-        const face = R(ownerFace), save = R(document.getElementById('saveBtn')), st = R(state), bar = R(document.querySelector('.topbar'));
-        return {tops: [...tops], faceRight: bar.right - face.right < 16, saveLeft: save.right <= face.left + 1 &&
-                Math.abs((save.top + save.bottom) / 2 - (face.top + face.bottom) / 2) < 6,
-                stateUnder: st.top >= Math.max(save.bottom, face.bottom) - 1 && st.right > face.left,
-                detail: [face, save, st].map(q=> [q.left, q.top, q.right, q.bottom].map(Math.round))};
+        const menu = R(document.getElementById('menuToggle')), save = R(document.getElementById('saveBtn')), st = R(state), bar = R(document.querySelector('.topbar'));
+        return {tops: [...tops], menuRight: bar.right - menu.right < 16,
+                stateBeside: Math.abs(st.top - save.top) < 12 || st.top >= save.bottom - 1,
+                detail: [menu, save, st].map(q=> [q.left, q.top, q.right, q.bottom].map(Math.round))};
       });
       check('on a phone the wordmark and the search hold still while the bar folds', ph.tops.length === 1, JSON.stringify(ph.tops));
-      check('on a phone the account\'s face is at the right, Save at its left, the chart\'s state under them',
-            ph.faceRight && ph.saveLeft && ph.stateUnder, JSON.stringify(ph.detail));
+      check('on a phone the side menu\'s key is at the right, the chart\'s state by Save',
+            ph.menuRight && ph.stateBeside, JSON.stringify(ph.detail));
     } finally {
       await phone.close();
     }
@@ -10710,7 +10709,7 @@
       applyEdit(() => { workingNodes.push(['fc10', '', null, null, null, null, {pos: [47900, 46000], figure: 'decision', card: true, cardCut: true, image: pic}]); });
       rebuildChart(); await wait(80);
       const n10 = nodes.get('fc10');
-      /* The picture is as large as the body under it lets it be. */
+      /* The picture is the same on every shape: tall as the words, no wider than the least body. */
       out.fits = ['fc7', 'fc10'].map(id => { const n = nodes.get(id), i = document.querySelector(`.node[data-id="${id}"] image:not(.card-img-backdrop image)`);
         const xs = n.cardBodyRun.map(p => p.x * n.w), ys = n.cardBodyRun.map(p => p.y * n.h);
         const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys), w = +i.getAttribute('width'), h = +i.getAttribute('height');
@@ -10734,8 +10733,8 @@
       b.w > a.w * 1.6 && c.W === b.W && c.H === b.H && Math.abs(c.w - b.w) < 0.5 && Math.abs(c.top - b.top) < 0.5, JSON.stringify(out));
     check('cut to the picture, a figure stays whole and the picture grows out of its top at its own proportions, nothing filled round it',
       !d.back && Math.abs(d.w / d.h - 1.5) < 0.02 && Math.abs(d.y) < 0.5 && out.appendix && out.body, JSON.stringify(out));
-    check('…the picture as large as the body under it lets it be, on a figure as on a plain box',
-      out.fits.every(([w, h, bw, bh]) => w <= bw + 0.5 && h <= bh + 0.5 && (Math.abs(w - bw) < 0.5 || Math.abs(h - bh) < 0.5)), JSON.stringify(out.fits));
+    check('…the picture the same size on a figure as on a plain box, from the same grid cell',
+      Math.abs(out.fits[0][0] - out.fits[1][0]) < 0.05 && Math.abs(out.fits[0][1] - out.fits[1][1]) < 0.05 && out.fits[0][0] <= out.fits[0][2] + 0.5, JSON.stringify(out.fits));
     check('a figure given a picture keeps its least size under it', Math.abs(out.leastUnder[0] - out.leastUnder[1]) < 0.5, JSON.stringify(out.leastUnder));
     check('a new switch starts at the least size of a new box', out.switchLeast[0] === out.switchLeast[2] && out.switchLeast[1] === out.switchLeast[3], JSON.stringify(out.switchLeast));
     check('a figure made a card with nothing in it keeps its form', JSON.stringify(out.keptForm[0]) === JSON.stringify(out.keptForm[1]), JSON.stringify(out.keptForm));
@@ -10773,4 +10772,48 @@
     check('a figure\'s field is put where its words are drawn, not in the middle of its box', out.field < 3, JSON.stringify(out));
     check('…and a cut figure made larger grows its picture with it, the figure widening under it',
       out.after[0] > out.before[0] * 1.5 && Math.abs(out.after[0] / out.after[1] - out.before[0] / out.before[1]) < 0.02 && out.W >= 320, JSON.stringify(out));
+  });
+  await scenario("a language tab is English's two flags in its field too, and one language is never two tabs", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(ok => setTimeout(ok, ms));
+      const list = document.createElement('div');
+      document.body.appendChild(list);
+      makeLangTabRow(list, {tag: flagForCode('RU'), text: ''});
+      const en = makeLangTabRow(list, {tag: EN_FLAG, text: ''});
+      const res = {};
+      res.pair = en.classList.contains('flag-pair-shown') && !!en.querySelector('.lang-tab-face .flag-pair');
+      const fresh = makeLangTabRow(list, {tag: '', text: ''});
+      const name = fresh.querySelector('.lang-tab-name');
+      name.value = 'ru'; name.dispatchEvent(new Event('change'));
+      res.twiceRefused = name.value === '' && fresh.classList.contains('refused');
+      name.value = 'en'; name.dispatchEvent(new Event('change'));
+      res.englishRefused = name.value === '';
+      name.value = 'DE'; name.dispatchEvent(new Event('change'));
+      res.another = name.value === flagForCode('DE');
+      await wait(10);
+      list.remove();
+      return res;
+    });
+    check('English in a language tab\'s field is its two flags as one, drawn over the field', out.pair, JSON.stringify(out));
+    check('…a language an entry already has, English included, is refused as a second tab', out.twiceRefused && out.englishRefused && out.another, JSON.stringify(out));
+  });
+  await scenario("moving pictures stand still while many entries are carried, and play at the drop", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(ok => setTimeout(ok, ms));
+      const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+      applyEdit(() => { workingNodes.push(['mg1', 'A', null, null, null, null, {pos: [52000, 52000], card: true, image: gif}],
+                                         ['mg2', 'B', null, null, null, null, {pos: [52200, 52000]}]); });
+      rebuildChart(); await wait(80);
+      const img = () => document.querySelector('.node[data-id="mg1"] image:not(.card-img-backdrop image)');
+      const was = img().getAttribute('href');
+      const st = {members: ['mg1', 'mg2'].map(id => ({id, node: nodes.get(id), g: document.querySelector(`.node[data-id="${id}"]`)}))};
+      nodeDragState = st;
+      holdCarriedPictures(st);
+      for(let t = 0; t < 40 && img().getAttribute('href') === was; t++) await wait(25);
+      const still = img().getAttribute('href') !== was && /^data:image\/png/.test(img().getAttribute('href'));
+      nodeDragState = null;
+      releaseCarriedPictures(st);
+      return {still, back: img().getAttribute('href') === was};
+    });
+    check('a moving picture stands still while many entries are carried, and plays again at the drop', out.still && out.back, JSON.stringify(out));
   });

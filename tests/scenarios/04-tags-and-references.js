@@ -249,6 +249,8 @@
   try{
     await pp.goto(`http://127.0.0.1:${PORT}/${PAGE}`, {waitUntil:'networkidle'});
     await wait(900);
+    await pp.tap('#menuToggle');
+    await wait(300);
     await pp.tap('#aboutToggle');
     await wait(400);
     const about = await pp.evaluate(()=>{

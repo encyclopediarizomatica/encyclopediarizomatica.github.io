@@ -6,6 +6,16 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.46.6 — "One key for the rest" (2026-12-30)
+
+- A picture grown out of a card's top starts as tall as the card's words, the same on every shape, since every shape is built on the same grid cell; it grows with the entry by the same measure, unless its size was set by hand.
+- A template of several pieces keeps every piece under a picture grown out of its top.
+- A language tab named English shows the US and UK flags as one in its field too, and one entry cannot have the same language twice; English counts as the default text's.
+- Moving pictures stand still while many entries are carried, and play again at the drop.
+- A split in focus keeps its size, and its ports stand just clear of its dot, so neither the dot nor its light covers them.
+- On a phone a tag's name is cut short everywhere it is shown, as the tags list cuts it, and so are the names a tag menu offers.
+- The language, the account, the page's look, About and Suggestions are in a side menu, opened by one key at the right of the top bar.
+
 ## 0.46.5 — "Back at once" (2026-12-29)
 
 - Undo and redo keep up with the keys. Each step drew the whole chart again, about 200 ms on a chart of 360 entries, and a held Ctrl+Z queued its keys behind the drawing for seconds; now the chart steps at once and its drawing waits while the last one is still as recent as it took, so a run of steps is drawn together: fifteen queued undos 3 s → 0.3 s.

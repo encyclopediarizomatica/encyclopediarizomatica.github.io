@@ -140,15 +140,34 @@
     check('hands-on: Escape shuts every open drawer', await shut('#tagsPanel') && await shut('#refsPanel'));
   });
 
-  await scenario("hands-on: About opens from the top bar and shuts by its ✕ and by the shade", async () => {
+  await scenario("hands-on: the side menu opens from its key and shuts by its veil, its ✕ and Escape", async () => {
+    const shown = () => until(() => !document.getElementById('sideDrawer').hidden);
+    const gone = () => until(() => document.getElementById('sideDrawer').hidden);
+    await page.locator('#menuToggle').click();
+    check('hands-on: the side menu opens from the key at the right of the top bar', await shown() &&
+          await page.locator('#langToggle').isVisible() && await page.locator('#aboutToggle').isVisible() && await page.locator('#skinToggle').isVisible());
+    await page.mouse.click(20, 400);
+    check('hands-on: a press on its veil shuts it', await gone());
+    await page.locator('#menuToggle').click(); await shown();
+    await page.locator('#drawerClose').click();
+    check('hands-on: its ✕ shuts it', await gone());
+    await page.locator('#menuToggle').click(); await shown();
+    await page.keyboard.press('Escape');
+    check('hands-on: Escape shuts it', await gone());
+  });
+
+  await scenario("hands-on: About opens from the side menu and shuts by its ✕ and by the shade", async () => {
+    await page.locator('#menuToggle').click();
     await page.locator('#aboutToggle').click();
     check('hands-on: About opens', await opened('#aboutOverlay'));
     await page.locator('#aboutClose').click();
     check('hands-on: its ✕ shuts it', await shut('#aboutOverlay'));
+    await page.locator('#menuToggle').click();
     await page.locator('#aboutToggle').click();
     await opened('#aboutOverlay');
     await page.locator('#aboutOverlay').click({position: {x: 6, y: 6}});
     check('hands-on: a press on the shade around it shuts it', await shut('#aboutOverlay'));
+    await page.locator('#menuToggle').click();
     await page.locator('#aboutToggle').click();
     await opened('#aboutOverlay');
     await page.keyboard.press('Escape');
@@ -157,6 +176,7 @@
 
   await scenario("hands-on: the text version opens from its button, an entry in it opens on the chart", async () => {
     await asReader();
+    await page.locator('#menuToggle').click();
     await page.locator('#aboutToggle').click();
     await page.locator('#textViewToggle').click();
     check('hands-on: the text version opens', await opened('#textViewOverlay'));

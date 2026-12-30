@@ -767,7 +767,7 @@ function fitPhoneKeys(){
   }
   /* Not while the bar is folding or folded (followWithPhoneBar). */
   if(bar.matches('.slid, .gone, .folding, .slid2, .gone2')) return;
-  const keys = [...bar.children].filter(k=> k.classList.contains('icon-btn') && k.offsetParent !== null);
+  const keys = [...bar.children].filter(k=> k.classList.contains('icon-btn') && !k.classList.contains('menu-toggle') && k.offsetParent !== null);
   const most = Math.max(PHONE_KEYS_LEAST, keys.length);
   const set = n=>{ if(bar.style.getPropertyValue('--keys') !== String(n)) bar.style.setProperty('--keys', String(n)); };
   /* What stands at the right of the keys' first row, wherever the

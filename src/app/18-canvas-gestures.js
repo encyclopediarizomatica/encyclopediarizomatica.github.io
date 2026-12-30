@@ -834,6 +834,7 @@ window.addEventListener('mousemove', e=>{
   carryBends(st, offX, offY);
   carryMeterBegin(st);
   markCarryMoving(st);
+  holdCarriedPictures(st);
   /* Everything in the hand: the drawing is moved, not drawn (carryPlate). */
   if(st.plate === undefined) st.plate = carryPlate(st);
   if(st.plate){ movePlate(st, offX, offY); return; }
@@ -863,6 +864,7 @@ window.addEventListener('mouseup', ()=>{
   // The layers a whole carry moved go back first; see carryPlate.
   dropCarryPlate();
   dropGlowPictures();
+  releaseCarriedPictures(st);
   qEdges('.bead-carried').forEach(c=> c.classList.remove('bead-carried'));
   // A frame still owing from the drag would draw over what settling the
   // drag is about to draw, from a state that no longer exists.

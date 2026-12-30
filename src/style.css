@@ -273,14 +273,8 @@
   .owner-avatar{width:26px;height:26px;border-radius:50%;flex:0 0 auto;display:block;
     border:1px solid var(--line);background:var(--panel-2);object-fit:cover;}
   .owner-avatar[hidden]{display:none;}
-  /* The face, with the way out as a square over its lower right corner. */
-  .owner-face{position:relative;margin-left:10px;flex:0 0 auto;display:inline-block;line-height:0;}
+  .owner-face{flex:0 0 auto;display:inline-block;line-height:0;}
   .owner-face[hidden]{display:none;}
-  .owner-face > .owner-btn{position:absolute;right:-4px;bottom:-4px;margin:0;padding:0;
-    width:16px;height:16px;border-radius:3px;background:var(--panel);}
-  .owner-face > .owner-btn svg{width:11px;height:11px;}
-  .owner-face > .owner-btn.as-face{position:static;width:26px;height:26px;border-radius:6px;background:transparent;}
-  .owner-face > .owner-btn.as-face svg{width:15px;height:15px;}
   /* Everything that writes to the chart is hidden outright in a read-only
      view rather than left visible and failing on click. Reading, search,
      tag filters, language tabs and the bio cards all stay. */
@@ -385,18 +379,12 @@
     .topbar > .icon-btn svg{width:19px;height:19px;}
     /* The keys stand in groups: how it looks, what is read, what is made,
        the files, and about. */
-    #studioToggle, #filesToggle, #aboutToggle{margin-left:10px;}
+    #studioToggle, #filesToggle, .topbar > .menu-toggle{margin-left:10px;}
     .search-wrap{flex:1 1 280px;max-width:440px;margin-left:auto;}
     .search-wrap input{padding:10px 12px 10px 34px;border-radius:8px;font-size:13px;}
     .search-wrap svg{left:12px;top:12px;}
     .topbar-stats{display:flex;flex-direction:column;align-items:flex-start;line-height:1.35;}
-    .owner-avatar{width:40px;height:40px;}
-    .owner-face{margin-left:2px;}
     .save-btn{width:40px;height:40px;border-radius:8px;}
-    .owner-face > .owner-btn{width:18px;height:18px;}
-    .owner-face > .owner-btn svg{width:12px;height:12px;}
-    .owner-face > .owner-btn.as-face{width:40px;height:40px;border-radius:9px;}
-    .owner-face > .owner-btn.as-face svg{width:20px;height:20px;}
     /* A message in the pill stays at the end of the tool row so a long one
        does not push Save to a new line; cut short, its full text is the
        title. */
@@ -405,11 +393,45 @@
     .save-state .save-text{overflow:hidden;text-overflow:ellipsis;min-width:0;}
     body.read-only .save-state{position:static;max-width:none;padding:5px 11px;}
   }
-  /* The language over the account's way in or out. */
-  .tb-account{display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 auto;}
-  .tb-account .icon-btn.lang-toggle{width:34px;height:20px;border-radius:5px;}
-  .tb-account .owner-btn{margin-left:0;padding:2px 8px;}
-  .tb-account .owner-btn svg{width:14px;height:14px;}
+  /* The side menu, as a phone's navigation drawer: a veil, a sheet from the
+     right, rows of an icon and its words, the one under the hand a pill. */
+  .menu-toggle{flex:0 0 auto;}
+  .menu-toggle.on{color:var(--accent);border-color:var(--accent);}
+  .side-scrim{position:fixed;inset:0;z-index:89;background:rgba(10,14,20,0.32);animation:scrim-in .18s ease;}
+  .side-drawer{
+    position:fixed;top:0;right:0;bottom:0;z-index:90;width:min(300px, 86vw);box-sizing:border-box;
+    display:flex;flex-direction:column;gap:2px;padding:10px 8px;overflow-y:auto;
+    background:var(--panel);border-left:1px solid var(--line);box-shadow:-8px 0 28px rgba(0,0,0,0.18);
+    font-family:'IBM Plex Sans',system-ui,sans-serif,'Noto Color Emoji';
+    animation:drawer-in .2s cubic-bezier(.2,.7,.3,1);
+  }
+  @keyframes drawer-in{from{transform:translateX(100%);}to{transform:none;}}
+  @keyframes scrim-in{from{opacity:0;}to{opacity:1;}}
+  @media (prefers-reduced-motion: reduce){ .side-drawer, .side-scrim{animation:none;} }
+  .drawer-head{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 8px 10px 12px;
+    border-bottom:1px solid var(--line);margin-bottom:6px;}
+  .drawer-head .owner-avatar{width:34px;height:34px;}
+  .drawer-who{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-size:14px;font-weight:600;color:var(--ink);}
+  .drawer-close{flex:0 0 auto;width:34px;height:34px;border:none;border-radius:50%;background:none;
+    color:var(--ink-dim);font-size:22px;line-height:1;cursor:pointer;}
+  .drawer-close:hover{background:var(--panel-2);color:var(--ink);}
+  .side-drawer .drawer-row{
+    display:flex;align-items:center;gap:16px;width:100%;min-height:44px;box-sizing:border-box;
+    margin:0;padding:0 16px;border:none;border-radius:22px;background:none;
+    color:var(--ink);font:inherit;font-size:14px;letter-spacing:0;text-transform:none;text-align:left;
+    cursor:pointer;line-height:1.2;
+  }
+  .side-drawer .drawer-row[hidden]{display:none;}
+  .side-drawer .drawer-row:hover, .side-drawer .drawer-row:focus-visible{background:var(--panel-2);}
+  .side-drawer .drawer-row.on, .side-drawer .drawer-row[aria-pressed="true"]{background:rgba(194,59,34,0.12);color:var(--accent);}
+  .side-drawer .drawer-row > svg{width:20px;height:20px;flex:0 0 20px;color:var(--ink-dim);}
+  .side-drawer .drawer-row .lang-flag{width:20px;flex:0 0 20px;text-align:center;font-size:15px;}
+  .drawer-label{flex:1 1 auto;min-width:0;}
+  .drawer-value{flex:0 0 auto;color:var(--ink-faint);font-size:12.5px;}
+  .side-drawer .owner-btn.signed-in, .side-drawer .owner-btn.signed-in > svg{color:var(--accent);}
+  .drawer-sep{border:none;border-top:1px solid var(--line);margin:6px 8px;}
+  .file-popover.lang-menu{z-index:120;}
   /* The second row: the width of the bar, thin, under a hairline. */
   /* A size up on a computer: at 26 by
      24 the tools read as small beside the bar above them. */
@@ -442,8 +464,6 @@
   .hex-reset.pipette-reset{margin-left:-4px;align-self:center;}
   .hex-reset.pipette-reset[hidden]{display:none;}
   /* The look on trial, worn or not (54-trial-look.js). */
-  .topbar > .icon-btn.skin-toggle{width:auto;padding:0 9px;font-size:11px;}
-  @media (max-width: 720px){ .topbar > .icon-btn.skin-toggle{width:34px;padding:0;font-size:8.5px;} }
 
   /* ---------- Main area ---------- */
   /* No browser text selection on the canvas: nothing there is copyable text
@@ -911,7 +931,7 @@
   svg.connector-dragging .node-handle-band{opacity:0.16;}
   .node-handle:hover .node-handle-band{opacity:0.6;}
   svg.connector-dragging .node-handle.drop-target .node-handle-band{opacity:0.9;}
-  body.touch-input .node-split.selected .node-handle-band{opacity:0.16;}
+  .node-split.selected .node-handle-band{opacity:0.3;}
   /* The port a line is being drawn from stays lit, with no pointer over it
      on a touch screen (beginConnectorDrag). */
   .node .node-handle.drawn-from .node-handle-band{opacity:0.9;}
@@ -1180,7 +1200,8 @@
     transform-box:fill-box;transform-origin:center;transition:transform 90ms ease-out;
   }
   .amalgam-bead.bead-carried, .node-split.dragging > circle:not(.split-hit):not(.node-hover-pad),
-  .node-split:hover > circle:not(.split-hit):not(.node-hover-pad){transform:scale(1.6);} /* SPLIT_HOVER_GROW */
+  /* A split in focus keeps its size, so its ports stay in sight. */
+  .node-split:not(.selected):hover > circle:not(.split-hit):not(.node-hover-pad){transform:scale(1.6);} /* SPLIT_HOVER_GROW */
   body.read-only .node-split:hover > circle:not(.split-hit):not(.node-hover-pad){transform:none;}
 
 
@@ -1552,7 +1573,14 @@
   /* However long its name, a tag is cut short with an ellipsis; pointed at
      or tapped, its words run past (runTagWords). */
   .tag-shape{max-width:180px;box-sizing:border-box;}
-  .tag-shape > .tag-text{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .tag-shape > .tag-text{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  /* A phone's tag is cut as short as the tags list cuts it, wherever it is;
+     so are the names a tag menu offers. */
+  @media (max-width: 720px){
+    .tag-shape, .style-bar-tag .tag-shape{max-width:110px;}
+  }
+  .tag-menu button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;}
+  @media (max-width: 720px){ .tag-menu button{max-width:150px;} }
   .tag-shape > .tag-text.running, .legend-item .name .tag-text.running{text-overflow:clip;}
   .tag-text.running > .tag-run{display:inline-block;animation:tag-run var(--tag-run-s, 3s) ease-in-out infinite;}
   .tag-text.run-once > .tag-run{animation-iteration-count:1;}
@@ -1790,6 +1818,12 @@
     color:var(--ink-dim);min-width:16px;
   }
   .lang-tab-chip:focus-within{border-color:var(--accent);}
+  .lang-tab-chip{position:relative;}
+  .lang-tab-face{display:none;position:absolute;left:6px;top:50%;transform:translateY(-50%);font-size:10px;pointer-events:none;}
+  .lang-tab-chip.flag-pair-shown .lang-tab-face{display:inline-grid;}
+  .lang-tab-chip.flag-pair-shown .lang-tab-name{color:transparent;}
+  .lang-tab-chip.refused{border-color:var(--danger, #c23b22);animation:lang-refused 0.3s 2;}
+  @keyframes lang-refused{25%{transform:translateX(-2px);}75%{transform:translateX(2px);}}
   .lang-tab-chip .lang-tab-name::placeholder{color:var(--ink-faint);}
   .lang-tab-chips:empty::before{content:'No tabs';}
   /* Locked styles the field, not the words: the text is drawn as it is
@@ -4094,15 +4128,10 @@
        their columns rather than spilling into it. How many columns
        (--keys) is as many as fit beside the account (fitPhoneKeys). */
     .topbar::after{content:'';grid-row:2 / 4;grid-column:-3 / -2;}
-    /* The right-hand column: the language and the way in or out, and
-       under them Save — or, for a reader, the badge. */
-    .tb-account{grid-row:2;grid-column:-2 / -1;flex-direction:row;justify-self:end;}
-    .owner-face{grid-row:2;grid-column:-3 / -2;justify-self:end;margin-left:0;}
+    /* The right-hand column: the menu's key, and under it Save — or, for
+       a reader, the badge. */
+    .topbar > .menu-toggle{grid-row:2;grid-column:-2 / -1;justify-self:end;}
     .save-btn, .view-badge{grid-row:3;grid-column:-2 / -1;justify-self:end;margin-left:0;}
-    /* On the site a reader has both the badge and the owner's way in, and
-       beside the buttons there is room for one. The badge goes: no Save
-       button already says the same thing. */
-    body.read-only .view-badge:has(~ .tb-account .owner-btn:not([hidden])){display:none;}
     /* The status pill says why a save or an edit was refused, so it is
        given a row of its own while it has something to say rather than
        being cut to fit beside the buttons. */
@@ -4112,17 +4141,6 @@
     .save-state.show:not(.err){grid-row:3;grid-column:-2 / -1;justify-self:end;max-width:92px;
       padding:3px 8px;gap:5px;line-height:1.15;border-radius:10px;}
     .save-state.show:not(.err) ~ .save-btn{grid-column:-3 / -2;}
-    /* Signed in with a face: the face, with its way out, at the right
-       edge, Save at its left, and how the chart stands under the two, to
-       the right. The language, when there is
-       a choice of one, steps left of Save. */
-    .topbar:has(> .owner-face:not([hidden])) > .owner-face{grid-row:2;grid-column:-2 / -1;justify-self:end;align-self:center;}
-    .topbar:has(> .owner-face:not([hidden])) > .save-btn{grid-row:2;grid-column:-3 / -2;justify-self:end;}
-    .topbar:has(> .owner-face:not([hidden])) > .tb-account{grid-row:2;grid-column:-3 / -2;justify-self:end;margin-right:40px;}
-    .topbar:has(> .owner-face:not([hidden])) > .save-state.show:not(.err){grid-row:3;grid-column:-3 / -1;max-width:none;}
-    /* With no Save beside the face, the second row has no room left for the
-       language: it goes under, left of the badge. */
-    body.read-only .topbar:has(> .owner-face:not([hidden])) > .tb-account{grid-row:3;margin-right:0;}
     .topbar-stats{display:none;}
     /* The tools are a toolbar of their own, as on a wide screen: the
        bar's last row, its whole width, under a hairline. */
