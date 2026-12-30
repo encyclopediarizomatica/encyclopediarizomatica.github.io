@@ -8826,8 +8826,11 @@
       nodeControlsOn(dot);
       const pts = [...document.querySelectorAll(`.node[data-id="${dot}"] .split-port .node-handle-band`)];
       out.port = [pts.length, pts[0] ? getComputedStyle(pts[0]).opacity : ''];
-      selectNode(dot); await wait(40);
-      out.portPicked = pts[0] ? getComputedStyle(document.querySelector(`.node[data-id="${dot}"] .split-port .node-handle-band`)).opacity : '';
+      selectNode(dot);
+      // The strips fade in, so a slow machine is given the time to show them.
+      const band = () => document.querySelector(`.node[data-id="${dot}"] .split-port .node-handle-band`);
+      for(let k = 0; k < 25 && !(band() && +getComputedStyle(band()).opacity > 0); k++) await wait(20);
+      out.portPicked = band() ? getComputedStyle(band()).opacity : '';
       deselect(); await wait(30);
 
       /* A character's card and its line at the rim's weight. */
