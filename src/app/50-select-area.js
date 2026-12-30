@@ -25,11 +25,13 @@ function areaSelect(){
   const ids = new Set(a.mode === 'set' ? [] : a.base);
   hits.forEach(id=>{ if(a.mode === 'cut') ids.delete(id); else ids.add(id); });
   const key = [...ids].sort().join('\u0001');
-  if(key === a.picked) return;
-  a.picked = key;
-  if(!ids.size) deselect();
-  else setSelection([...ids], selectedId && ids.has(selectedId) ? selectedId : (hits.find(id=> ids.has(id)) || [...ids][0]));
-  markLodStale();
+  if(key !== a.picked){
+    a.picked = key;
+    if(!ids.size) deselect();
+    else setSelection([...ids], selectedId && ids.has(selectedId) ? selectedId : (hits.find(id=> ids.has(id)) || [...ids][0]));
+    markLodStale();
+  }
+  pickInk(a, a.mode, a.inkBase);
 }
 function drawArea(){
   if(!areaLayer) areaLayer = el('g', {class:'sel-area', id:'selArea'}, viewport);
@@ -148,7 +150,7 @@ function areaDown(ev){
   } else {
     const mode = ev.shiftKey ? 'add' : ev.altKey ? 'cut' : areaMode;
     const base = new Set(multiSelection.size ? multiSelection : (selectedId ? [selectedId] : []));
-    selArea = {x: w.x, y: w.y, w: 0, h: 0, base, mode};
+    selArea = {x: w.x, y: w.y, w: 0, h: 0, base, mode, inkBase: inkPicked()};
     areaHand = {id: ev.pointerId, part: 'new', from: w};
   }
   try{ svg.setPointerCapture(ev.pointerId); }catch(e){}

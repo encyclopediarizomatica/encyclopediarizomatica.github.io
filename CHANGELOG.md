@@ -6,7 +6,7 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
-## 0.47.2 — "In the hand" (2026-12-30)
+## 0.47.3 — "In the hand" (2026-12-30)
 
 - A language tab's field is as wide as its flag, and English's two flags in it are the size of every other flag.
 - A tag's name is cut as short on a wide screen as on a phone, and runs past while pointed at; so do the names a tag menu offers.
@@ -16,7 +16,7 @@ Releases before 0.9.0 were not numbered.
 - A drawer goes back into its tab with no seam between them.
 - With the pencil in the hand the right button rubs out while held and the middle one carries the view; the pointer is the pencil or the eraser itself.
 
-## 0.47.1 — "One key for the rest" (2026-12-30)
+## 0.47.2 — "One key for the rest" (2026-12-30)
 
 - A picture grown out of a card's top starts as tall as the card's words, the same on every shape, since every shape is built on the same grid cell; it grows with the entry by the same measure, unless its size was set by hand.
 - A template of several pieces keeps every piece under a picture grown out of its top.
@@ -25,6 +25,11 @@ Releases before 0.9.0 were not numbered.
 - A split in focus keeps its size, and its ports stand just clear of its dot, so neither the dot nor its light covers them.
 - On a phone a tag's name is cut short everywhere it is shown, as the tags list cuts it, and so are the names a tag menu offers.
 - The language, the account, the page's look, About and Suggestions are in a side menu, opened by one key at the right of the top bar.
+
+## 0.47.1 — "Notes ride along" (2026-12-30)
+
+- A frame drawn with Shift, or by the selection tool, takes the pencil's strokes lying wholly inside it with the entries it picks; they glow as picked, ride with the entries when these are carried, and are written where they were put in the same step of undo.
+- Carried with a mouse, entries and their lines are drawn in the same frame, so no line trails its entry; by touch a line may still follow a frame or two behind, for the frames it saves.
 
 ## 0.47.0 — "Put there by hand" (2026-12-30)
 
