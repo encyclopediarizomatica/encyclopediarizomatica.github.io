@@ -6,6 +6,10 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.47.7 — "Out under the box" (2026-12-30)
+
+- On a touch screen, a box drawn by a held press on open paper puts out the glow of what is picked while the finger pulls it, as the selection frame does, and the #fps meter counts its frames.
+
 ## 0.47.6 — "Quick in the hand" (2026-12-30)
 
 - Carried with a mouse, the lines of the carried entries are drawn in every frame at the pace they had before: the lines the carried entries pass over, and the search for a way round where no usual shape is clear, wait for the drop, which routes every line again.

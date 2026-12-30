@@ -405,7 +405,8 @@ svg.addEventListener('mousedown', e=>{
   if(e.target.closest('.node')) return;
   if(e.button === 0 && (e.shiftKey || e.ctrlKey || e.metaKey) && !readOnlyView){
     const w = clientToWorld(e.clientX, e.clientY);
-    marqueeState = { x0: w.x, y0: w.y, additive: e.ctrlKey || e.metaKey };
+    const st = marqueeState = { x0: w.x, y0: w.y, additive: e.ctrlKey || e.metaKey };
+    markAreaMoving(st, ()=> marqueeState === st);
     marqueeRect.style.display = '';
     marqueeRect.setAttribute('x', w.x);
     marqueeRect.setAttribute('y', w.y);

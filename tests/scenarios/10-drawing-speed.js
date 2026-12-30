@@ -1611,3 +1611,29 @@
       out.over && out.kept && out.searchedDuring === 0, JSON.stringify(out));
     check('…and the drop routes it round the entry now in its way', out.rerouted, JSON.stringify(out));
   });
+
+  await scenario("a box drawn by a held press puts out the glow of what is picked until it lets go", async () => {
+    const at = await page.evaluate(() => {
+      document.body.classList.add('touch-input');
+      location.hash = 'fps';
+      fitToView(20);
+      setSelection([...nodes.keys()], [...nodes.keys()][0]);
+      const r = document.getElementById('canvas').getBoundingClientRect(), f = svg.getBoundingClientRect();
+      const x = Math.max(f.left + 4, r.left - 10), y = Math.max(f.top + 4, r.top - 10);
+      return {x, y, w: (r.left + r.width / 2) - x, h: (r.top + r.height / 2) - y};
+    });
+    const lit = () => page.evaluate(() => [...document.querySelectorAll('#viewport *')].filter(e => /drop-shadow|sel-halo/.test(getComputedStyle(e).filter)).length);
+    let before = 0;
+    for(let i = 0; i < 20 && !before; i++){ await page.waitForTimeout(100); before = await lit(); }
+    await page.keyboard.down('Shift');
+    await page.mouse.move(at.x, at.y); await page.mouse.down();
+    for(let i = 1; i <= 6; i++){ await page.mouse.move(at.x + i * at.w / 6, at.y + i * at.h / 6); await page.waitForTimeout(30); }
+    const during = await page.evaluate(() => ({moving: document.body.classList.contains('area-moving'), box: !!marqueeState,
+      meter: (document.querySelector('.carry-meter') || {}).textContent || ''}));
+    const duringLit = await lit();
+    await page.mouse.up(); await page.keyboard.up('Shift'); await page.waitForTimeout(200);
+    const after = {moving: await page.evaluate(() => document.body.classList.contains('area-moving')), lit: await lit()};
+    await page.evaluate(() => { deselect(); location.hash = ''; document.body.classList.remove('touch-input'); });
+    check('while a held press draws the box, nothing picked glows, and the meter counts its frames', before > 0 && during.box && during.moving && duringLit === 0 && /^frame: \d+ fps/.test(during.meter), JSON.stringify([before, during, duringLit]));
+    check('…and the glow is back once it lets go', !after.moving && after.lit > 0, JSON.stringify(after));
+  });
