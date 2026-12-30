@@ -249,6 +249,8 @@
      everything on the field and taking no pointer of its own. */
   .ink-layer{pointer-events:none;}
   .ink-stroke{fill:none;stroke:var(--ink);stroke-opacity:0.82;stroke-linecap:round;stroke-linejoin:round;}
+  /* A stroke a frame took with the entries glows as they do. */
+  .ink-stroke.ink-picked{filter:drop-shadow(0 0 2.2px rgba(194,59,34,0.95)) drop-shadow(0 0 7px rgba(194,59,34,0.5));}
   body.ink-pen:not(.read-only) svg#canvas, body.ink-pen:not(.read-only) svg#canvas *{cursor:crosshair !important;}
   body.ink-eraser:not(.read-only) svg#canvas, body.ink-eraser:not(.read-only) svg#canvas *{
     cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='8.5' fill='white' fill-opacity='0.5' stroke='%23333' stroke-width='1.2'/%3E%3C/svg%3E") 10 10, cell !important;

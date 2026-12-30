@@ -452,8 +452,10 @@ window.addEventListener('mouseup', ()=>{
        n.y < box.y + box.height && n.y + n.h > box.y) hits.push(n.id);
   });
   if(!hits.length){ if(!st.additive) deselect(); return; }
+  const inkBase = st.additive ? inkPicked() : null;
   if(st.additive) hits.forEach(id=> multiSelection.add(id));
   setSelection(st.additive ? Array.from(multiSelection) : hits, hits[0]);
+  pickInk(box, st.additive ? 'add' : 'set', inkBase);
 });
 window.addEventListener('mousemove', e=>{
   if(!dragging) return;
@@ -643,6 +645,8 @@ function beginNodeDrag(ev, n, g){
     grabDY: (n.y + n.h/2) - grabAt.y,
     originX: n.x, originY: n.y,
     members: group.map(dragPiece),
+    // The strokes the frame took with the selection ride along (inkCarried).
+    ink: inkCarried(n.id),
     /* Hand-set bends of connectors the group carries whole move with it: bends
        are in chart coordinates. */
     /* A parent carried alone keeps to its own stretch of its bar; see
@@ -755,6 +759,7 @@ window.addEventListener('mousemove', e=>{
       (m.fan || []).forEach(f=> f.setAttribute('transform',
         `translate(${dOffX},${dOffY}) ${f.dataset.rotTransform || ''}`.trim()));
     });
+    moveInk(st, dOffX, dOffY);
     queueDragRedraw(st);
     return;
   }
@@ -786,6 +791,7 @@ window.addEventListener('mousemove', e=>{
       m.node.y = m.originY + offY;
       if(m.g) m.g.setAttribute('transform', `translate(${offX},${offY}) ${m.g.dataset.rotTransform || ''}`.trim());
     });
+    moveInk(st, offX, offY);
     queueDragRedraw(st);
     return;
   }
@@ -847,6 +853,7 @@ window.addEventListener('mousemove', e=>{
     (m.fan || []).forEach(f=> f.setAttribute('transform',
       `translate(${offX},${offY}) ${f.dataset.rotTransform || ''}`.trim()));
   });
+  moveInk(st, offX, offY);
   /* Entries move on every pointer event; connectors, the expensive part, are
      redrawn at most once a frame. */
   queueDragRedraw(st);
@@ -888,6 +895,7 @@ window.addEventListener('mouseup', ()=>{
     // bar the carry fixed, since nothing has been done.
     if(owed) redrawEdges();
     carryBends(st, 0, 0);
+    moveInk(st, 0, 0);
     if(st.heldAt0 !== null && st.heldAt0 !== undefined && st.node.bar) st.node.bar.at = st.heldAt0;
     unfixAmalgamBars(st.barsFixed);
     return;
@@ -907,7 +915,7 @@ window.addEventListener('mouseup', ()=>{
   // One step of undo for the whole gesture.
   // An array's place is its members'; it has none of its own to write.
   saveNodePositions(st.members.filter(m=> !isArrayNode(m.node))
-                      .map(m=>({id:m.id, x:m.node.x, y:m.node.y})), st.before);
+                      .map(m=>({id:m.id, x:m.node.x, y:m.node.y})), st.before, st);
 });
 
 

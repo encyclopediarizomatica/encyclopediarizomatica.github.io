@@ -48,6 +48,43 @@ function drawInk(list){
     el('path', Object.assign({class:'ink-stroke', d: inkPathOf(s.pts), 'stroke-width': s.w || INK_WIDTH,
                 'data-ink': String(i)}, s.c ? {style: 'stroke:' + s.c} : {}), inkLayer);
   });
+  if(!list) showInkPicked();
+}
+/* Strokes a frame took with the entries it picked, carried with them: only
+   while the selection is the one the frame made and the strokes are the ones
+   it saw. */
+var inkPick = null;               // {strokes, key, idx: Set of stroke indices}
+function pickedKey(){
+  return [...(multiSelection.size ? multiSelection : selectedId ? [selectedId] : [])].sort().join('\u0001');
+}
+function inkPicked(){
+  const p = inkPick;
+  return p && p.idx.size && p.key && p.strokes === SETTINGS.ink && p.key === pickedKey() ? p.idx : null;
+}
+/* A frame takes a stroke lying wholly inside it; `mode` as the frame's own
+   (set, add, cut), `base` what was picked before it. */
+function pickInk(box, mode, base){
+  const x0 = box.x, y0 = box.y, x1 = box.x + (box.w ?? box.width), y1 = box.y + (box.h ?? box.height);
+  const idx = new Set(mode === 'set' ? [] : base || []);
+  inkStrokes().forEach((s, i)=>{
+    const p = s.pts;
+    for(let k = 0; k < p.length; k += 2) if(p[k] < x0 || p[k] > x1 || p[k + 1] < y0 || p[k + 1] > y1) return;
+    if(mode === 'cut') idx.delete(i); else idx.add(i);
+  });
+  inkPick = {strokes: SETTINGS.ink, key: pickedKey(), idx};
+  showInkPicked();
+}
+function showInkPicked(){
+  if(!inkLayer) return;
+  const idx = inkPicked();
+  inkLayer.querySelectorAll('.ink-stroke[data-ink]').forEach(p=>
+    p.classList.toggle('ink-picked', !!idx && idx.has(+p.dataset.ink)));
+}
+/* What a carry of `id` takes of the strokes, and how they ride along. */
+function inkCarried(id){
+  const idx = inkPicked();
+  if(!idx || !inkLayer || !(id === selectedId || multiSelection.has(id))) return null;
+  return {idx, els: [...inkLayer.querySelectorAll('.ink-stroke[data-ink]')].filter(p=> idx.has(+p.dataset.ink))};
 }
 /* How far a world point is from a stroke. */
 function inkDistance(s, x, y){

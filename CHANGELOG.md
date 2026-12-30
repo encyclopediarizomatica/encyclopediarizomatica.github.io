@@ -6,6 +6,10 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.46.7 — "Notes ride along" (2026-12-30)
+
+- A frame drawn with Shift, or by the selection tool, takes the pencil's strokes lying wholly inside it with the entries it picks; they glow as picked, ride with the entries when these are carried, and are written where they were put in the same step of undo.
+
 ## 0.46.5 — "Back at once" (2026-12-29)
 
 - Undo and redo keep up with the keys. Each step drew the whole chart again, about 200 ms on a chart of 360 entries, and a held Ctrl+Z queued its keys behind the drawing for seconds; now the chart steps at once and its drawing waits while the last one is still as recent as it took, so a run of steps is drawn together: fifteen queued undos 3 s → 0.3 s.

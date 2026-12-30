@@ -190,6 +190,7 @@ function movePlate(st, offX, offY){
     p.layers.forEach((l, i)=> setOrDrop(l, 'transform', by ? (p.was[i] ? `${by} ${p.was[i]}` : by) : p.was[i]));
     p.ruled.forEach(([pat, was])=> setOrDrop(pat, 'patternTransform',
       by ? `translate(${-p.x},${-p.y}) ${was}`.trim() : was || null));
+    moveInk(st, p.x, p.y);
     followStyleBar();
   });
 }
@@ -209,6 +210,7 @@ function dropCarryPlate(){
   p.ruled.forEach(([pat, was])=> setOrDrop(pat, 'patternTransform', was || null));
   p.st.plate = false;
   const {x, y} = p;
+  moveInk(p.st, x, y);
   p.st.members.forEach(m=>{
     if(m.g) m.g.setAttribute('transform', `translate(${x},${y}) ${m.g.dataset.rotTransform || ''}`.trim());
     if(m.aura) m.aura.setAttribute('transform', `translate(${x},${y})`);
@@ -336,9 +338,26 @@ function orderArrays(ids){
 }
 // Writes dropped positions into the entries, quietly on success; one undo step
 // for the whole move.
-function saveNodePositions(list, before){
+/* The strokes a frame took with the entries (inkCarried) ride along. */
+function moveInk(st, offX, offY){
+  if(!st || !st.ink) return;
+  const by = offX || offY ? `translate(${offX},${offY})` : null;
+  st.ink.els.forEach(p=> by ? p.setAttribute('transform', by) : p.removeAttribute('transform'));
+}
+/* The strokes as the drop leaves them, to be written in the drop's own edit. */
+function inkDropped(st, offX, offY){
+  if(!st || !st.ink || !(offX || offY)) return null;
+  const r = v=> Math.round(v * 10) / 10;
+  return inkStrokes().map((s, i)=> st.ink.idx.has(i)
+    ? Object.assign({}, s, {pts: s.pts.map((v, k)=> r(v + (k % 2 ? offY : offX)))}) : s);
+}
+/* `st`, a carry: the strokes it carried go in the same step of undo. */
+function saveNodePositions(list, before, st){
   const dropAt = performance.now();
+  const ink = st && inkDropped(st, st.node.x - st.originX, st.node.y - st.originY);
+  if(ink && inkPick) inkPick.strokes = ink;
   applyEdit(()=>{
+    if(ink) SETTINGS.ink = ink;
     list.forEach(({id, x, y})=>{
       const found = workingEntry(id);
       if(!found) return;

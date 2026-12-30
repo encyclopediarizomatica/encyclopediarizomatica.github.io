@@ -3,9 +3,12 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.46.5';
+const APP_VERSION = '0.46.7';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.46.7', date:'2026-12-30', title:'Notes ride along', notes:[
+'A frame drawn with Shift, or by the selection tool, takes the pencil\'s strokes lying wholly inside it with the entries it picks; they glow as picked, ride with the entries when these are carried, and are written where they were put in the same step of undo.',
+]},
   {v:'0.46.5', date:'2026-12-29', title:'Back at once', notes:[
 'Undo and redo keep up with the keys. Each step drew the whole chart again, about 200 ms on a chart of 360 entries, and a held Ctrl+Z queued its keys behind the drawing for seconds; now the chart steps at once and its drawing waits while the last one is still as recent as it took, so a run of steps is drawn together: fifteen queued undos 3 s → 0.3 s.',
 'A step that changed only entries keeps the drawings of the others, as a drop after a carry does, so one undo or redo alone is drawn in about half the time.'

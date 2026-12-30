@@ -200,6 +200,7 @@ function paintMultiSelection(){
   });
   positionSwapButton();
   glowPrepareSoon();
+  showInkPicked();
 }
 function setSelection(ids, primary){
   multiSelection.clear();
@@ -327,6 +328,7 @@ function deselect(){
   qNodes('.node.multi').forEach(g=>g.classList.remove('multi'));
   qNodes('.node').forEach(g=>{ g.classList.remove('selected'); g.classList.remove('math-fellow'); g.classList.remove('dim'); g.classList.remove('lit'); });
   document.body.classList.remove('multi-picked');
+  showInkPicked();
   auraLayer.querySelectorAll('.node-aura').forEach(g=>{
     g.classList.remove('dim');
     g.classList.toggle('picked', g.dataset.id === decorPick);
