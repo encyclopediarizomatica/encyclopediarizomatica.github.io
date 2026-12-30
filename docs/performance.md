@@ -750,3 +750,20 @@ The same split measured by touch (`tools/bench-phone.js`, CPU ×1) cost about
 40% (group 20: 38 → 25 fps; group 100: 42 → 18–24), which is why touch
 keeps the budget. A carry of every entry moves the drawing (`carryPlate`) and
 was already in one frame.
+
+## A mouse carry, quick in the hand
+
+30.12.2026. Drawing the entries in their lines' frame cost frames, and the
+owner asked for them back without the trailing. A mouse carry's frame of
+20 entries spent ~30 ms in script, ~25 of it in `redrawEdges`: re-routing
+lines that do not touch the carried entries but that they pass over
+(`heldRoute`, ~15%), and the router's search (`latticeRoute`, ~18%) for
+lines with no clear stock shape. In a quick carry (`dragRouteHold.quick`)
+both wait for the drop, which routes every line again.
+
+Same bench as above, frames in which the carried entry moved, for 3 s:
+
+| group | one frame, before | quick | the budget, as it was |
+| --- | --- | --- | --- |
+| 20 entries | 9.7 /s (33 ms) | 13.0 /s (20 ms) | 12.3 /s |
+| 100 entries | 6.3 /s (55 ms) | 8.0 /s (34 ms) | 8.0 /s |

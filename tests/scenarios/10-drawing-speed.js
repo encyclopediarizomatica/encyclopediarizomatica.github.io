@@ -1576,3 +1576,38 @@
       out.mouse.every(s => !s.atOnce && s.drawn !== null && s.drawn === s.lines), JSON.stringify(out.mouse));
     check('…by touch it moves at once, its lines following', out.touch.every(s => s.atOnce), JSON.stringify(out.touch));
   });
+  await scenario('a mouse carry leaves the lines it passes over as they were until the drop, which routes them again', async () => {
+    const out = await page.evaluate(async () => {
+      const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+      applyEdit(() => {
+        workingNodes.push(['qa', 'Left', null, null, null, null, {pos: [71000, 71000]}],
+                          ['qb', 'Right', 'qa', null, null, null, {pos: [71600, 71000]}],
+                          ['qc', 'Passer', null, null, null, null, {pos: [71300, 71400]}]);
+      });
+      rebuildChart(); vs = 1; vx = -71000 + 200; vy = -71000 + 200; applyTransform(); await frame(); await frame();
+      const line = () => document.querySelector('path.edge[data-from="qa"][data-to="qb"]').getAttribute('d');
+      const before = line();
+      const g = document.querySelector('.node[data-id="qc"]'), r = g.getBoundingClientRect();
+      const x = r.x + r.width / 2, y = r.y + r.height / 2;
+      const n = nodes.get('qc'), a = nodes.get('qa');
+      const searched = {n: 0}, search = latticeRoute;
+      latticeRoute = (...args) => { searched.n++; return search(...args); };
+      g.dispatchEvent(new MouseEvent('mousedown', {bubbles: true, button: 0, clientX: x, clientY: y}));
+      const dy = (a.y + a.h / 2) - (n.y + n.h / 2);
+      for(let k = 1; k <= 6; k++){
+        window.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: x, clientY: y + dy * k / 6}));
+        await frame();
+      }
+      await frame(); await frame();
+      const during = line(), searchedDuring = searched.n;
+      window.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
+      await frame(); await frame();
+      latticeRoute = search;
+      const after = line();
+      const c = nodes.get('qc');
+      return {kept: during === before, rerouted: after !== before, searchedDuring, over: Math.abs((c.y + c.h / 2) - (a.y + a.h / 2)) < 30};
+    });
+    check('carried with a mouse over a line, the line keeps its route and the router does not search while the hand moves',
+      out.over && out.kept && out.searchedDuring === 0, JSON.stringify(out));
+    check('…and the drop routes it round the entry now in its way', out.rerouted, JSON.stringify(out));
+  });

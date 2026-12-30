@@ -99,7 +99,7 @@ function silenceEdgeFade(){
 /* While an entry is carried, unrelated connectors keep their routes: routing is
    order-sensitive and would otherwise make them flicker between near-equal
    routes. */
-let dragRouteHold = null;   // {memo: Map, moving: Set} while a drag draws
+let dragRouteHold = null;   // {memo: Map, moving: Set, quick} while a drag draws
 function heldRouteSig(rec, style){
   return [rec.p1.x, rec.p1.y, rec.p2.x, rec.p2.y, rec.lane || 0]
            .map(v=> (+v).toFixed(2)).join(',') + '|' + JSON.stringify(style);
@@ -120,6 +120,12 @@ function heldRoute(e, a, b, style, rec){
   /* Where the carried entries stood when the route was made: a route that
      went round one of them is made again once it has moved away. */
   const now = carriedBoxes(hold);
+  /* A quick carry (carryInStep) leaves them as they were until the drop,
+     even where the carried entries pass over them. */
+  if(kept && kept.sig === sig && hold.quick){
+    if(kept.registered) registerRoutedSegments(kept.pts);
+    return kept.result;
+  }
   const freed = kept && staleDetour(kept.pts, kept.near || hold.origin, now);
   if(kept && kept.sig === sig && !freed && !kept.pts.some((q, i)=>{
        const r = kept.pts[i+1];
