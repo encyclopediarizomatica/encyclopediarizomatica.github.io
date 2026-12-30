@@ -3,10 +3,10 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.47.5';
+const APP_VERSION = '0.47.6';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
-  {v:'0.47.5', date:'2026-12-30', title:'Quick in the hand', notes:[
+  {v:'0.47.6', date:'2026-12-30', title:'Quick in the hand', notes:[
 'Carried with a mouse, the lines of the carried entries are drawn in every frame at the pace they had before: the lines the carried entries pass over, and the search for a way round where no usual shape is clear, wait for the drop, which routes every line again.',
 ]},
   {v:'0.47.3', date:'2026-12-30', title:'In the hand', notes:[
