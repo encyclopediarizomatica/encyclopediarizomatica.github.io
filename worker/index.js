@@ -5,6 +5,7 @@
      GET  /callback     back from GitHub; hands the page a session
      GET  /me           who this session is, and which chart.json is current
      POST /save         commits the chart (at DATA) and its new pictures
+     POST /files/take   takes in files put beside the chart by hand (files.js)
      GET  /places       where the chart could be kept (place.js)
      POST /place        moves it, as the owner
      GET  /suggestions  open suggestions, read from the issues
@@ -73,6 +74,7 @@ import {cloudAttach, cloudBack, cloudConnect, cloudFile, cloudForget, cloudList,
 import {megaFile, megaLink, megaOpen, megaPickerPage, megaPickerTicket, megaSeal} from './clouds/mega.js';
 import {missingConfig} from './config.js';
 import {clearFaults, faults, report} from './faults.js';
+import {takeFiles} from './files.js';
 import {fromTheSite, mediaFile, NOT_HERE} from './media.js';
 import {chartAt, chartNow, history, openSuggestions} from './reading.js';
 import {CHART_SLUG, changeCharts, chartEditors, charts} from './charts.js';
@@ -142,6 +144,7 @@ export default {
       if(request.method === 'GET' && url.pathname === '/callback') return await callback(env, url);
       if(request.method === 'GET' && url.pathname === '/me') return json(withSession(await me(env, request, ctx)), 200, h);
       if(request.method === 'POST' && url.pathname === '/save') return json(withSession(await save(env, request, ctx)), 200, h);
+      if(request.method === 'POST' && url.pathname === '/files/take') return json(withSession(await takeFiles(env, request, ctx)), 200, h);
       if(request.method === 'GET' && url.pathname === '/places') return json(withSession(await places(env, request, ctx)), 200, h);
       if(request.method === 'POST' && url.pathname === '/place') return json(withSession(await place(env, request, ctx)), 200, h);
       if(request.method === 'GET' && READS.has(url.pathname) && await tooManyReads(env, request))

@@ -232,20 +232,27 @@ function takeLiveChart(){
     if(!body || typeof body.chart !== 'string' || !/^[0-9a-f]{40}$/.test(String(body.sha))) return false;
     if(typeof body.data === 'string') setDataPlace(body.data);
     if(body.sha === siteBase || siteSavedOver.has(body.sha) || sitePending || isDirty()) return false;
-    let c = null;
-    try{ c = chartOfJson(JSON.parse(body.chart)); }catch(e){ caughtFault('takeLiveChart', e); }
-    if(!c || chartFormatOf(c.settings) > DATA_FORMAT) return false;
-    putChartData({nodes: c.nodes, edgeStyles: c.edgeStyles || [], stickers: c.stickers || [], media: c.media || [],
-                  comments: c.comments || [], tagCats: c.tagCats || [], refs: c.refs || [], settings: c.settings});
-    siteBase = body.sha;
-    if(savedParts) savedParts = snapshotParts();
-    rebuildChart();
+    if(!putLiveChart(body.chart, body.sha)) return false;
     scenariosAfresh();
     // An address naming an entry of a chart that came only now (`?c=`) is answered now.
     if(!selectedId) openEntryFromHash();
     return true;
   })();
   return liveChartAsked;
+}
+
+/* The repository's chart in place of the page's, which has nothing unsaved:
+   the base moves with it. */
+function putLiveChart(text, sha){
+  let c = null;
+  try{ c = chartOfJson(JSON.parse(text)); }catch(e){ caughtFault('putLiveChart', e); }
+  if(!c || chartFormatOf(c.settings) > DATA_FORMAT) return false;
+  putChartData({nodes: c.nodes, edgeStyles: c.edgeStyles || [], stickers: c.stickers || [], media: c.media || [],
+                comments: c.comments || [], tagCats: c.tagCats || [], refs: c.refs || [], settings: c.settings});
+  siteBase = sha;
+  if(savedParts) savedParts = snapshotParts();
+  rebuildChart();
+  return true;
 }
 
 /* Asked at load and after each sign-in. Anything short of "the owner, and your
@@ -301,6 +308,7 @@ async function checkSiteOwner(){
   }
   markEditable();
   if(sitePending) flushOutbox();
+  else takeInRepoFiles();
   return true;
 }
 

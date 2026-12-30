@@ -143,6 +143,8 @@ export async function commitData(env, token, now, text, login, media, was, title
     : await gh(token, `/repos/${d.repo}/git/blobs`, {method: 'POST', body: JSON.stringify({content: text, encoding: 'utf-8'})});
   const entries = blob ? [{path: d.path, mode: '100644', type: 'blob', sha: blob.sha}] : [];
   for(const f of media || []){
+    // A file taken in by hand leaves the name it was put under (files.js).
+    if(f.drop){ entries.push({path: f.drop, mode: '100644', type: 'blob', sha: null}); continue; }
     const sha = f.sha || (await gh(token, `/repos/${d.repo}/git/blobs`, {method: 'POST', body: JSON.stringify({content: f.b64, encoding: 'base64'})})).sha;
     entries.push({path: d.dir + f.ref, mode: '100644', type: 'blob', sha});
   }
