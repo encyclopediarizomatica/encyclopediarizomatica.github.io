@@ -145,6 +145,13 @@ function populateFontOptions(selectEl){
 function parseTagsField(raw){
   return raw.trim() ? raw.split(',').map(s=>s.trim()).filter(Boolean) : [];
 }
+/* In ch: a flag is two code points drawn about two ch wide; `size` counts
+   UTF-16 units and made a flag's field five wide. */
+function langTabNameWidth(text){
+  if(text === EN_FLAG) text = US_FLAG;  // drawn as one flag, halved
+  const flags = (text.match(/[\u{1F1E6}-\u{1F1FF}]{2}/gu) || []).length;
+  return Math.max(2, [...text].length - flags * 2 + flags * 2.2) + 0.4;
+}
 /* Language-tab chips, like Tags: one per tab with an ×, and a +. A chip carries
    the tab's name; its words are written on the entry. */
 function langTabChipsHost(){ return editLangTabList; }
@@ -159,7 +166,6 @@ function makeLangTabRow(list, tab){
   name.placeholder = 'EN';
   name.maxLength = 8;
   name.value = (tab && tab.tag) || '';
-  name.size = 3;
 
   /* Typing a tab shows on the entry live; the debounced commit does the real
      write and owns the undo step. */
@@ -216,8 +222,9 @@ function makeLangTabRow(list, tab){
   name.addEventListener('focus', showFace);
   name.addEventListener('blur', showFace);
   // A chip is as wide as the name in it, like every other chip in this row.
-  name.addEventListener('input', ()=>{ name.size = Math.max(2, name.value.length + 1); });
-  name.size = Math.max(2, name.value.length + 1);
+  const fit = ()=>{ name.style.width = langTabNameWidth(name.value || name.placeholder) + 'ch'; };
+  name.addEventListener('input', fit);
+  fit();
 
   const del = document.createElement('button');
   del.type = 'button';

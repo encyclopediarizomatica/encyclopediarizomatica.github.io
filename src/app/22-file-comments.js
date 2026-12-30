@@ -231,12 +231,14 @@ fileImportInput.addEventListener('change', ()=>{
 
 document.getElementById('fileToggle').onclick = ()=>{
   const willOpen = !filePopover.classList.contains('open');
+  openSideDrawer(false);
   closeToolbarMenus('filePopover');
   clearFileStatus();
   const forget = document.getElementById('fileForget');
   forget.style.display = (!ON_SITE && STORAGE_OK && readStoredChart()) ? '' : 'none';
   filePopover.classList.toggle('open', willOpen);
-  if(willOpen) placeUnderButton(filePopover, document.getElementById('fileToggle'));
+  // Its key is in the side menu, which has closed: under the menu's key.
+  if(willOpen) placeUnderButton(filePopover, document.getElementById('menuToggle'));
 };
 document.getElementById('fileClose').onclick = ()=> filePopover.classList.remove('open');
 filePopover.addEventListener('click', ev=> ev.stopPropagation());

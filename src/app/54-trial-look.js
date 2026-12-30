@@ -37,8 +37,8 @@ const FLUENT_ICONS = {
 };
 // The words a key carries, where there is room for them.
 const FLUENT_LABELS = {
-  themeToggle: 'Dark', lodToggle: 'Patches', minimapToggle: 'Overview', readerToggle: 'As a reader',
-  studioToggle: 'Scenarios', filesToggle: 'My files', fileToggle: 'Export',
+  lodToggle: 'Patches', minimapToggle: 'Overview', readerToggle: 'As a reader',
+  studioToggle: 'Scenarios', filesToggle: 'My files',
   guideToggle: 'Guides', hopsToggle: 'Hops', gridToggle: 'Grid', inkPen: 'Pencil',
   inkEraser: 'Eraser', pipetteTool: 'Eyedropper', areaTool: 'Select', stylePaintTool: 'Style brush'
 };
@@ -181,10 +181,10 @@ skinToggle.onclick = ()=>{
   const i = SKINS.findIndex(k=> k[0] === skinNow());
   wearSkin(SKINS[(i + 1) % SKINS.length][0]);
 };
-// In the side menu, before About: in the reader's view too.
+// In the side menu, under the theme: in the reader's view too.
 {
-  const about = document.getElementById('aboutToggle');
-  if(about) about.before(skinToggle);
+  const theme = document.getElementById('themeToggle');
+  if(theme) theme.after(skinToggle);
   let saved = null;
   try{ saved = localStorage.getItem(SKIN_KEY); }catch(e){}
   if(saved && saved !== 'classic') wearSkin(saved);

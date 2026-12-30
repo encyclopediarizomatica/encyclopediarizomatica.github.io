@@ -554,8 +554,9 @@ function setTheme(dark){
   try{ localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); }catch(e){}
   const btn = document.getElementById('themeToggle');
   if(btn){
-    btn.classList.toggle('active', !!dark);
     btn.title = dark ? 'Light background' : 'Dark background';
+    const v = btn.querySelector('.drawer-value');
+    if(v) v.textContent = dark ? 'Dark' : 'Light';
   }
 }
 function themeIsDark(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }

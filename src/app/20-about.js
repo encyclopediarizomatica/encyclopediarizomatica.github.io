@@ -3,9 +3,18 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.46.6';
+const APP_VERSION = '0.46.7';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.46.7', date:'2026-12-30', title:'In the hand', notes:[
+'A language tab\'s field is as wide as its flag, and English\'s two flags in it are the size of every other flag.',
+'A tag\'s name is cut as short on a wide screen as on a phone, and runs past while pointed at; so do the names a tag menu offers.',
+'The theme and Export / Import are in the side menu too.',
+'Two lines that cross always get one arch, never two: a crossing close to a turn or an arrowhead gets a smaller arch, and over a head the other line hops.',
+'The kind of a suggestion is chosen from a drop-down drawn like every other.',
+'A drawer goes back into its tab with no seam between them.',
+'With the pencil in the hand the right button rubs out while held and the middle one carries the view; the pointer is the pencil or the eraser itself.'
+]},
   {v:'0.46.6', date:'2026-12-30', title:'One key for the rest', notes:[
 'A picture grown out of a card\'s top starts as tall as the card\'s words, the same on every shape, since every shape is built on the same grid cell; it grows with the entry by the same measure, unless its size was set by hand.',
 'A template of several pieces keeps every piece under a picture grown out of its top.',

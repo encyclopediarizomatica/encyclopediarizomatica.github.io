@@ -196,9 +196,11 @@
   await scenario("hands-on: the top bar's theme and overview buttons turn on and off again", async () => {
     const theme = () => page.evaluate(() => document.documentElement.getAttribute('data-theme'));
     const first = await theme();
+    await page.locator('#menuToggle').click();
     await page.locator('#themeToggle').click();
     const second = await theme();
     await page.locator('#themeToggle').click();
+    await page.keyboard.press('Escape');
     check('hands-on: one press of the theme button changes the page\'s look, a second brings it back', first !== second && await theme() === first, `${first} → ${second}`);
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     check('hands-on: …and the page is painted, not transparent', !/rgba\(0, 0, 0, 0\)|transparent/.test(bg), bg);
@@ -355,7 +357,8 @@
     check('hands-on: Ctrl+C, Ctrl+V adds a copy with the same words', added && copy === 'sdafsdf', `${before} → ${await count()}, ${JSON.stringify(copy)}`);
   });
 
-  await scenario("hands-on: the File menu opens from the top bar and Escape shuts it", async () => {
+  await scenario("hands-on: the File menu opens from the side menu and Escape shuts it", async () => {
+    await page.locator('#menuToggle').click();
     await page.locator('#fileToggle').click();
     const open = await until(() => [...document.querySelectorAll('.open')].some(el => /file/i.test(el.id) && el.id !== 'fileToggle'));
     check('hands-on: the File button opens its menu', open);
@@ -418,6 +421,7 @@
     const going = await page.evaluate(() => { const p = document.getElementById('studioPanel'); return p.hidden && getComputedStyle(p).display !== 'none' && getComputedStyle(p).animationName; });
     check('hands-on: the studio goes as it came, seen sinking before it is gone', going === 'window-sink' && await until(() => getComputedStyle(document.getElementById('studioPanel')).display === 'none'), String(going));
 
+    await page.locator('#menuToggle').click();
     await page.locator('#fileToggle').click();
     await until(() => document.getElementById('filePopover').classList.contains('open'));
     const clear = await page.evaluate(() => {
@@ -438,4 +442,29 @@
       const w = getComputedStyle(ring.querySelector('.track')).strokeWidth; cell.remove(); return w;
     });
     check('hands-on: a drive\'s loading ring keeps its own weight inside a button, as MEGA\'s does', ringWeight === '3px', ringWeight);
+  });
+
+  await scenario("hands-on: with the pencil, the right button rubs out and the middle one carries the view", async () => {
+    await page.locator('#inkPen').click();
+    const r = await page.evaluate(() => svg.getBoundingClientRect().toJSON());
+    const x0 = r.x + r.width * 0.3, y0 = r.y + r.height * 0.6;
+    await page.mouse.move(x0, y0); await page.mouse.down();
+    await page.mouse.move(x0 + 120, y0, {steps: 8}); await page.mouse.up();
+    const drawn = await page.evaluate(() => inkStrokes().length);
+    await page.mouse.move(x0 + 60, y0 - 30); await page.mouse.down({button: 'right'});
+    const lent = await page.evaluate(() => document.body.classList.contains('ink-eraser') && !document.body.classList.contains('ink-pen'));
+    await page.mouse.move(x0 + 60, y0 + 30, {steps: 8}); await page.mouse.up({button: 'right'});
+    const after = await page.evaluate(() => ({left: inkStrokes().length, tool: inkTool, pen: document.body.classList.contains('ink-pen'),
+      eraser: document.body.classList.contains('ink-eraser'), menu: !!document.querySelector('.touch-menu:not([hidden])')}));
+    check('hands-on: held, the right button is the eraser, shown as the pointer, and rubs the stroke out', drawn === 1 && lent && after.left === 0, JSON.stringify({drawn, lent, after}));
+    check('hands-on: …let go, the pencil is back in the hand, with no menu opened', after.tool === 'pen' && after.pen && !after.eraser && !after.menu, JSON.stringify(after));
+    const was = await page.evaluate(() => [vx, vy]);
+    await page.mouse.move(x0, y0); await page.mouse.down({button: 'middle'});
+    await page.mouse.move(x0 + 80, y0 + 40, {steps: 6}); await page.mouse.up({button: 'middle'});
+    const now = await page.evaluate(() => ({v: [vx, vy], left: inkStrokes().length, tool: inkTool}));
+    check('hands-on: the middle button carries the view and writes nothing', Math.abs(now.v[0] - was[0] - 80) < 2 && Math.abs(now.v[1] - was[1] - 40) < 2 && now.left === 0 && now.tool === 'pen',
+          JSON.stringify({was, now}));
+    const cursor = await page.evaluate(() => getComputedStyle(svg).cursor);
+    check('hands-on: the pointer is the pencil itself', /^url\(/.test(cursor) && / 4 20,/.test(cursor), cursor.slice(-40));
+    await page.keyboard.press('Escape');
   });

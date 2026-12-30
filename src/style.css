@@ -249,10 +249,11 @@
      everything on the field and taking no pointer of its own. */
   .ink-layer{pointer-events:none;}
   .ink-stroke{fill:none;stroke:var(--ink);stroke-opacity:0.82;stroke-linecap:round;stroke-linejoin:round;}
-  body.ink-pen:not(.read-only) svg#canvas, body.ink-pen:not(.read-only) svg#canvas *{cursor:crosshair !important;}
-  body.ink-eraser:not(.read-only) svg#canvas, body.ink-eraser:not(.read-only) svg#canvas *{
-    cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='8.5' fill='white' fill-opacity='0.5' stroke='%23333' stroke-width='1.2'/%3E%3C/svg%3E") 10 10, cell !important;
-  }
+  /* The tool in the hand is the pointer: the pencil by its point, the eraser by its edge. */
+  body.ink-pen:not(.read-only) svg#canvas, body.ink-pen:not(.read-only) svg#canvas *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linejoin='round' stroke-linecap='round'%3E%3Cg stroke='white' stroke-width='4'%3E%3Cpath d='M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z'/%3E%3Cpath d='M14.2 6.4l3.4 3.4M4 20l4.6-1.2'/%3E%3C/g%3E%3Cg stroke='%23222' stroke-width='1.7' fill='white'%3E%3Cpath d='M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z'/%3E%3Cpath d='M14.2 6.4l3.4 3.4M4 20l4.6-1.2'/%3E%3C/g%3E%3C/svg%3E") 4 20, crosshair !important;}
+  body.ink-eraser:not(.read-only) svg#canvas, body.ink-eraser:not(.read-only) svg#canvas *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linejoin='round' stroke-linecap='round'%3E%3Cg stroke='white' stroke-width='4'%3E%3Cpath d='M8.5 19.5L3.8 14.8a1.8 1.8 0 0 1 0-2.6l8.4-8.4a1.8 1.8 0 0 1 2.6 0l5.4 5.4a1.8 1.8 0 0 1 0 2.6l-8.2 8.2'/%3E%3Cpath d='M8.5 19.5H20M8.6 9.4l6 6'/%3E%3C/g%3E%3Cg stroke='%23222' stroke-width='1.7' fill='white'%3E%3Cpath d='M8.5 19.5L3.8 14.8a1.8 1.8 0 0 1 0-2.6l8.4-8.4a1.8 1.8 0 0 1 2.6 0l5.4 5.4a1.8 1.8 0 0 1 0 2.6l-8.2 8.2'/%3E%3Cpath d='M8.5 19.5H20M8.6 9.4l6 6'/%3E%3C/g%3E%3C/svg%3E") 6 17, cell !important;}
+  body.ink-pen:not(.read-only) svg#canvas.grabbing, body.ink-pen:not(.read-only) svg#canvas.grabbing *,
+  body.ink-eraser:not(.read-only) svg#canvas.grabbing, body.ink-eraser:not(.read-only) svg#canvas.grabbing *{cursor:grabbing !important;}
   body.ink-pen:not(.read-only) svg#canvas, body.ink-eraser:not(.read-only) svg#canvas{touch-action:none;}
   /* The owner's way in, on the published site only (see 36-site-owner.js).
      Quiet on purpose: every reader sees it, and nearly none of them are
@@ -1256,7 +1257,6 @@
   }
   .side-tab.shutting:not(.open) .side-tab-body{visibility:visible;pointer-events:none;
     animation:side-tab-fall 0.18s ease-in forwards;}
-  .side-tab.shutting:not(.open) .side-tab-handle{z-index:1;}
   @keyframes side-tab-fall{
     from{clip-path:inset(-24px -24px -24px 0);}
     to{clip-path:inset(0 100% calc(100% - var(--side-tab-len)) 0);}
@@ -1298,8 +1298,8 @@
   }
   /* An open drawer and its tab are one thing: the tab takes the drawer's
      ground and covers the rule between them, the way the tab of a folder
-     is part of the folder. */
-  .side-tab.open .side-tab-handle{
+     is part of the folder, until the drawer has gone back into it. */
+  .side-tab.open .side-tab-handle, .side-tab.shutting .side-tab-handle{
     background:var(--panel);width:26px;z-index:1;border-right:none;
     border-radius:0;box-shadow:none;
   }
@@ -1572,20 +1572,14 @@
   .tag-shape.tag-shape-special{cursor:help;}
   /* However long its name, a tag is cut short with an ellipsis; pointed at
      or tapped, its words run past (runTagWords). */
-  .tag-shape{max-width:180px;box-sizing:border-box;}
+  .tag-shape{max-width:110px;box-sizing:border-box;}
   .tag-shape > .tag-text{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;}
-  /* A phone's tag is cut as short as the tags list cuts it, wherever it is;
-     so are the names a tag menu offers. */
-  @media (max-width: 720px){
-    .tag-shape, .style-bar-tag .tag-shape{max-width:110px;}
-  }
-  .tag-menu button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;}
-  @media (max-width: 720px){ .tag-menu button{max-width:150px;} }
-  .tag-shape > .tag-text.running, .legend-item .name .tag-text.running{text-overflow:clip;}
-  .tag-text.running > .tag-run{display:inline-block;animation:tag-run var(--tag-run-s, 3s) ease-in-out infinite;}
-  .tag-text.run-once > .tag-run{animation-iteration-count:1;}
+  .tag-menu button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;}
+  .tag-shape > .tag-text.running, .legend-item .name .tag-text.running, .tag-menu button.running{text-overflow:clip;}
+  .running > .tag-run{display:inline-block;animation:tag-run var(--tag-run-s, 3s) ease-in-out infinite;}
+  .run-once > .tag-run{animation-iteration-count:1;}
   @keyframes tag-run{0%, 15%{transform:translateX(0);} 50%, 65%{transform:translateX(var(--tag-run));} 100%{transform:translateX(0);}}
-  @media (prefers-reduced-motion: reduce){ .tag-text.running > .tag-run{animation:none;} .tag-text.running{text-overflow:ellipsis;} }
+  @media (prefers-reduced-motion: reduce){ .running > .tag-run{animation:none;} .tag-text.running, .tag-menu button.running{text-overflow:ellipsis;} }
   .tag-menu button .tag-eye-star{display:inline-block;width:8px;height:8px;margin-right:4px;vertical-align:-0.5px;}
   .tag-chip{
     display:inline-flex;align-items:center;gap:4px;
@@ -1812,16 +1806,16 @@
 
   /* A language tab is a Tags-row chip whose name is typed: same face and
      size, no frame of its own. */
-  .lang-tab-chip .lang-tab-name{
-    background:none;border:none;padding:0;margin:0;outline:none;
-    font-family:'IBM Plex Mono',monospace,'Noto Color Emoji';font-size:10px;
+  .editor-field .lang-tab-chip input.lang-tab-name{
+    background:none;border:none;border-radius:0;padding:0;margin:0;outline:none;
+    font-family:'IBM Plex Mono',monospace,'Noto Color Emoji';font-size:10px;line-height:16px;
     color:var(--ink-dim);min-width:16px;
   }
   .lang-tab-chip:focus-within{border-color:var(--accent);}
   .lang-tab-chip{position:relative;}
-  .lang-tab-face{display:none;position:absolute;left:6px;top:50%;transform:translateY(-50%);font-size:10px;pointer-events:none;}
+  .lang-tab-face{display:none;position:absolute;left:4px;top:50%;transform:translateY(-50%);font-size:10px;pointer-events:none;}
   .lang-tab-chip.flag-pair-shown .lang-tab-face{display:inline-grid;}
-  .lang-tab-chip.flag-pair-shown .lang-tab-name{color:transparent;}
+  .editor-field .lang-tab-chip.flag-pair-shown input.lang-tab-name{color:transparent;}
   .lang-tab-chip.refused{border-color:var(--danger, #c23b22);animation:lang-refused 0.3s 2;}
   @keyframes lang-refused{25%{transform:translateX(-2px);}75%{transform:translateX(2px);}}
   .lang-tab-chip .lang-tab-name::placeholder{color:var(--ink-faint);}
@@ -3529,6 +3523,14 @@
   .style-row .style-reroute:disabled{opacity:0.3;cursor:default;}
   .style-select.select-face{display:inline-flex;align-items:center;justify-content:space-between;gap:5px;
     background-image:none;padding:0 5px;text-align:left;}
+  /* A dressed select with no look of its own wears the inputs': never the browser's button. */
+  :where(.select-face:not(.style-select)){
+    font-family:'IBM Plex Mono',monospace,'Noto Color Emoji';font-size:12px;line-height:1.5;
+    background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:5px 9px;
+    transition:border-color .15s;
+  }
+  :where(.select-face:not(.style-select)):hover{border-color:var(--accent);}
+  :where(.select-face:not(.style-select)):focus-visible{outline:none;border-color:var(--accent);}
   .select-face:not(.style-select){display:inline-flex;align-items:center;justify-content:space-between;gap:5px;cursor:pointer;}
   .select-face-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .select-face .tb-caret{width:9px;height:6px;flex:0 0 auto;color:var(--ink-faint);}

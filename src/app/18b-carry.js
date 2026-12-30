@@ -835,7 +835,7 @@ function shiftCarriedDrawing(old, c, T, ck, hopLines){
   moveDrawing(old, c, T);
   c.sigD = null;
   const move = list=> list && list.map(q=> ({x: q.x + T.x, y: q.y + T.y}));
-  if(c.hop) hopLines.push(Object.assign({}, c.hop, {pts: move(c.hop.pts), off: T}));
+  if(c.hop) hopLines.push(Object.assign({}, c.hop, {pts: move(c.hop.pts), hopPts: move(c.hop.hopPts), off: T}));
   carryShifts.set(ck, T);
 }
 function carryStash(portRec, style){

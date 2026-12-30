@@ -9601,3 +9601,25 @@
     check('a child past a split lights its parent and not its siblings', out.child === 'skP skA', JSON.stringify(out));
     check('…and the parent lights every child past it', out.parent === 'skP skA skB', JSON.stringify(out));
   });
+
+  await scenario("every crossing gets one arch, never two, beside a head too", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const X = 47000, Y = 47000, out = [];
+      for(const d of [12, 16, 30, 60]){
+        applyEdit(() => {
+          ['ho1', 'ho2', 'ho3', 'ho4'].forEach(id => { const i = workingNodes.findIndex(n => idOf(n) === id); if(i >= 0) workingNodes.splice(i, 1); });
+          workingNodes.push(['ho1', 'A', null, null, null, null, {pos: [X, Y]}]);
+          workingNodes.push(['ho2', 'A', 'ho1', null, null, null, {pos: [X, Y + 300]}]);
+          workingNodes.push(['ho3', 'L', null, null, null, null, {pos: [X - 300, Y + 150]}]);
+          workingNodes.push(['ho4', '3', 'ho3', null, null, null, {pos: [X + d, Y + 150]}]);
+        });
+        drawnEdges = new Map(); routeLast = null; rebuildChart(); await wait(120);
+        const arches = hoppedLines.filter(h => /^ho/.test(h.line.from)).map(h => h.line.from + ':' + h.list.length);
+        out.push(d + '=' + arches.join('+'));
+      }
+      return out;
+    });
+    check('two lines that cross get exactly one arch between them, the level one where it has room, else the upright one over the head',
+          out.every(s => /=ho[13]:1$/.test(s)) && out[0].endsWith('ho1:1') && out[3].endsWith('ho3:1'), JSON.stringify(out));
+  });

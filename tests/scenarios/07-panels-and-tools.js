@@ -834,9 +834,9 @@
     const out = {};
     const pause = ms => new Promise(ok => setTimeout(ok, ms));
     const rect = id=> document.getElementById(id).getBoundingClientRect();
-    /* Export/Import and Stickers drop from their own buttons. */
+    /* Export/Import drops from the side menu's key, Stickers from its own. */
     document.getElementById('fileToggle').click(); await pause(100);
-    out.file = {pop: rect('filePopover'), btn: rect('fileToggle')};
+    out.file = {pop: rect('filePopover'), btn: rect('menuToggle')};
     document.getElementById('fileToggle').click();
     document.getElementById('filesToggle').click(); await pause(100);
     out.stick = {pop: rect('stickerOverlay'), btn: rect('filesToggle'),
@@ -906,7 +906,7 @@
     return out;
   });
   const near = (a, b)=> Math.abs(a - b) < 1.5;
-  check('Export/Import opens under its own button', near(r.file.pop.left, r.file.btn.left) && r.file.pop.top >= r.file.btn.bottom - 1,
+  check('Export/Import opens under the side menu\'s key', r.file.pop.right >= r.file.btn.left && r.file.pop.top >= r.file.btn.bottom - 1,
         JSON.stringify(r.file));
   check('Stickers is a menu under its own button, with a + to add, and its button shuts it',
         near(r.stick.pop.left, r.stick.btn.left) && r.stick.pop.top >= r.stick.btn.bottom - 1 && r.stick.plus === '+' &&
@@ -1626,7 +1626,7 @@
         const hs = window.__barHeights, lo = Math.min(...hs), hi = Math.max(...hs);
         return {gone: b.classList.contains('gone'), top: Math.round(svg.getBoundingClientRect().top),
                 gone2: b.classList.contains('gone2'), tools: shown('#toolRow'),
-                kept: shown('.brand') && shown('.search-wrap'), buttons: shown('#themeToggle'),
+                kept: shown('.brand') && shown('.search-wrap'), buttons: shown('#menuToggle'),
                 folded: hs.some(h=> h > lo + 2 && h < hi - 2)}; });
       return {kept: Math.abs(was[0] - now[0]) < 0.6 && Math.abs(was[1] - now[1]) < 0.6, bar, was, now};
     };

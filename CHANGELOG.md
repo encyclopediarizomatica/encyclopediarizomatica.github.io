@@ -6,6 +6,16 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.46.7 — "In the hand" (2026-12-30)
+
+- A language tab's field is as wide as its flag, and English's two flags in it are the size of every other flag.
+- A tag's name is cut as short on a wide screen as on a phone, and runs past while pointed at; so do the names a tag menu offers.
+- The theme and Export / Import are in the side menu too.
+- Two lines that cross always get one arch, never two: a crossing close to a turn or an arrowhead gets a smaller arch, and over a head the other line hops.
+- The kind of a suggestion is chosen from a drop-down drawn like every other.
+- A drawer goes back into its tab with no seam between them.
+- With the pencil in the hand the right button rubs out while held and the middle one carries the view; the pointer is the pencil or the eraser itself.
+
 ## 0.46.6 — "One key for the rest" (2026-12-30)
 
 - A picture grown out of a card's top starts as tall as the card's words, the same on every shape, since every shape is built on the same grid cell; it grows with the entry by the same measure, unless its size was set by hand.

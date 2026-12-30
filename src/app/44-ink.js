@@ -70,10 +70,16 @@ function inkErase(hand, w){
 /* A second finger while a tool is held means moving the map: the stroke under
    way is dropped and nothing is written until every finger lifts. */
 var inkFingers = new Set(), inkPinched = false;
+/* The eraser lent to the pencil's right button shows as the pointer while it is held. */
+function inkLend(on){
+  document.body.classList.toggle('ink-pen', !on && inkTool === 'pen');
+  document.body.classList.toggle('ink-eraser', on || inkTool === 'eraser');
+}
 function inkAbandon(){
   const hand = inkHand;
   inkHand = null;
   if(!hand) return;
+  if(hand.lent) inkLend(false);
   try{ svg.releasePointerCapture(hand.id); }catch(e){}
   if(hand.path) hand.path.remove();
   drawInk();
@@ -85,7 +91,9 @@ function inkFingerGone(ev){
 }
 function inkDown(ev){
   if(!inkTool || readOnlyView) return;
-  if(ev.button !== undefined && ev.button !== 0) return;
+  // The right button rubs out while the pencil is in the hand; the middle one carries the view.
+  const tool = ev.button === 2 && inkTool === 'pen' ? 'eraser' : !ev.button ? inkTool : null;
+  if(!tool) return;
   if(ev.pointerType === 'touch'){
     inkFingers.add(ev.pointerId);
     if(inkFingers.size > 1 || inkPinched){ inkPinched = true; inkAbandon(); return; }
@@ -95,13 +103,14 @@ function inkDown(ev){
   ev.preventDefault();
   ev.stopPropagation();
   const w = clientToWorld(ev.clientX, ev.clientY);
-  if(inkTool === 'pen'){
+  if(tool === 'pen'){
     const path = el('path', Object.assign({class:'ink-stroke ink-wet', 'stroke-width': inkWidth},
                                           inkColour ? {style: 'stroke:' + inkColour} : {}), inkLayer);
     inkHand = {tool:'pen', id: ev.pointerId, pts:[w.x, w.y], last:{x: ev.clientX, y: ev.clientY}, path};
     path.setAttribute('d', inkPathOf(inkHand.pts));
   } else {
-    inkHand = {tool:'eraser', id: ev.pointerId, list: inkStrokes(), changed:false};
+    inkHand = {tool:'eraser', id: ev.pointerId, list: inkStrokes(), changed:false, lent: tool !== inkTool};
+    if(inkHand.lent) inkLend(true);
     inkErase(inkHand, w);
   }
   try{ svg.setPointerCapture(ev.pointerId); }catch(e){}
@@ -124,6 +133,7 @@ function inkUp(ev){
   const hand = inkHand;
   inkHand = null;
   try{ svg.releasePointerCapture(ev.pointerId); }catch(e){}
+  if(hand.lent) inkLend(false);
   if(hand.tool === 'pen'){
     hand.path.remove();
     const p = hand.pts.map(v=> Math.round(v * 10) / 10);
@@ -150,8 +160,17 @@ svg.addEventListener('pointerup', inkUp, true);
 svg.addEventListener('pointercancel', inkUp, true);
 /* A tool in the hand keeps every other gesture off the chart: the mouse
    and touch events a press would have sent go nowhere. */
-['mousedown', 'touchstart', 'click', 'dblclick', 'contextmenu'].forEach(type=>
-  svg.addEventListener(type, ev=>{ if(inkTool){ ev.stopPropagation(); if(type !== 'touchstart') ev.preventDefault(); } }, true));
+['mousedown', 'touchstart', 'click', 'auxclick', 'dblclick', 'contextmenu'].forEach(type=>
+  svg.addEventListener(type, ev=>{
+    if(!inkTool) return;
+    ev.stopPropagation();
+    if(type !== 'touchstart') ev.preventDefault();
+    // …but for the middle button, which carries the view as an empty spot would.
+    if(type === 'mousedown' && ev.button === 1 && !readOnlyView){
+      dragging = true; dragStart = {x: ev.clientX, y: ev.clientY, vx, vy};
+      svg.classList.add('grabbing');
+    }
+  }, true));
 document.addEventListener('keydown', ev=>{ if(ev.key === 'Escape' && inkTool) setInkTool(null); });
 ['inkPen', 'inkEraser'].forEach((id, i)=>{
   const b = document.getElementById(id);
