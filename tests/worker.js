@@ -182,7 +182,13 @@ function fakeGitHub(){
       return ok(issue);
     }
     if((m = /^\/git\/commits\/(.+)$/.exec(p))) return ok({tree: {sha: gh.commits.get(m[1]).tree}});
-    if((m = /^\/git\/trees\/(.+)$/.exec(p))) return ok({tree: gh.trees.get(m[1])});
+    if((m = /^\/git\/trees\/(.+)$/.exec(p))){
+      if(!u.searchParams.get('recursive')) return ok({tree: gh.trees.get(m[1])});
+      // Every path below, as GitHub lists them with recursive=1.
+      const flat = (sha, at) => (gh.trees.get(sha) || []).flatMap(e => [{...e, path: at + e.path}]
+        .concat(e.type === 'tree' ? flat(e.sha, at + e.path + '/') : []));
+      return ok({tree: flat(m[1], ''), truncated: false});
+    }
     if((m = /^\/git\/blobs\/(.+)$/.exec(p))){
       const b64 = Buffer.from(gh.blobs.get(m[1]), 'utf8').toString('base64').replace(/(.{60})/g, '$1\n');
       return ok({content: b64, encoding: 'base64'});
@@ -204,7 +210,9 @@ function fakeGitHub(){
         const list = treeSha ? gh.trees.get(treeSha).map(e => ({...e})) : [];
         const e = list.find(x => x.path === bits[0]);
         const made = bits.length === 1 ? sha : putPath(e && e.type === 'tree' ? e.sha : null, bits.slice(1), sha);
-        if(e) e.sha = made; else list.push({path: bits[0], type: bits.length === 1 ? 'blob' : 'tree', sha: made});
+        // A null sha takes the path out, as GitHub does.
+        if(made === null){ if(e) list.splice(list.indexOf(e), 1); }
+        else if(e) e.sha = made; else list.push({path: bits[0], type: bits.length === 1 ? 'blob' : 'tree', sha: made});
         return tree(list);
       };
       let top = body.base_tree;
@@ -2377,6 +2385,63 @@ const diffLines = (a, b) => { const A = a.split('\n'), B = new Set(b.split('\n')
   r = await svc.fetch(new Request(SVC + '/me'), {...ENV, SESSION_SECRET: 'short'});
   body = await r.json();
   check('a SESSION_SECRET too short to count is named too', r.status === 503 && /SESSION_SECRET/.test(body.error));
+
+  /* Files put beside the chart by hand (on GitHub, or by a push) are taken
+     into it: moved to media/ under their bytes' name and named in the chart,
+     in one commit; what a save put there, another chart's and anything
+     outside the chart's folder are left as they are. */
+  {
+    const hub = fakeGitHub();
+    globalThis.fetch = hub.fetch;
+    const hex = b => nodeCrypto.createHash('sha256').update(b).digest('hex');
+    const bytesBlob = b => { const sha = nodeCrypto.createHash('sha1').update(Buffer.concat([Buffer.from(`blob ${b.length}\0`), b])).digest('hex');
+                             hub.blobs.set(sha, b); return sha; };
+    const T = entries => { const sha = nodeCrypto.createHash('sha1').update(JSON.stringify(entries)).digest('hex'); hub.trees.set(sha, entries); return sha; };
+    const font = Buffer.from('a font, by hand'), pic = Buffer.from('a picture, by hand'), left = Buffer.from('a picture a save left');
+    const otherPic = Buffer.from('another chart\'s picture');
+    const top = T([
+      {path: 'src', type: 'tree', sha: T([
+        {path: 'chart.json', type: 'blob', sha: bytesBlob(Buffer.from(DATA))},
+        {path: 'Font One.ttf', type: 'blob', sha: bytesBlob(font)},
+        {path: 'notes.txt', type: 'blob', sha: bytesBlob(Buffer.from('not a kind the chart carries'))},
+        {path: 'media', type: 'tree', sha: T([
+          {path: hex(left) + '.png', type: 'blob', sha: bytesBlob(left)},
+          {path: 'Photo.JPEG', type: 'blob', sha: bytesBlob(pic)},
+          {path: 'again.jpg', type: 'blob', sha: bytesBlob(pic)}])},
+        {path: 'charts', type: 'tree', sha: T([{path: 'other', type: 'tree', sha: T([
+          {path: 'chart.json', type: 'blob', sha: bytesBlob(Buffer.from(DATA))},
+          {path: 'theirs.png', type: 'blob', sha: bytesBlob(otherPic)}])}])}])},
+      {path: 'logo.png', type: 'blob', sha: bytesBlob(otherPic)}]);
+    hub.commits.set('h000001', {tree: top}); hub.head = 'h000001';
+    const take = sess => svc.fetch(new Request(SVC + '/files/take', {method: 'POST', headers: {Authorization: 'Bearer ' + sess}}), ENV);
+    r = await take(await session('someone'));
+    check('only the owner takes in files put beside the chart', r.status === 403 && hub.head === 'h000001', String(r.status));
+    r = await take(await session('TheOwner'));
+    body = await r.json();
+    const fontRef = 'media/' + hex(font) + '.ttf', picRef = 'media/' + hex(pic) + '.jpg';
+    const chartNow = JSON.parse(String(hub.dataAt(hub.head)));
+    const fonts = (chartNow.settings || {}).fonts || [], media = chartNow.media || [];
+    check('a font put beside the chart by hand is named among its fonts',
+          r.status === 200 && fonts.some(f => f.src === fontRef && f.name === 'Font One' && /^own-font-one/.test(f.key)), JSON.stringify(body));
+    check('a picture put in media/ by hand is named among its pictures, once for the same bytes twice',
+          media.filter(m => m.src === picRef).length === 1 && media.find(m => m.src === picRef).kind === 'image');
+    check('they lie in media/ under their bytes\' names, and not where they were put',
+          String(hub.at(hub.head, 'src/' + fontRef)) === String(font) && String(hub.at(hub.head, 'src/' + picRef)) === String(pic)
+          && hub.at(hub.head, 'src/Font One.ttf') === undefined && hub.at(hub.head, 'src/media/Photo.JPEG') === undefined
+          && hub.at(hub.head, 'src/media/again.jpg') === undefined);
+    check('in one commit, which says what it took in',
+          hub.commits.get(hub.head).parents[0] === 'h000001' && body.taken.length === 3 && body.sha === gitSha(body.chart)
+          && gitSha(String(hub.dataAt(hub.head))) === body.sha);
+    check('what a save left in media/, another chart\'s files, a file of another kind and one outside the chart\'s folder stay as they were',
+          !media.some(m => m.src === 'media/' + hex(left) + '.png') && hub.at(hub.head, 'src/media/' + hex(left) + '.png') !== undefined
+          && hub.at(hub.head, 'src/charts/other/theirs.png') !== undefined && hub.at(hub.head, 'src/notes.txt') !== undefined
+          && hub.at(hub.head, 'logo.png') !== undefined && !body.taken.some(t => /theirs|logo|notes/.test(t.from)));
+    const head = hub.head;
+    r = await take(await session('TheOwner'));
+    body = await r.json();
+    check('asked again, nothing is taken twice', r.status === 200 && body.taken.length === 0 && hub.head === head, JSON.stringify(body));
+    globalThis.fetch = gh.fetch;
+  }
 
   // What a merge names each list's records by covers every list the schema has.
   {

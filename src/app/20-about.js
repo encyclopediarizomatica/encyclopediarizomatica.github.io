@@ -3,10 +3,10 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.46.8';
+const APP_VERSION = '0.47.2';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
-  {v:'0.46.8', date:'2026-12-30', title:'In the hand', notes:[
+  {v:'0.47.2', date:'2026-12-30', title:'In the hand', notes:[
 'A language tab\'s field is as wide as its flag, and English\'s two flags in it are the size of every other flag.',
 'A tag\'s name is cut as short on a wide screen as on a phone, and runs past while pointed at; so do the names a tag menu offers.',
 'The theme and Export / Import are in the side menu too.',
@@ -15,7 +15,7 @@ const VERSION_LOG = [
 'A drawer goes back into its tab with no seam between them.',
 'With the pencil in the hand the right button rubs out while held and the middle one carries the view; the pointer is the pencil or the eraser itself.'
 ]},
-  {v:'0.46.6', date:'2026-12-30', title:'One key for the rest', notes:[
+  {v:'0.47.1', date:'2026-12-30', title:'One key for the rest', notes:[
 'A picture grown out of a card\'s top starts as tall as the card\'s words, the same on every shape, since every shape is built on the same grid cell; it grows with the entry by the same measure, unless its size was set by hand.',
 'A template of several pieces keeps every piece under a picture grown out of its top.',
 'A language tab named English shows the US and UK flags as one in its field too, and one entry cannot have the same language twice; English counts as the default text\'s.',
@@ -23,6 +23,10 @@ const VERSION_LOG = [
 'A split in focus keeps its size, and its ports stand just clear of its dot, so neither the dot nor its light covers them.',
 'On a phone a tag\'s name is cut short everywhere it is shown, as the tags list cuts it, and so are the names a tag menu offers.',
 'The language, the account, the page\'s look, About and Suggestions are in a side menu, opened by one key at the right of the top bar.'
+]},
+  {v:'0.47.0', date:'2026-12-30', title:'Put there by hand', notes:[
+'A file put beside the chart in its repository by hand, on GitHub or by a push, reaches My files: a font is among the chart\'s fonts, a picture or a clip among its files. As the owner signs in, and each time My files opens, the service looks in the chart\'s folder for files of a kind the chart carries that no Save put there, moves each into media/ under the name of its bytes and names it in the chart, in one commit of its own, so each is taken in once.',
+'A page with nothing unsaved takes the chart with them; one with unsaved edits adds them under the same names, and its Save merges the two. What a Save left in media/, another chart\'s files and anything outside the chart\'s folder are left as they are.'
 ]},
   {v:'0.46.5', date:'2026-12-29', title:'Back at once', notes:[
 'Undo and redo keep up with the keys. Each step drew the whole chart again, about 200 ms on a chart of 360 entries, and a held Ctrl+Z queued its keys behind the drawing for seconds; now the chart steps at once and its drawing waits while the last one is still as recent as it took, so a run of steps is drawn together: fifteen queued undos 3 s → 0.3 s.',
