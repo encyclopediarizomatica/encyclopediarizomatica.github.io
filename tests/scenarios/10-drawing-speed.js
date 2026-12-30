@@ -1188,6 +1188,8 @@
       const st = document.createElement('style');
       st.textContent = 'image{visibility:hidden!important} *{animation:none!important;transition:none!important} #styleBar{display:none!important}';
       document.head.appendChild(st);
+      // The budget is a touch carry's (carryInStep).
+      document.body.classList.add('touch-input');
       CARRY_LINE_BUDGET = 0;
       window.__budgets = [];
       const budget = carryBudget;
@@ -1538,4 +1540,39 @@
     });
     check('six undos queued like held keys come back to where the chart was, drawn far fewer than six times', out.run.same && out.run.drawn >= 1 && out.run.drawn <= 3, JSON.stringify(out.run));
     check('…and an undo or redo alone is drawn at once', out.alone.drawn === 1 && Math.abs(out.alone.x - out.alone.start - 120) < 0.01, JSON.stringify(out.alone));
+  });
+  await scenario('carried with a mouse, an entry is drawn in the frame that draws its lines; by touch, at once', async () => {
+    const out = await page.evaluate(async () => {
+      const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+      applyEdit(() => {
+        workingNodes.push(['sf1', 'One', null, null, null, null, {pos: [61000, 61000]}],
+                          ['sf2', 'Two', 'sf1', null, null, null, {pos: [61300, 61000]}]);
+      });
+      rebuildChart(); vs = 1; vx = -61000 + 300; vy = -61000 + 300; applyTransform(); await frame(); await frame();
+      const run = async () => {
+        const g = () => document.querySelector('.node[data-id="sf2"]');
+        const r = g().getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+        g().dispatchEvent(new MouseEvent('mousedown', {bubbles: true, button: 0, clientX: x, clientY: y}));
+        const seen = [];
+        for(let k = 1; k <= 4; k++){
+          window.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: x + k * 20, clientY: y}));
+          const st = nodeDragState, now = g().getAttribute('transform') || '';
+          await frame(); await frame();
+          const m = /translate\(([-\d.]+),/.exec(g().getAttribute('transform') || '');
+          seen.push({atOnce: /translate\(([-\d.]+),/.test(now) && +/translate\(([-\d.]+),/.exec(now)[1] === st.node.x - st.originX,
+                     drawn: m ? +m[1] : null, lines: st.drawnOff ? st.drawnOff.x : null});
+        }
+        window.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
+        await frame();
+        undoLastEdit(); while(historyFrame) await new Promise(r => setTimeout(r, 20));
+        return seen;
+      };
+      const mouse = await run();
+      document.body.classList.add('touch-input');
+      const touch = await run();
+      return {mouse, touch};
+    });
+    check('with a mouse, the carried entry waits for the frame and stands where that frame drew its lines',
+      out.mouse.every(s => !s.atOnce && s.drawn !== null && s.drawn === s.lines), JSON.stringify(out.mouse));
+    check('…by touch it moves at once, its lines following', out.touch.every(s => s.atOnce), JSON.stringify(out.touch));
   });

@@ -3041,3 +3041,63 @@
     check('a drawer\'s tab pressed leaves the add menu open; the chart pressed shuts it', out.kept && out.shut, JSON.stringify(out));
     check('…and the bar that says "drag me" is only on the entry\'s sheet', out.rule === '.detail > .detail-head::before', JSON.stringify(out));
   });
+  await scenario('strokes a frame takes ride with the entries it picks, and an undo puts both back', async () => {
+    const at = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      applyEdit(() => {
+        workingNodes.push(['ik1', 'One', null, null, null, null, {pos: [52000, 52000]}],
+                          ['ik2', 'Two', null, null, null, null, {pos: [52300, 52000]}]);
+        SETTINGS.ink = [{pts: [52000, 51900, 52100, 51880, 52200, 51900]}, {pts: [52900, 52000, 52950, 52050]}];
+      });
+      rebuildChart(); vs = 1; vx = -52000 + 200; vy = -52000 + 250; applyTransform(); await wait(150);
+      const r = svg.getBoundingClientRect();
+      return {x: r.left + vx, y: r.top + vy};
+    });
+    const toScreen = (x, y) => [at.x + x, at.y + y];
+    // Shift and a drag on open paper: a frame round both entries and the first stroke, not the second.
+    const [x0, y0] = toScreen(51950, 51850), [x1, y1] = toScreen(52500, 52100);
+    await page.keyboard.down('Shift');
+    await page.mouse.move(x0, y0); await page.mouse.down();
+    await page.mouse.move(x1, y1, {steps: 6}); await page.mouse.up();
+    await page.keyboard.up('Shift');
+    await page.waitForTimeout(100);
+    const picked = await page.evaluate(() => ({ids: [...multiSelection].sort(), ink: [...(inkPicked() || [])], x: nodes.get('ik1').x, y: nodes.get('ik1').y,
+      glow: [...document.querySelectorAll('#inkLayer .ink-picked')].map(p => +p.dataset.ink)}));
+    const b = await page.evaluate(() => { const r = document.querySelector('.node[data-id="ik1"] rect').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    await page.mouse.move(b[0], b[1]); await page.mouse.down();
+    await page.mouse.move(b[0] + 30, b[1] + 20, {steps: 4}); await page.mouse.move(b[0] + 60, b[1] + 40, {steps: 4});
+    await page.waitForTimeout(60);
+    const during = await page.evaluate(() => {
+      const p = document.querySelector('#inkLayer .ink-stroke[data-ink="0"]'), q = document.querySelector('#inkLayer .ink-stroke[data-ink="1"]');
+      return {moved: p.getAttribute('transform'), still: q.getAttribute('transform'), dx: nodes.get('ik1').x - 52000};
+    });
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    const after = await page.evaluate(() => ({ink: SETTINGS.ink.map(s => s.pts.slice(0, 2)), x: nodes.get('ik1').x, y: nodes.get('ik1').y,
+      stillPicked: [...(inkPicked() || [])], noTransform: !document.querySelector('#inkLayer .ink-stroke[transform]')}));
+    await page.evaluate(() => undoLastEdit());
+    await page.waitForTimeout(200);
+    const undone = await page.evaluate(() => ({ink: SETTINGS.ink.map(s => s.pts.slice(0, 2)), x: nodes.get('ik1').x}));
+    check('a frame takes the strokes lying wholly inside it with the entries, and they glow as picked',
+      picked.ids.join() === 'ik1,ik2' && picked.ink.join() === '0' && picked.glow.join() === '0', JSON.stringify(picked));
+    const dx = after.x - picked.x, dy = after.y - picked.y, near = (a, b) => Math.abs(a - b) < 0.06;
+    check('…carried, the stroke moves with the entries in the hand and the one outside the frame stays',
+      during.dx > 0 && /translate/.test(during.moved || '') && !during.still, JSON.stringify(during));
+    check('…dropped, it is written where they put it, and stays picked for the next carry',
+      dx > 0 && near(after.ink[0][0], 52000 + dx) && near(after.ink[0][1], 51900 + dy) && after.ink[1][0] === 52900 &&
+      after.stillPicked.join() === '0' && after.noTransform, JSON.stringify(after));
+    const area = await page.evaluate(() => {
+      setAreaTool(true);
+      selArea = {x: 51950, y: 51850, w: 1100, h: 300, base: new Set(), mode: 'set', inkBase: null};
+      areaSelect();
+      const set = [...(inkPicked() || [])].sort();
+      selArea = Object.assign({}, selArea, {x: 52850, w: 200, mode: 'cut', base: new Set(multiSelection), inkBase: inkPicked()});
+      areaSelect();
+      const cut = [...(inkPicked() || [])];
+      setAreaTool(false); deselect();
+      return {set, cut, gone: !document.querySelector('#inkLayer .ink-picked')};
+    });
+    check('the selection tool\'s frame takes strokes as well, and takes them off again', area.set.join() === '0,1' && area.cut.join() === '0' && area.gone, JSON.stringify(area));
+    check('…and one undo puts the entries and the stroke back together',
+      undone.x === picked.x && undone.ink[0][0] === 52000 && undone.ink[0][1] === 51900, JSON.stringify(undone));
+  });
