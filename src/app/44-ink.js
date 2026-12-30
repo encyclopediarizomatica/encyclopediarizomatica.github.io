@@ -131,6 +131,8 @@ function inkDown(ev){
   // The right button rubs out while the pencil is in the hand; the middle one carries the view.
   const tool = ev.button === 2 && inkTool === 'pen' ? 'eraser' : !ev.button ? inkTool : null;
   if(!tool) return;
+  // A press with a hand still held means its release never came: it ends first.
+  if(inkHand && ev.pointerType === 'mouse' && inkHand.id === ev.pointerId) inkUp(ev);
   if(ev.pointerType === 'touch'){
     inkFingers.add(ev.pointerId);
     if(inkFingers.size > 1 || inkPinched){ inkPinched = true; inkAbandon(); return; }
@@ -143,10 +145,11 @@ function inkDown(ev){
   if(tool === 'pen'){
     const path = el('path', Object.assign({class:'ink-stroke ink-wet', 'stroke-width': inkWidth},
                                           inkColour ? {style: 'stroke:' + inkColour} : {}), inkLayer);
-    inkHand = {tool:'pen', id: ev.pointerId, pts:[w.x, w.y], last:{x: ev.clientX, y: ev.clientY}, path};
+    inkHand = {tool:'pen', id: ev.pointerId, pts:[w.x, w.y], last:{x: ev.clientX, y: ev.clientY}, path, held: 1};
     path.setAttribute('d', inkPathOf(inkHand.pts));
   } else {
-    inkHand = {tool:'eraser', id: ev.pointerId, list: inkStrokes(), changed:false, lent: tool !== inkTool};
+    inkHand = {tool:'eraser', id: ev.pointerId, list: inkStrokes(), changed:false, lent: tool !== inkTool,
+               held: ev.button === 2 ? 2 : 1};
     if(inkHand.lent) inkLend(true);
     inkErase(inkHand, w);
   }
@@ -154,6 +157,9 @@ function inkDown(ev){
 }
 function inkMove(ev){
   if(!inkHand || ev.pointerId !== inkHand.id) return;
+  /* A browser's own mouse gesture can keep the release from the page: a
+     mouse moving with the button up has let go. */
+  if(ev.pointerType === 'mouse' && inkHand.held && !(ev.buttons & inkHand.held)){ inkUp(ev); return; }
   ev.preventDefault();
   const w = clientToWorld(ev.clientX, ev.clientY);
   if(inkHand.tool === 'pen'){
@@ -195,6 +201,10 @@ svg.addEventListener('pointerdown', inkDown, true);
 svg.addEventListener('pointermove', inkMove, true);
 svg.addEventListener('pointerup', inkUp, true);
 svg.addEventListener('pointercancel', inkUp, true);
+// The release may land outside the chart, or not reach the page at all.
+window.addEventListener('pointerup', inkUp);
+svg.addEventListener('lostpointercapture', ev=>{ if(inkHand && ev.pointerType === 'mouse') inkUp(ev); });
+window.addEventListener('blur', ()=>{ if(inkHand && inkHand.held) inkUp({pointerId: inkHand.id, preventDefault(){}}); });
 /* A tool in the hand keeps every other gesture off the chart: the mouse
    and touch events a press would have sent go nowhere. */
 ['mousedown', 'touchstart', 'click', 'auxclick', 'dblclick', 'contextmenu'].forEach(type=>

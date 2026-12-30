@@ -108,6 +108,8 @@
     z-index:40;
     flex:0 0 auto;
   }
+  /* The bar's groups are parted by a rule where it is a row (min-width 721px). */
+  .topbar-sep{display:none;}
   /* The top bar has grown a couple of buttons; the wordmark holds its own
      line rather than wrapping the strapline under itself. */
   .brand{display:flex;flex-direction:column;line-height:1;margin-right:4px;flex:0 0 auto;white-space:nowrap;}
@@ -382,7 +384,8 @@
     .topbar > .icon-btn svg{width:19px;height:19px;}
     /* The keys stand in groups: how it looks, what is read, what is made,
        the files, and about. */
-    #studioToggle, #filesToggle, .topbar > .menu-toggle{margin-left:10px;}
+    .topbar-sep{display:block;width:1px;height:24px;background:var(--line);flex:0 0 auto;}
+    body.read-only .topbar-sep.making{display:none;}
     .search-wrap{flex:1 1 280px;max-width:440px;margin-left:auto;}
     .search-wrap input{padding:10px 12px 10px 34px;border-radius:8px;font-size:13px;}
     .search-wrap svg{left:12px;top:12px;}

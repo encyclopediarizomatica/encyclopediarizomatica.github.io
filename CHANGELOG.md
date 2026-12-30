@@ -6,6 +6,12 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.47.4 — "Let go" (2026-12-30)
+
+- The eraser lent to the pencil's right button lets go even when the browser keeps the release to itself, as its mouse gestures do: the next move with the button up, or the next press, ends it, what it rubbed out stays out, and the pencil is back as the pointer.
+- A card cut to its picture never shrinks the picture below what an unsized card shows, however small its box was sized: the box grows instead. A picture cut out or put back starts at that size, not at one its band was given.
+- The keys on the top bar stand in groups parted by an upright rule, as on the bar of tools under it.
+
 ## 0.47.3 — "In the hand" (2026-12-30)
 
 - A language tab's field is as wide as its flag, and English's two flags in it are the size of every other flag.

@@ -3,9 +3,14 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.47.3';
+const APP_VERSION = '0.47.4';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.47.4', date:'2026-12-30', title:'Let go', notes:[
+'The eraser lent to the pencil\'s right button lets go even when the browser keeps the release to itself, as its mouse gestures do: the next move with the button up, or the next press, ends it, what it rubbed out stays out, and the pencil is back as the pointer.',
+'A card cut to its picture never shrinks the picture below what an unsized card shows, however small its box was sized: the box grows instead. A picture cut out or put back starts at that size, not at one its band was given.',
+'The keys on the top bar stand in groups parted by an upright rule, as on the bar of tools under it.',
+]},
   {v:'0.47.3', date:'2026-12-30', title:'In the hand', notes:[
 'A language tab\'s field is as wide as its flag, and English\'s two flags in it are the size of every other flag.',
 'A tag\'s name is cut as short on a wide screen as on a phone, and runs past while pointed at; so do the names a tag menu offers.',

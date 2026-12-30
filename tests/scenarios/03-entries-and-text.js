@@ -10817,3 +10817,19 @@
     });
     check('a moving picture stands still while many entries are carried, and plays again at the drop', out.still && out.back, JSON.stringify(out));
   });
+  await scenario("a cut card's picture is never smaller than its least, however small the box was sized", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const c = document.createElement('canvas'); c.width = 30; c.height = 20;
+      c.getContext('2d').fillRect(0, 0, 30, 20);
+      const pic = c.toDataURL('image/png');
+      const card = (id, x, more) => [id, 'The Transformers: The Movie', null, null, null, null,
+        Object.assign({pos: [x, 47000], card: true, image: pic, cardCut: true}, more)];
+      applyEdit(() => { workingNodes.push(card('cm1', 47000, {}), card('cm2', 47600, {size: [160, 30]})); });
+      rebuildChart(); await wait(200);
+      const img = id => { const i = document.querySelector(`.node[data-id="${id}"] image:not(.card-img-backdrop image)`); return +i.getAttribute('height'); };
+      const sized = [img('cm1'), img('cm2')];
+      return {sized};
+    });
+    check('a cut card sized smaller than it closes to keeps the picture an unsized one has', Math.abs(out.sized[0] - out.sized[1]) < 0.5 && out.sized[0] > 10, JSON.stringify(out));
+  });

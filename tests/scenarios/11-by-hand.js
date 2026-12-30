@@ -458,6 +458,21 @@
       eraser: document.body.classList.contains('ink-eraser'), menu: !!document.querySelector('.touch-menu:not([hidden])')}));
     check('hands-on: held, the right button is the eraser, shown as the pointer, and rubs the stroke out', drawn === 1 && lent && after.left === 0, JSON.stringify({drawn, lent, after}));
     check('hands-on: …let go, the pencil is back in the hand, with no menu opened', after.tool === 'pen' && after.pen && !after.eraser && !after.menu, JSON.stringify(after));
+    // A browser's mouse gesture may keep the release from the page: the next move without the button ends it.
+    await page.mouse.move(x0, y0 + 60); await page.mouse.down();
+    await page.mouse.move(x0 + 120, y0 + 60, {steps: 8}); await page.mouse.up();
+    await page.mouse.move(x0 + 60, y0 + 30); await page.mouse.down({button: 'right'});
+    await page.mouse.move(x0 + 60, y0 + 90, {steps: 8});
+    const lost = await page.evaluate(([x, y]) => {
+      svg.dispatchEvent(new PointerEvent('pointermove', {pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons: 0,
+        clientX: x, clientY: y, bubbles: true, cancelable: true}));
+      return {left: inkStrokes().length, pen: document.body.classList.contains('ink-pen'), eraser: document.body.classList.contains('ink-eraser')};
+    }, [x0 + 200, y0 + 90]);
+    await page.mouse.up({button: 'right'});
+    await page.mouse.move(x0 + 200, y0 - 60); await page.mouse.down({button: 'right'}); await page.mouse.up({button: 'right'});
+    const kept = await page.evaluate(() => inkStrokes().length);
+    check('hands-on: …a release the page never heard still puts the pencil back, and what was rubbed out stays out',
+          lost.left === 0 && lost.pen && !lost.eraser && kept === 0, JSON.stringify({lost, kept}));
     const was = await page.evaluate(() => [vx, vy]);
     await page.mouse.move(x0, y0); await page.mouse.down({button: 'middle'});
     await page.mouse.move(x0 + 80, y0 + 40, {steps: 6}); await page.mouse.up({button: 'middle'});
