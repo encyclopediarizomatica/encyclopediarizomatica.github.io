@@ -690,7 +690,46 @@ function renderOwnFonts(){
   }
   own.forEach(f=> grid.appendChild(ownFontCell(f)));
 }
+/* Files put beside the chart by hand, on GitHub or by a push, are taken in
+   by the service (/files/take, worker/files.js) in a commit of its own; the
+   page then has the chart with them, or adds them to its unsaved one, which
+   the next Save merges. */
+let repoFilesAsking = null;
+function takeInRepoFiles(){
+  if(repoFilesAsking || !ON_SITE || !SITE_API || !siteOwner || siteEditor || readOnlyView || lookBackSha() || siteOffline()) return repoFilesAsking;
+  repoFilesAsking = (async ()=>{
+    try{
+      const {res, body} = await siteRequest('/files/take', {method: 'POST'});
+      if(!res.ok || !body || !Array.isArray(body.taken) || !body.taken.length) return 0;
+      if(!isDirty() && !sitePending && typeof body.chart === 'string' && putLiveChart(body.chart, body.sha)){
+        if(body.over) siteSavedOver.add(body.over);
+      } else {
+        const fonts = cleanFonts(SETTINGS.fonts), had = fonts.length;
+        // Under the keys the service gave them, so the Save's merge finds them the same.
+        body.taken.filter(t=> t.key).forEach(t=>{
+          if(t.kind === 'font'){
+            if(!fonts.some(f=> f.src === t.ref || f.key === t.key)) fonts.push({key: t.key, name: t.name, src: t.ref});
+          } else if(!MEDIA.some(m=> m && (m.src === t.ref || m.key === t.key))){
+            MEDIA.push({key: t.key, name: t.name, kind: t.kind, src: t.ref});
+          }
+        });
+        if(fonts.length !== had) SETTINGS.fonts = fonts;
+        rebuildMediaMap();
+        rebuildChart();
+        refreshSaveUI();
+      }
+      renderStickerLibrary();
+      const n = body.taken.length;
+      siteNotice(n === 1 ? `“${body.taken[0].from}”, put beside the chart in its repository, is in My files now.`
+                         : `${n} files put beside the chart in its repository are in My files now.`);
+      return n;
+    }catch(e){ caughtFault('takeInRepoFiles', e); return 0; }
+    finally{ repoFilesAsking = null; }
+  })();
+  return repoFilesAsking;
+}
 function openStickerLibrary(){
+  takeInRepoFiles();
   clearStickerStatus();
   renderCloudRow();
   renderStickerLibrary();

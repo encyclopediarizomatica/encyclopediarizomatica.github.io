@@ -6,6 +6,11 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.47.0 — "Put there by hand" (2026-12-30)
+
+- A file put beside the chart in its repository by hand, on GitHub or by a push, reaches My files: a font is among the chart's fonts, a picture or a clip among its files. As the owner signs in, and each time My files opens, the service looks in the chart's folder for files of a kind the chart carries that no Save put there, moves each into media/ under the name of its bytes and names it in the chart, in one commit of its own, so each is taken in once.
+- A page with nothing unsaved takes the chart with them; one with unsaved edits adds them under the same names, and its Save merges the two. What a Save left in media/, another chart's files and anything outside the chart's folder are left as they are.
+
 ## 0.46.5 — "Back at once" (2026-12-29)
 
 - Undo and redo keep up with the keys. Each step drew the whole chart again, about 200 ms on a chart of 360 entries, and a held Ctrl+Z queued its keys behind the drawing for seconds; now the chart steps at once and its drawing waits while the last one is still as recent as it took, so a run of steps is drawn together: fifteen queued undos 3 s → 0.3 s.

@@ -1755,3 +1755,96 @@
   check('no uncaught page errors for a reader asking for the code', reader.page.errors.length === 0, reader.page.errors.join(' | '));
   await reader.c.close();
   });
+
+  /* Files put beside the chart by hand, on GitHub or by a push: the service
+   * takes them in (/files/take, worker/files.js), and the owner's page shows
+   * them in My files — as the chart now is, or added to an unsaved one. */
+  await scenario("files put beside the chart by hand reach My files", async () => {
+  if(MODE === 'src'){
+    check('the site serves the built file, so there is nothing to check from src', true);
+    return;
+  }
+  const NONE = '0'.repeat(40);
+  const config = fs.readFileSync(path.join(ROOT, 'src', 'app', '00-config.js'), 'utf8');
+  const SITE_ORIGIN = /^\s*site: '([^']+)'/m.exec(config)[1];
+  const SITE_API = /^\s*api: '([^']*)'/m.exec(config)[1];
+  const SITE_BUILT = path.join(DIR, 'site');
+  const built = fs.readFileSync(path.join(SITE_BUILT, 'index.html'), 'utf8');
+  const open = '<script type="application/json" id="chart-data">\n';
+  const a = built.indexOf(open), b = built.indexOf('\n</script>', a + open.length);
+  const html = (built.slice(0, a + open.length) + '{\n  "nodes": []\n}' + built.slice(b))
+    .replace(/(<meta name="rizomatica-data-sha" content=")[0-9a-f]*(")/, `$1${NONE}$2`);
+  const siteFile = name => /^[\w.-]+$/.test(name) && fs.existsSync(path.join(SITE_BUILT, name)) ? fs.readFileSync(path.join(SITE_BUILT, name)) : null;
+  const {chartText} = await import(require('url').pathToFileURL(path.join(ROOT, 'worker', 'node.mjs')).href).then(m => m.default);
+  const fontRef = 'media/' + 'a'.repeat(64) + '.ttf', picRef = 'media/' + 'b'.repeat(64) + '.png';
+  const api = {takes: 0, answers: []};
+  const c = await browser.newContext({viewport: {width: 1400, height: 900}, serviceWorkers: 'block'});
+  const quiet = r => r.fulfill({status: 200, contentType: 'text/css', body: ''});
+  await c.route('https://fonts.googleapis.com/**', quiet);
+  await c.route('https://fonts.gstatic.com/**', quiet);
+  await c.route(/^https:\/\/github\.com\/[^/]+\.png/, r => r.fulfill({status: 200, contentType: 'image/png', body: TINY_PNG}));
+  await c.route('https://api.github.com/**', r => r.fulfill({status: 200, headers: {'Access-Control-Allow-Origin': '*'},
+    contentType: 'application/json', body: '[]'}));
+  await c.route(SITE_ORIGIN + '/**', r => {
+    const u = new URL(r.request().url());
+    const beside = /\.(js|css)$/.exec(u.pathname) && siteFile(u.pathname.slice(1));
+    if(beside) return r.fulfill({status: 200, contentType: u.pathname.endsWith('.css') ? 'text/css' : 'text/javascript', body: beside});
+    return r.fulfill({status: 200, contentType: 'text/html; charset=utf-8', body: html});
+  });
+  await c.route(SITE_API + '/**', async r => {
+    const q = r.request(), u = new URL(q.url());
+    const cors = {'Access-Control-Allow-Origin': SITE_ORIGIN, 'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+                  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS'};
+    const reply = (status, body) => r.fulfill({status, headers: cors, contentType: 'application/json', body: JSON.stringify(body)});
+    if(q.method() === 'OPTIONS') return r.fulfill({status: 204, headers: cors});
+    if(u.pathname.startsWith('/media/')) return r.fulfill({status: 200, headers: cors, contentType: 'image/png', body: TINY_PNG});
+    if(q.headers()['authorization'] !== 'Bearer good-session') return reply(401, {error: 'not signed in.'});
+    if(u.pathname === '/me') return reply(200, {owner: true, login: 'alice', sha: NONE, media: true, data: 'alice/rizomatica/data/chart.json@main'});
+    if(u.pathname === '/faults') return reply(200, {kept: true, faults: []});
+    if(u.pathname === '/files/take'){
+      api.takes++;
+      return reply(200, api.answers.shift() || {taken: []});
+    }
+    return reply(404, {error: 'not found'});
+  });
+  const format = 8;
+  api.answers.push({sha: 'sha-taken', over: NONE, commit: 'c1',
+    taken: [{from: 'Font One.ttf', ref: fontRef, kind: 'font', name: 'Font One', key: 'own-font-one'}],
+    chart: chartText({format, nodes: [], settings: {fonts: [{key: 'own-font-one', name: 'Font One', src: fontRef}]}})});
+  await c.addInitScript(() => { try{ localStorage.setItem('rizomatica.site.session', 'good-session'); }catch(e){} });
+  const site = await c.newPage();
+  const errors = [];
+  site.on('pageerror', e => errors.push(e.message));
+  await site.goto(SITE_ORIGIN + '/');
+  await site.waitForFunction(() => typeof readOnlyView !== 'undefined' && !readOnlyView && siteBase === 'sha-taken', null, {timeout: 15000}).catch(() => {});
+  const first = await site.evaluate(async () => {
+    document.getElementById('filesToggle').click();
+    await new Promise(r => setTimeout(r, 300));
+    return {base: siteBase, dirty: isDirty(), fonts: (SETTINGS.fonts || []).map(f => f.key + '=' + f.src),
+            cells: [...document.querySelectorAll('#fontGrid .font-cell .file-name')].map(n => n.textContent),
+            notice: document.body.textContent.includes('is in My files now')};
+  });
+  check('a font put beside the chart by hand is in My files as the owner signs in, with nothing left to save',
+        api.takes >= 1 && first.base === 'sha-taken' && !first.dirty && first.fonts.join() === 'own-font-one=' + fontRef
+        && first.cells.includes('Font One') && first.notice, JSON.stringify(first));
+  /* With an edit not yet saved, a file taken in joins it under the key the
+     service gave it, and the base stays, so the Save merges. */
+  api.answers.push({sha: 'sha-taken-2', over: 'sha-taken', commit: 'c2',
+    taken: [{from: 'media/Photo.png', ref: picRef, kind: 'image', name: 'Photo', key: 'photo'}],
+    chart: chartText({format, nodes: [], media: [{key: 'photo', name: 'Photo', kind: 'image', src: picRef}],
+                      settings: {fonts: [{key: 'own-font-one', name: 'Font One', src: fontRef}]}})});
+  const second = await site.evaluate(async () => {
+    document.getElementById('filesToggle').click();
+    applyEdit(()=>{ workingNodes.push(entryInMemory({id: 'n1', label: 'Unsaved'})); });
+    document.getElementById('filesToggle').click();
+    for(let i = 0; i < 30 && !MEDIA.some(m => m.key === 'photo'); i++) await new Promise(r => setTimeout(r, 100));
+    await new Promise(r => setTimeout(r, 200));
+    return {base: siteBase, dirty: isDirty(), media: MEDIA.map(m => m.key + '=' + m.src), nodes: workingNodes.map(n => labelOf(n)),
+            images: [...document.querySelectorAll('#filesGrid .file-cell')].length};
+  });
+  check('with an unsaved edit, a file taken in joins it under the service\'s key, and the Save goes on the base it was made on',
+        second.base === 'sha-taken' && second.dirty && second.media.join() === 'photo=' + picRef && second.nodes.join() === 'Unsaved'
+        && second.images === 1, JSON.stringify(second));
+  check('no uncaught page errors as files are taken in', errors.length === 0, errors.join(' | '));
+  await c.close();
+  });
