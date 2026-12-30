@@ -714,3 +714,17 @@ the CPU profile).
   the side tabs ~15. The menus and drawers themselves open within a frame
   or two; picking an entry is ~90 ms, most of it the browser painting the
   glow.
+
+## What an undo pays
+
+29.12 (0.46.4), desktop, the same 360-entry chart: after fifteen edits
+each moving an entry, `undoLastEdit` was a full `rebuildChart` a step,
+~190 ms (`renderNodes` 90, `redrawEdges` 70, side tabs 14), and a held
+Ctrl+Z queued its keys behind them: fifteen undos dispatched a task each
+took 2972 ms, fifteen key presses 3396. Now the data steps at once and
+the drawing waits while the last one is as recent as it was long
+(`stepHistory`), so a run is drawn together; a step that changed only
+entries draws with `{moved}`, keeping the others' drawings, which the
+suite's `RIZOMATICA_VERIFY_KEPT` checks on every scenario. Fifteen queued
+undos 292 ms (two drawings), fifteen presses 494, a lone step ~120 ms.
+`redrawEdges` is most of what is left.

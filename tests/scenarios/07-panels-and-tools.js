@@ -2404,7 +2404,7 @@
     out.othersStill = at('akD')[0] === d0[0] && at('akD')[1] === d0[1];
     key('ArrowDown', {shiftKey: true}); await wait(80);
     out.shiftStep = +(at('akB')[1] - b1[1]).toFixed(2);
-    undoLastEdit(); undoLastEdit(); await wait(80);
+    undoLastEdit(); undoLastEdit(); await wait(80); while(historyFrame) await wait(20);
     out.undone = at('akB')[0] === b0[0] && at('akB')[1] === b0[1];
     out.stillPicked = selectedId === 'akB';
     // The walk.

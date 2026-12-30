@@ -6,6 +6,11 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.46.5 — "Back at once" (2026-12-29)
+
+- Undo and redo keep up with the keys. Each step drew the whole chart again, about 200 ms on a chart of 360 entries, and a held Ctrl+Z queued its keys behind the drawing for seconds; now the chart steps at once and its drawing waits while the last one is still as recent as it took, so a run of steps is drawn together: fifteen queued undos 3 s → 0.3 s.
+- A step that changed only entries keeps the drawings of the others, as a drop after a carry does, so one undo or redo alone is drawn in about half the time.
+
 ## 0.46.4 — "As large as it may be" (2026-12-29)
 
 - An empty merge and extract hold their grid cell wholly inside the triangle, where their words stand.
