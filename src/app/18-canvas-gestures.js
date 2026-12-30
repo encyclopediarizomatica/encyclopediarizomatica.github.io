@@ -259,9 +259,10 @@ function markViewMoving(){
 }
 /* The same while a finger carries entries: on a phone a big glowing group went
    at 10 fps, without glow at 120. */
+var MOUSE_GLOW_PICS = false;
 function markCarryMoving(st){
   const b = document.body;
-  if(!st || st.glowOff || !b.classList.contains('touch-input')) return;
+  if(!st || st.glowOff || (!b.classList.contains('touch-input') && !MOUSE_GLOW_PICS)) return;
   st.glowOff = true;
   // The glow drawn once instead, read while it still shines.
   carryGlowPictures(st);

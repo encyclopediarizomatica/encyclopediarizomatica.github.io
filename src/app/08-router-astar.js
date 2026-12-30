@@ -347,6 +347,10 @@ function orthPointsAvoiding(p1, p2, excludeIds, lane, curve){
   // clear candidates.
   let best = null, bestScore = Infinity, bestClear = false, bestMid = null;
   const consider = joins=>{
+    if(typeof QUICK_RUBBER !== 'undefined' && QUICK_RUBBER && dragRouteHold && dragRouteHold.quick){
+      if(!best && joins.length){ best = tidyPoints([p1, ...joins[0], p2]); bestMid = joins[0]; bestClear = true; }
+      return;
+    }
     for(const mid of joins){
       const pts = tidyPoints([p1, ...mid, p2]);
       /* When going round, a shape that steps across the gap after all is
