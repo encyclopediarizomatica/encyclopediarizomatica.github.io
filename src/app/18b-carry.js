@@ -39,11 +39,38 @@ function slideBends(c, offX, offY){
   slide(1, offY);
   return c.reversed ? chain.reverse() : chain;
 }
+/* The carried entries are placed at once. With a mouse they are drawn there by
+   the frame that draws their lines, so the two never part; by touch, at once,
+   their lines following within the frame's budget (carryBudget). */
+function carryTo(st, offX, offY){
+  st.members.forEach(m=>{
+    m.node.x = m.originX + offX;
+    m.node.y = m.originY + offY;
+  });
+  st.shown = {x: offX, y: offY};
+  if(!carryInStep()) showCarried(st);
+}
+function carryInStep(){ return !document.body.classList.contains('touch-input'); }
+function showCarried(st){
+  const at = st && st.shown;
+  if(!at) return;
+  st.shown = null;
+  const {x, y} = at;
+  st.members.forEach(m=>{
+    // Composed with the element's own rotation rather than replacing it.
+    if(m.g) m.g.setAttribute('transform', `translate(${x},${y}) ${m.g.dataset.rotTransform || ''}`.trim());
+    if(m.aura) m.aura.setAttribute('transform', `translate(${x},${y})`);
+    (m.fan || []).forEach(f=> f.setAttribute('transform', `translate(${x},${y}) ${f.dataset.rotTransform || ''}`.trim()));
+  });
+  moveInk(st, x, y);
+}
 function queueDragRedraw(st){
   // A page more as the carry reaches the field's edge, at once (see syncField).
   syncField(st);
   if(dragRedrawFrame || dragRedrawTimer) return;
-  const owed = st && st.redrawCost > DRAG_REDRAW_BUDGET
+  /* By touch, a slow frame is followed by a pause, so carried entries keep
+     moving; with a mouse they wait for their lines. */
+  const owed = st && !carryInStep() && st.redrawCost > DRAG_REDRAW_BUDGET
     ? Math.min(250, st.redrawCost) - (performance.now() - st.redrawEnd) : 0;
   if(owed > 0){
     dragRedrawTimer = setTimeout(()=>{ dragRedrawTimer = 0; queueDragRedraw(st); }, owed);
@@ -63,6 +90,7 @@ function queueDragRedraw(st){
    frame's budget left waiting. */
 function drawCarryFrame(st){
   const began = performance.now();
+  showCarried(st);
   // Where the carried entries stood when these routes were drawn; see
   // connectorAlignments, which has to allow for the pointer being ahead.
   if(st && st.node) st.drawnOff = {x: st.node.x - st.originX, y: st.node.y - st.originY};
@@ -71,7 +99,7 @@ function drawCarryFrame(st){
   const moving = new Set(st ? st.members.map(m=> m.id) : []);
   // The frames round what is carried, which move with it.
   refitArraysForDrag([...moving]).forEach(id=> moving.add(id));
-  const budget = st ? carryBudget(st) : null;
+  const budget = st && !carryInStep() ? carryBudget(st) : null;
   if(st && !st.routeOrigin) st.routeOrigin = st.members.filter(m=> m.node)
     .map(m=> ({id: m.id, x: m.originX, y: m.originY, w: m.node.w, h: m.node.h}));
   dragRouteHold = st ? {memo: st.routeMemo, moving, budget, origin: st.routeOrigin} : null;
@@ -94,8 +122,9 @@ function drawCarryFrame(st){
   if(st){ st.redrawEnd = performance.now(); st.redrawCost = st.redrawEnd - began; }
   return budget;
 }
-/* A frame of a carry draws only as many lines as it can afford: entries follow
-   every frame, a line to redraw may wait a frame or two as last drawn. */
+/* By touch, a frame of a carry draws only as many lines as it can afford:
+   entries follow every frame, a line to redraw may wait a frame or two as
+   last drawn. */
 let CARRY_LINE_BUDGET = 4, CARRY_MAX_WAIT = 3;
 function carryBudget(st){
   st.passNo = (st.passNo || 0) + 1;

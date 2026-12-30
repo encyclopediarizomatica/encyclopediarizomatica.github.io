@@ -8,6 +8,7 @@ const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
   {v:'0.47.1', date:'2026-12-30', title:'Notes ride along', notes:[
 'A frame drawn with Shift, or by the selection tool, takes the pencil\'s strokes lying wholly inside it with the entries it picks; they glow as picked, ride with the entries when these are carried, and are written where they were put in the same step of undo.',
+'Carried with a mouse, entries and their lines are drawn in the same frame, so no line trails its entry; by touch a line may still follow a frame or two behind, for the frames it saves.',
 ]},
   {v:'0.47.0', date:'2026-12-30', title:'Put there by hand', notes:[
 'A file put beside the chart in its repository by hand, on GitHub or by a push, reaches My files: a font is among the chart\'s fonts, a picture or a clip among its files. As the owner signs in, and each time My files opens, the service looks in the chart\'s folder for files of a kind the chart carries that no Save put there, moves each into media/ under the name of its bytes and names it in the chart, in one commit of its own, so each is taken in once.',

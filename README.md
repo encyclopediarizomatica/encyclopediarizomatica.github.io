@@ -188,7 +188,7 @@ node tools/shards.js [src]        the same in four parallel shards
 node tests/regression.js --only=callout   one scenario by name
 ```
 
-The browser suite is 263 named scenarios, independent of one another.
+The browser suite is 264 named scenarios, independent of one another.
 
 ## Licence
 

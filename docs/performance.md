@@ -728,3 +728,25 @@ entries draws with `{moved}`, keeping the others' drawings, which the
 suite's `RIZOMATICA_VERIFY_KEPT` checks on every scenario. Fifteen queued
 undos 292 ms (two drawings), fifteen presses 494, a lone step ~120 ms.
 `redrawEdges` is most of what is left.
+
+## A carry with a mouse, in one frame
+
+30.12.2026. The owner saw lines trail the entries they join by a frame or
+two while a group is carried. That was the frame's budget (`carryBudget`)
+and the pause after a slow frame (`queueDragRedraw`): entries moved on
+every pointer event, lines when the frame could afford them. With a mouse
+the entries now wait for the frame that draws their lines (`carryTo`,
+`showCarried`), with no budget and no pause; by touch nothing changed.
+
+360 entries (the last kept chart ×6), headless Chromium at full speed,
+frames in which the carried entry moved, for a mouse carry of 3 s:
+
+| group | before | in one frame |
+| --- | --- | --- |
+| 20 entries | 12.3 /s | 10.7 /s |
+| 100 entries | 8.0 /s | 6.7 /s |
+
+The same split measured by touch (`tools/bench-phone.js`, CPU ×1) cost about
+40% (group 20: 38 → 25 fps; group 100: 42 → 18–24), which is why touch
+keeps the budget. A carry of every entry moves the drawing (`carryPlate`) and
+was already in one frame.

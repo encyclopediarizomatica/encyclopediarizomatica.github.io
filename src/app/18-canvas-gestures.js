@@ -750,16 +750,7 @@ window.addEventListener('mousemove', e=>{
     document.body.classList.toggle('leader-snapping', !!e.shiftKey);
     if(e.shiftKey) paintLeaderAim(anchor, {dir, len}, true);
     else while(leaderPickLayer.firstChild) leaderPickLayer.removeChild(leaderPickLayer.firstChild);
-    st.members.forEach(m=>{
-      m.node.x = m.originX + dOffX;
-      m.node.y = m.originY + dOffY;
-      if(m.g) m.g.setAttribute('transform',
-        `translate(${dOffX},${dOffY}) ${m.g.dataset.rotTransform || ''}`.trim());
-      if(m.aura) m.aura.setAttribute('transform', `translate(${dOffX},${dOffY})`);
-      (m.fan || []).forEach(f=> f.setAttribute('transform',
-        `translate(${dOffX},${dOffY}) ${f.dataset.rotTransform || ''}`.trim()));
-    });
-    moveInk(st, dOffX, dOffY);
+    carryTo(st, dOffX, dOffY);
     queueDragRedraw(st);
     return;
   }
@@ -786,12 +777,7 @@ window.addEventListener('mousemove', e=>{
     offX = Math.round((c.x - st.node.w/2 - st.originX) * 100) / 100;
     offY = Math.round((c.y - st.node.h/2 - st.originY) * 100) / 100;
     clearGuides();
-    st.members.forEach(m=>{
-      m.node.x = m.originX + offX;
-      m.node.y = m.originY + offY;
-      if(m.g) m.g.setAttribute('transform', `translate(${offX},${offY}) ${m.g.dataset.rotTransform || ''}`.trim());
-    });
-    moveInk(st, offX, offY);
+    carryTo(st, offX, offY);
     queueDragRedraw(st);
     return;
   }
@@ -843,23 +829,11 @@ window.addEventListener('mousemove', e=>{
   /* Everything in the hand: the drawing is moved, not drawn (carryPlate). */
   if(st.plate === undefined) st.plate = carryPlate(st);
   if(st.plate){ movePlate(st, offX, offY); return; }
-  st.members.forEach(m=>{
-    m.node.x = m.originX + offX;
-    m.node.y = m.originY + offY;
-    // Compose with the element's own rotation rather than replacing it.
-    if(m.g) m.g.setAttribute('transform',
-      `translate(${offX},${offY}) ${m.g.dataset.rotTransform || ''}`.trim());
-    if(m.aura) m.aura.setAttribute('transform', `translate(${offX},${offY})`);
-    (m.fan || []).forEach(f=> f.setAttribute('transform',
-      `translate(${offX},${offY}) ${f.dataset.rotTransform || ''}`.trim()));
-  });
-  moveInk(st, offX, offY);
-  /* Entries move on every pointer event; connectors, the expensive part, are
-     redrawn at most once a frame. */
+  carryTo(st, offX, offY);
   queueDragRedraw(st);
 });
-/* …and no more often than the chart can afford: a slow redraw is followed by a
-   pause, so carried entries keep moving. */
+/* By touch, no more often than the chart can afford: a slow redraw is
+   followed by a pause, so carried entries keep moving (queueDragRedraw). */
 let dragRedrawFrame = 0, dragRedrawTimer = 0;
 const DRAG_REDRAW_BUDGET = 24;
 
@@ -880,6 +854,7 @@ window.addEventListener('mouseup', ()=>{
     cancelAnimationFrame(dragRedrawFrame); dragRedrawFrame = 0;
     clearTimeout(dragRedrawTimer); dragRedrawTimer = 0;
   }
+  showCarried(st);
   st.g.classList.remove('dragging');
   clearGuides();
   // The rays a swung callout was snapping to go with the gesture.

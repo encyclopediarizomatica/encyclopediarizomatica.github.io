@@ -9,6 +9,7 @@ Releases before 0.9.0 were not numbered.
 ## 0.47.1 — "Notes ride along" (2026-12-30)
 
 - A frame drawn with Shift, or by the selection tool, takes the pencil's strokes lying wholly inside it with the entries it picks; they glow as picked, ride with the entries when these are carried, and are written where they were put in the same step of undo.
+- Carried with a mouse, entries and their lines are drawn in the same frame, so no line trails its entry; by touch a line may still follow a frame or two behind, for the frames it saves.
 
 ## 0.47.0 — "Put there by hand" (2026-12-30)
 
