@@ -6,10 +6,24 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
-## 0.46.4 — "Back at once" (2026-12-29)
+## 0.46.5 — "Back at once" (2026-12-29)
 
 - Undo and redo keep up with the keys. Each step drew the whole chart again, about 200 ms on a chart of 360 entries, and a held Ctrl+Z queued its keys behind the drawing for seconds; now the chart steps at once and its drawing waits while the last one is still as recent as it took, so a run of steps is drawn together: fifteen queued undos 3 s → 0.3 s.
 - A step that changed only entries keeps the drawings of the others, as a drop after a carry does, so one undo or redo alone is drawn in about half the time.
+
+## 0.46.4 — "As large as it may be" (2026-12-29)
+
+- An empty merge and extract hold their grid cell wholly inside the triangle, where their words stand.
+- A picture grown out of a card's top is as large as the body under it lets it be, and follows that body as it is made larger or smaller, unless its size was set by hand.
+- English, and the default text, is shown as the US and UK flags in one, cut on the diagonal; US and UK keep their own flags.
+- A lineage's end at a merge's bar is drawn under the bar's bead, picked or not.
+- A picked switch glows as one shape with its lever.
+- Dashed and dash-dotted borders keep a gap on every side of a small entry, and a rippled border of a small entry has finer corners and shorter, lower waves.
+
+## 0.46.3 — "From the least" (2026-12-29)
+
+- A new switch starts at the least size, as any entry does, and its lever is half as long.
+- A figure given a picture keeps its least size, the picture standing on it.
 
 ## 0.46.2 — "Each in its place" (2026-12-27)
 

@@ -1054,8 +1054,9 @@ function drawMergeMemberEnds(e, style, pts, port, paint, tail){
                        e.from, e.to, port.wavy ? e.from : null, port.ring || 0, style.openIn);
   }
   if(tail){
-    const g = style.barEnd === 'tout' ? drawTeeHead(arrowLayer, tail.x, tail.y, tail.ang, paint, e.from, e.to, 0)
-      : drawArrowHead(arrowLayer, tail.x, tail.y, tail.ang, paint, e.from, e.to, null, 0, style.barEnd === 'oout');
+    /* With the lines, so the bar's beads, drawn after them, stand over it. */
+    const g = style.barEnd === 'tout' ? drawTeeHead(edgeLayer, tail.x, tail.y, tail.ang, paint, e.from, e.to, 0)
+      : drawArrowHead(edgeLayer, tail.x, tail.y, tail.ang, paint, e.from, e.to, null, 0, style.barEnd === 'oout');
     /* Marked as the end at the bar, lit with a picked bar (paintBarFocus). */
     g.classList.add('bar-end');
   }
@@ -1294,7 +1295,7 @@ function setBarFocus(id){
   if(next === amalgamBarFocus) return;
   amalgamBarFocus = next;
   edgeLayer.querySelectorAll('.amalgam-bar-focus').forEach(p=> p.remove());
-  arrowLayer.querySelectorAll('.bar-end.bar-picked').forEach(g=> g.classList.remove('bar-picked'));
+  edgeLayer.querySelectorAll('.bar-end.bar-picked').forEach(g=> g.classList.remove('bar-picked'));
   if(!next) return;
   paintBarFocus(next);
 }

@@ -3,12 +3,24 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.46.4';
+const APP_VERSION = '0.46.5';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
-  {v:'0.46.4', date:'2026-12-29', title:'Back at once', notes:[
+  {v:'0.46.5', date:'2026-12-29', title:'Back at once', notes:[
 'Undo and redo keep up with the keys. Each step drew the whole chart again, about 200 ms on a chart of 360 entries, and a held Ctrl+Z queued its keys behind the drawing for seconds; now the chart steps at once and its drawing waits while the last one is still as recent as it took, so a run of steps is drawn together: fifteen queued undos 3 s → 0.3 s.',
 'A step that changed only entries keeps the drawings of the others, as a drop after a carry does, so one undo or redo alone is drawn in about half the time.'
+]},
+  {v:'0.46.4', date:'2026-12-29', title:'As large as it may be', notes:[
+'An empty merge and extract hold their grid cell wholly inside the triangle, where their words stand.',
+'A picture grown out of a card\'s top is as large as the body under it lets it be, and follows that body as it is made larger or smaller, unless its size was set by hand.',
+'English, and the default text, is shown as the US and UK flags in one, cut on the diagonal; US and UK keep their own flags.',
+'A lineage\'s end at a merge\'s bar is drawn under the bar\'s bead, picked or not.',
+'A picked switch glows as one shape with its lever.',
+'Dashed and dash-dotted borders keep a gap on every side of a small entry, and a rippled border of a small entry has finer corners and shorter, lower waves.',
+]},
+  {v:'0.46.3', date:'2026-12-29', title:'From the least', notes:[
+'A new switch starts at the least size, as any entry does, and its lever is half as long.',
+'A figure given a picture keeps its least size, the picture standing on it.',
 ]},
   {v:'0.46.2', date:'2026-12-27', title:'Each in its place', notes:[
 'A scenario can be switched off in the studio and kept; the pictures the scenarios show are listed in My files.',

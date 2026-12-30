@@ -5955,16 +5955,18 @@
     }
 
     /* A tab named by a country's code wears its flag: two letters or
-       three, any case; a language's code that is no country stays words. */
+       three, any case; English is the US and UK flags in one. */
     out.codes = [flagForCode('de'), flagForCode('DEU'), flagForCode('UK'), flagForCode('EN'), flagForCode('ENG'), flagForCode('Rus')];
     out.codesOk = out.codes[0] === '🇩🇪' && out.codes[1] === out.codes[0] &&
-                  out.codes[2] === '🇬🇧' && out.codes[3] === null && out.codes[4] === null &&
+                  out.codes[2] === '🇬🇧' && out.codes[3] === EN_FLAG && out.codes[4] === EN_FLAG &&
                   out.codes[5] === '🇷🇺';
     applyEdit(()=>{ const it = workingNodes.find(x=> x[0] === 'pkB');
       it[6] = Object.assign({}, it[6], {multiLang:true, langTabs:[{tag:'RUS', text:'Другой'}, {tag:'EN', text:'Other'}]}); });
     await wait(150);
     out.chips = [...document.querySelectorAll('.node[data-id="pkB"] .lang-chip-label')].map(t=> t.textContent);
-    out.chipFlag = out.chips[1] === '🇷🇺' && out.chips[2] === 'EN';
+    // The default chip and EN are each the pair, drawn as two halves.
+    out.chipFlag = out.chips.join(' ') === '🇺🇸 🇬🇧 🇷🇺 🇺🇸 🇬🇧' &&
+      document.querySelectorAll('.node[data-id="pkB"] .lang-chip-label[clip-path]').length === 4;
     const host = document.createElement('div');
     makeLangTabRow(host, {tag:'', text:''});
     const nm = host.querySelector('.lang-tab-name');
@@ -6005,7 +6007,7 @@
         r20.langsOff, r20.langsOffAt);
   check('the text cursor is the page\'s own, black with a white edge, and only where words are typed',
         r20.ibeam, r20.ibeamAt);
-  check('a language tab named by a country\'s code wears its flag, and a language\'s stays words',
+  check('a language tab named by a country\'s code wears its flag, and English the US and UK flags in one',
         r20.codesOk && r20.chipFlag && r20.formFlag, JSON.stringify({codes: r20.codes, chips: r20.chips, form: r20.formFlag}));
   });
   await scenario("arrays and a T at a connector's end", async () => {
@@ -9020,7 +9022,8 @@
       /* 1: switches keep their light in a set, the pill with its box. */
       setSelection(['u1L', 'u1W', 'u1P']);
       await wait(80);
-      out.leverLit = getComputedStyle(document.querySelector('.node[data-id="u1L"] > :is(rect, path):not(.node-hover-pad)')).filter;
+      // A lever glows by the halo it shares with its stick.
+      out.leverLit = ((g)=>{ const h = g.querySelector(':scope > .node-halo'); return getComputedStyle(h || g.querySelector(':scope > :is(rect, path):not(.node-hover-pad)')).filter; })(document.querySelector('.node[data-id="u1L"]'));
       out.pillLit = getComputedStyle(document.querySelector('.node[data-id="u1W"] .switch-bg')).filter;
       deselect();
       /* 4: a lever turned with its box; a wavy one draws no box. */
@@ -9088,7 +9091,7 @@
     check('a split picked out wears no glow of its own over its lines', r.under.dotLit === 'none', JSON.stringify(r.under));
     check('…its light is a trace under every connector', r.under.trace && /url/.test(r.under.lit) && r.under.below, JSON.stringify(r.under));
     check('a split\'s dot is its lines\' colour, with no rim of another', r.dotInk[0] === 'rgb(204, 34, 34)' && r.dotInk[1] === 'none', JSON.stringify(r.dotInk));
-    check('a lever and a switch\'s pill keep their glow in a set', /drop-shadow/.test(r.leverLit) && /drop-shadow/.test(r.pillLit), JSON.stringify([r.leverLit, r.pillLit]));
+    check('a lever and a switch\'s pill keep their glow in a set', /drop-shadow|url\(/.test(r.leverLit) && /drop-shadow/.test(r.pillLit), JSON.stringify([r.leverLit, r.pillLit]));
     check('a lever turns with its box about the box\'s middle, and a wavy one draws its box rippled', /rotate\(90/.test(r.turned || '') && r.aboutMiddle && r.noBox, JSON.stringify(r.turned));
     check('a line three times as heavy wears a fainter light, so the glow looks the same', r.glows[0] && r.glows[1] && parseFloat(r.glows[1]) < parseFloat(r.glows[0]), JSON.stringify(r.glows));
     check('a curve on a merge carries its callout on the curve', r.onCurve >= 0 && r.onCurve < 1, String(r.onCurve));
@@ -9130,7 +9133,7 @@
       out.splitRefused = !!endMoveRefusal({from: 'l3s', to: 'l3b', end: 'to', id: 'l3b'}, 'l3e');
       /* 3: a lever's lines meet its box, as any box's do. */
       applyEdit(() => {
-        workingNodes.push(['l3v', '', null, null, null, null, {pos: [X, Y + 600], switch: {look: 'lever'}, size: [LEVER_SIZE, LEVER_SIZE]}]);
+        workingNodes.push(['l3v', '', null, null, null, null, {pos: [X, Y + 600], switch: {look: 'lever'}, size: [64, 64]}]);
       });
       await wait(80);
       const v = nodes.get('l3v'), b = leverBaseOf(v), pt = portOnSide(v, 'top', 0, 1, 0);

@@ -303,9 +303,9 @@ const CARD_MEDIUM_SCALE = 1 / 1.5;
 /* The picture takes the heading's width; these bound only a picture sized by
    hand. */
 const CARD_IMG_MINH = 26, CARD_IMG_MAXH = 800;
-/* A picture grown out of a card's top (cardCut) starts this wide on every
-   kind of entry, whatever the entry's own size. */
-const CARD_PIC_W = 66;
+/* A picture grown out of the top starts as small as a least box shows it,
+   so only a picture in a band is held to CARD_IMG_MINH. */
+function cardImgFloor(opts){ return opts.cardCut && !opts.cardCrop ? 1 : CARD_IMG_MINH; }
 /* A free picture starts at a character bio's size. */
 const IMAGE_DEFAULT_W = BIO_SIZE, IMAGE_DEFAULT_H = BIO_SIZE;
 // A loose caption may run much wider than a chart entry before it wraps.
@@ -323,7 +323,6 @@ var switchSteps = new Map();
 var mathSets = new Map();
 /* Features set aside: true hides them again. */
 const SHELVED = {switch: false, template: false};
-const LEVER_SIZE = 64;
 /* A lever's state (leverState, the reckoner, src/core/reckon.js), for an
    entry whose shape may be one, as a reader has left it. */
 function leverOf(id, opts, shape){
@@ -458,8 +457,16 @@ function tagColorsOf(tags){
 }
 // Kept in step with --emoji in the stylesheet.
 const EMOJI_FAMILY = "'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif";
-/* The default-text chip, drawn as SVG rectangles: Windows has no flag emoji. */
-const DEFAULT_LANG_CHIP = '\uD83C\uDDFA\uD83C\uDDF8';   // 🇺🇸
+/* English is the US and UK flags in one, each a half cut on the diagonal
+   (flagPairHtml, drawFlagPair); the default text's chip is English. */
+const US_FLAG = '\uD83C\uDDFA\uD83C\uDDF8', GB_FLAG = '\uD83C\uDDEC\uD83C\uDDE7';
+const EN_FLAG = US_FLAG + GB_FLAG;
+const DEFAULT_LANG_CHIP = EN_FLAG;
+// A flag is drawn in the emoji face, typed or spelt from a code.
+function isFlagText(lbl){ return /^(\uD83C[\uDDE6-\uDDFF]){2}$/.test(lbl) || lbl === EN_FLAG; }
+// What a flag is measured as: the pair is one flag wide.
+function flagMeasured(lbl){ return lbl === EN_FLAG ? US_FLAG : lbl; }
+function flagPairHtml(){ return `<span class="flag-pair"><span>${US_FLAG}</span><span>${GB_FLAG}</span></span>`; }
 
 /* A language tab named by an ISO 3166 country code (two or three letters) is
    shown and kept as that country's flag. Language-only codes (EN, ENG, JA) stay
@@ -500,6 +507,7 @@ const COUNTRY_CODES = (()=>{
 function flagForCode(text){
   const t = String(text || '').trim().toUpperCase();
   if(!/^[A-Z]{2,3}$/.test(t)) return null;
+  if(t === 'EN' || t === 'ENG') return EN_FLAG;
   const two = COUNTRY_CODES.get(t);
   if(!two) return null;
   return String.fromCodePoint(...[...two].map(c=> 0x1F1E6 + c.charCodeAt(0) - 65));
@@ -921,11 +929,11 @@ function entryModelOf(item){
     /* A band depth set by hand, overriding the one the picture's own
        proportions ask for. Absent means the picture decides. */
     cardImgH: (opts && typeof opts.cardImgH === 'number' && Number.isFinite(opts.cardImgH))
-              ? Math.max(CARD_IMG_MINH, Math.min(CARD_IMG_MAXH, opts.cardImgH)) : null,
+              ? Math.max(cardImgFloor(opts), Math.min(CARD_IMG_MAXH, opts.cardImgH)) : null,
     /* Drawn width of a picture pulled in from the sides; absent means full card
        width. */
     cardImgW: (opts && typeof opts.cardImgW === 'number' && Number.isFinite(opts.cardImgW))
-              ? Math.max(CARD_IMG_MINH, opts.cardImgW) : null,
+              ? Math.max(cardImgFloor(opts), opts.cardImgW) : null,
     /* Keep a portrait's card always open. */
     bioCard: !!(opts && opts.bioCard),
     /* Any other entry may have such a card too, with words of its own. */

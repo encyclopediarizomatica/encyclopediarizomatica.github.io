@@ -117,7 +117,7 @@ function paintBarFocus(id){
     if(w) glow.style.strokeWidth = w;
     edgeLayer.insertBefore(glow, edgeLayer.firstChild);
   });
-  arrowLayer.querySelectorAll(`.bar-end[data-to="${CSS.escape(id)}"]`).forEach(g=> g.classList.add('bar-picked'));
+  edgeLayer.querySelectorAll(`.bar-end[data-to="${CSS.escape(id)}"]`).forEach(g=> g.classList.add('bar-picked'));
 }
 function swapParents(ids){
   if(!ids || ids.length !== 2) return;

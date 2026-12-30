@@ -187,7 +187,8 @@ function makeLangTabRow(list, tab){
   /* A country code becomes its flag on leaving the field, not on every key. */
   name.addEventListener('change', ()=>{
     const flag = flagForCode(name.value);
-    if(!flag || flag === name.value) return;
+    // English stays as typed: a field cannot draw its two flags as one.
+    if(!flag || flag === name.value || flag === EN_FLAG) return;
     name.value = flag;
     name.dispatchEvent(new Event('input'));
   });

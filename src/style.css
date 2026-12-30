@@ -4673,3 +4673,8 @@ body.carry-trial-noglow .glow-pic{display:none !important;}
 body.carry-trial-nolines :is(#edgeLayer, #arrowLayer, #leaderHitLayer){display:none !important;}
 body.carry-trial-nodim #canvas .dim{opacity:1 !important;}
 body.carry-trial-noglow .under-glow{display:none !important;}
+/* English: the US flag over the UK one, cut on the diagonal (flagPairHtml). */
+.flag-pair{display:inline-grid;font-family:var(--emoji);line-height:1;}
+.flag-pair > span{grid-area:1/1;}
+.flag-pair > span:first-child{clip-path:polygon(0 0,100% 0,0 100%);}
+.flag-pair > span:last-child{clip-path:polygon(100% 0,100% 100%,0 100%);}

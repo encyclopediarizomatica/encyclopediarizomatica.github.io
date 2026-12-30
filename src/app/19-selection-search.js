@@ -460,7 +460,7 @@ searchInput.addEventListener('input', ()=>{
     /* The colour is escaped: it comes from chart data. The main text's chip is
        `sr-main`, since `main` is the chart's own element. */
     const chip = hit.chip == null ? '' :
-      `<span class="sr-tab${hit.tab === null ? ' sr-main' : ''}" title="${hit.tab === null ? 'The main text' : escapeHtml('The \u201c' + hit.chip + '\u201d text')}">${escapeHtml(hit.chip)}</span>`;
+      `<span class="sr-tab${hit.tab === null ? ' sr-main' : ''}" title="${hit.tab === null ? 'The main text' : escapeHtml('The \u201c' + hit.chip + '\u201d text')}">${hit.chip === EN_FLAG ? flagPairHtml() : escapeHtml(hit.chip)}</span>`;
     row.innerHTML = `<div class="dot" style="background:${escapeHtml(n.color || '')}"></div>${chip}<div>${inlineToHtml(hit.text)}</div><div class="cl">${tagsLabel}</div>`;
     row.addEventListener('click', ()=>{
       openEntryOn(n.id, hit.tab);
