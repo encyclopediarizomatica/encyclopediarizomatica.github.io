@@ -82,6 +82,7 @@ function takeColour(c){
   inkColour = c;
   copyColourCode(c);
   flashStatus(`Colour copied: ${c} — the pencil writes in it`);
+  buildInkBar();
 }
 function forgetTakenColour(){
   inkColour = null;
@@ -90,6 +91,7 @@ function forgetTakenColour(){
   const back = document.getElementById('pipetteReset');
   if(back) back.hidden = true;
   flashStatus('The pencil writes in its own ink again');
+  buildInkBar();
 }
 /* The exact screen pixel where the browser allows (EyeDropper, Chromium);
    elsewhere what the chart draws under the press. */
@@ -273,6 +275,15 @@ document.addEventListener('keydown', ev=>{ if(ev.key === 'Escape' && handTool) s
 }
 
 /* ---- Presets ---- */
+/* Fields of a kind's preset set at once, as a pasted look is. */
+function setPresetLook(kind, look){
+  applyEdit(()=>{
+    const all = cleanPresets(SETTINGS.presets);
+    all[kind] = Object.assign({}, all[kind] || {}, look);
+    const next = cleanPresets(all);
+    if(Object.keys(next).length) SETTINGS.presets = next; else delete SETTINGS.presets;
+  });
+}
 function setPresetField(kind, key, value){
   applyEdit(()=>{
     const all = cleanPresets(SETTINGS.presets);
@@ -295,16 +306,108 @@ function setInkTool(tool){
   if(pen){ pen.classList.toggle('active', inkTool === 'pen'); pen.setAttribute('aria-pressed', inkTool === 'pen' ? 'true' : 'false'); }
   if(er){ er.classList.toggle('active', inkTool === 'eraser'); er.setAttribute('aria-pressed', inkTool === 'eraser' ? 'true' : 'false'); }
   closeTbDrop();
+  syncInkBar();
 }
-/* The pencil's thickness, offered as a border's is: the same times of its
-   own, the last pick kept. */
+/* ---- The pencil's own bar, out while it is in the hand: how it writes, how
+   heavy, and its colours. The last picks are kept on this computer. */
 const INK_WIDTHS = WEIGHT_TIMES.map(k=> k * INK_WIDTH);
-try{ const kept = +localStorage.getItem('rizomatica.inkWidth'); if(INK_WIDTHS.includes(kept)) inkWidth = kept; }catch(e){}
-function openInkWidths(pen){
-  openTbDrop(pen, WEIGHT_TIMES.map(k=>({value: k * INK_WIDTH, title: 'The pencil ' + weightLabel(k) + ' as heavy',
-    html: strokeLabel(weightLabel(k))})),
-    inkWidth, w=>{
-      inkWidth = w;
-      try{ localStorage.setItem('rizomatica.inkWidth', String(w)); }catch(e){}
-    }, 'weights');
+const INK_SAVED_MAX = 10;
+const INK_STYLE_PICKS = [
+  ['pencil', 'Pencil', '<path d="M2.5 13.5l1-3.6 7.6-7.6a1.4 1.4 0 0 1 2 0l.6.6a1.4 1.4 0 0 1 0 2l-7.6 7.6z"/>'],
+  ['pen', 'Pen: a slanted nib, thick and thin', '<path d="M8 1.8l3.2 5.4L8 14.2 4.8 7.2z"/><path d="M8 8.4v5.6"/><circle cx="8" cy="7.6" r=".9"/>'],
+  ['marker', 'Marker: broad and see-through', '<path d="M3 13.5h4.5"/><path d="M4.2 10.6l1.4 1.4 7.6-7.6-1.4-1.4z"/><path d="M4.2 10.6l-.9 2.2 2.2-.9" fill="currentColor"/>'],
+  ['spray', 'Spray: dots strewn about the line', '<rect x="5" y="6" width="5" height="8.5" rx="1"/><path d="M6.5 6V4h2v2"/><path d="M11.5 3.2h.1M13 4.6h.1M13.4 2.6h.1M11.8 1.6h.1"/>']];
+try{
+  const kept = +localStorage.getItem('rizomatica.inkWidth');
+  if(INK_WIDTHS.includes(kept)) inkWidth = kept;
+  const style = localStorage.getItem('rizomatica.inkStyle');
+  if(inkStyles().includes(style)) inkStyle = style;
+}catch(e){}
+function savedInkColours(){
+  try{
+    const v = JSON.parse(localStorage.getItem('rizomatica.inkColours') || '[]');
+    return Array.isArray(v) ? v.filter(c=> typeof c === 'string' && HEX_RE.test(c)).slice(0, INK_SAVED_MAX) : [];
+  }catch(e){ return []; }
 }
+function keepInkColours(list){
+  try{ localStorage.setItem('rizomatica.inkColours', JSON.stringify(list.slice(0, INK_SAVED_MAX))); }catch(e){}
+  buildInkBar();
+}
+/* The pencil's colour set from its bar, without the eyedropper's copying. */
+function setPenColour(c){
+  inkColour = c || null;
+  const sw = document.getElementById('pipetteSwatch');
+  if(sw){ sw.hidden = !c; sw.style.background = c || ''; }
+  const back = document.getElementById('pipetteReset');
+  if(back) back.hidden = !c;
+  buildInkBar();
+}
+function buildInkBar(){
+  const bar = document.getElementById('inkBar');
+  if(!bar) return;
+  bar.textContent = '';
+  const button = (cls, title, html, on, act)=>{
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'inkbar-btn ' + cls;
+    b.title = title;
+    b.innerHTML = html;
+    b.classList.toggle('on', !!on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.addEventListener('mousedown', ev=> ev.stopPropagation());
+    b.addEventListener('click', ev=>{ ev.stopPropagation(); act(b, ev); });
+    bar.appendChild(b);
+    return b;
+  };
+  const sep = ()=> bar.appendChild(Object.assign(document.createElement('span'), {className: 'inkbar-sep'}));
+  INK_STYLE_PICKS.forEach(([v, title, glyph])=> button('inkbar-style', title,
+    `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${glyph}</svg>`,
+    inkStyle === v, ()=>{
+      inkStyle = v;
+      try{ localStorage.setItem('rizomatica.inkStyle', v); }catch(e){}
+      buildInkBar();
+    }).dataset.style = v);
+  sep();
+  WEIGHT_TIMES.forEach(k=> button('inkbar-weight', 'The pencil ' + weightLabel(k) + ' as heavy',
+    strokeLabel(weightLabel(k), 9), inkWidth === k * INK_WIDTH, ()=>{
+      inkWidth = k * INK_WIDTH;
+      try{ localStorage.setItem('rizomatica.inkWidth', String(inkWidth)); }catch(e){}
+      buildInkBar();
+    }).dataset.width = String(k * INK_WIDTH));
+  sep();
+  /* The colour it writes in, pressed to type another; then the kept ones,
+     pressed to write in, right-pressed to let go; and + to keep this one. */
+  const now = button('inkbar-colour inkbar-now', (inkColour || 'Its own ink') + ' — press to type a colour', '', true, b=>{
+    openHexBox(b, {value: inkColour || '', placeholder: inkColour || '#20242b', swatch: inkColour, onCommit: v=> setPenColour(v ? v.toLowerCase() : null)});
+  });
+  now.style.setProperty('--swatch', inkColour || 'var(--ink)');
+  const kept = savedInkColours();
+  kept.forEach(c=>{
+    const b = button('inkbar-colour inkbar-kept', c + ' — press to write in it, right-press to let it go', '', c === inkColour, ()=> setPenColour(c));
+    b.style.setProperty('--swatch', c);
+    b.dataset.colour = c;
+    b.addEventListener('contextmenu', ev=>{ ev.preventDefault(); ev.stopPropagation(); keepInkColours(kept.filter(x=> x !== c)); });
+  });
+  if(inkColour && !kept.includes(inkColour) && kept.length < INK_SAVED_MAX){
+    button('inkbar-colour inkbar-keep', 'Keep this colour on the bar', '+', false, ()=> keepInkColours(kept.concat([inkColour])));
+  }
+}
+/* Out with the pencil, back in when it is put down. */
+function syncInkBar(){
+  const bar = document.getElementById('inkBar');
+  if(!bar) return;
+  const open = inkTool === 'pen' && !readOnlyView;
+  if(open === bar.classList.contains('open')) return;
+  clearTimeout(syncInkBar.timer);
+  bar.setAttribute('aria-hidden', open ? 'false' : 'true');
+  if(open){
+    buildInkBar();
+    bar.classList.remove('leaving');
+    bar.classList.add('open');
+    return;
+  }
+  bar.classList.remove('open');
+  bar.classList.add('leaving');
+  syncInkBar.timer = setTimeout(()=> bar.classList.remove('leaving'), INK_BAR_LEAVE_MS);
+}
+const INK_BAR_LEAVE_MS = 170;

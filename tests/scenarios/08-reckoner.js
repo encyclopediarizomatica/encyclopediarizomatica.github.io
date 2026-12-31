@@ -1083,3 +1083,36 @@
     check('…the first press says how to skip it and skips nothing', r.hinted, JSON.stringify(r));
     check('…and the next skips it, doing at once what it had still to do', r.skipped, JSON.stringify(r));
   });
+  await scenario("a sum is written in the chart's seven-segment face, its signs in segments, and its result's face can be changed", async () => {
+    const r = await page.evaluate(async () => {
+      const wait = ms => new Promise(res => setTimeout(res, ms));
+      const out = {};
+      applyEdit(()=>{
+        SETTINGS.fonts = [{key: 'seg7', name: 'Segment7', src: 'data:font/woff2;base64,AAAA'}];
+        workingNodes.push(['sg1', '4', null, null, null, null, {pos: [8000, 8000], math: 'number'}]);
+        workingNodes.push(['sg2', '2', null, null, null, null, {pos: [8160, 8000], math: 'number'}]);
+        workingNodes.push(['sgs', '', ['sg1', 'sg2'], null, null, null, {pos: [8080, 7840], math: 'result', merge: true}]);
+        workingNodes.push(['sgp', 'Plain', null, null, null, null, {pos: [8400, 8000]}]);
+        EDGE_STYLES.push({from: 'sg2', to: 'sgs', note: '×'});
+      });
+      await wait(80);
+      out.faces = ['sg1', 'sgs', 'sgp'].map(id=> nodes.get(id).font);
+      out.segments = !!document.querySelector('.edge-note[data-to="sgs"] .edge-note-sign.segment-sign');
+      selectNode('sgs'); openStyleBar({kind: 'node', id: 'sgs'}); await wait(40);
+      const row = styleBar.querySelector('.style-bar-group[data-group="mathFace"]');
+      const vals = row ? [...row.querySelectorAll('.style-bar-drop-list button')].map(b=> b.dataset.value) : [];
+      out.row = !!row && !row.hidden && vals[0] === '' && vals.includes('arial') && !vals.includes('seg7') &&
+                /Segment7/.test(row.querySelector('.style-bar-drop-list button').title);
+      applyStyleBar('mathFace', 'arial'); await wait(40);
+      out.picked = workingEntry('sgs').entry[6].font === 'arial' && nodes.get('sgs').font === 'arial' && nodes.get('sgs').label === '8';
+      applyStyleBar('mathFace', ''); await wait(40);
+      out.back = !('font' in workingEntry('sgs').entry[6]) && nodes.get('sgs').font === 'seg7';
+      deselect();
+      return out;
+    });
+    check('a number and a result are written in the face the chart calls Segment7, and other entries are not',
+      r.faces.join() === 'seg7,seg7,' && r.faces[2] === null, JSON.stringify(r.faces));
+    check('…the operator between them is drawn in segments to match', r.segments, JSON.stringify(r));
+    check('…and the result\'s face is picked on the style bar, the seven segments first and back by picking them', r.row, JSON.stringify(r));
+    check('…a face picked is the entry\'s own and its number still the sum\'s', r.picked && r.back, JSON.stringify(r));
+  });

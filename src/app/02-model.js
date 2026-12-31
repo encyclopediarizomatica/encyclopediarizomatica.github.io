@@ -329,6 +329,13 @@ function leverOf(id, opts, shape){
   if(isFreeShape(shape) || ['split', 'link', 'array', 'callout', 'ellipse'].includes(shape || '')) return null;
   return leverState(opts && opts.switch, switchSteps.has(id) ? switchSteps.get(id) : undefined);
 }
+/* The chart's own seven-segment face, found by its name. Read from the
+   settings, not fontOptions: the first chart is built before those exist. */
+function mathFaceKey(){
+  const list = typeof SETTINGS !== 'undefined' && SETTINGS && Array.isArray(SETTINGS.fonts) ? SETTINGS.fonts : [];
+  const f = list.find(x=> x && typeof x.key === 'string' && /seg(?:ment)?[\s_-]*7|7[\s_-]*seg/i.test((x.name || '') + ' ' + x.key));
+  return f ? f.key : null;
+}
 function mathKindOf(opts, shape){
   const m = opts && opts.math;
   return (m === 'number' || m === 'result') && !shape ? m : null;
@@ -893,7 +900,9 @@ function entryModelOf(item){
        corners, and rounding them is the choice that is recorded. */
     square: !(opts && opts.square === false),
     tags,
-    font: (opts && opts.font) || null,
+    /* A number and a sum are written in the chart's seven-segment face
+       (mathFaceKey) unless given another. */
+    font: (opts && opts.font) || (mathKindOf(opts, shape) ? mathFaceKey() : null),
     fontSize: (opts && typeof opts.fontSize==='number') ? opts.fontSize : null,
     /* Text alignment: left or right; centre is the absent default. */
     align: (opts && (opts.align === 'left' || opts.align === 'right')) ? opts.align : null,

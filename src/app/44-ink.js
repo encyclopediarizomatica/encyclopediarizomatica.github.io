@@ -11,6 +11,10 @@ var inkHand = null;               // the stroke or the erasing under way
 var inkColour = null;
 /* How thick the pencil writes, in the chart's units; kept with a stroke as `w`. */
 var inkWidth = INK_WIDTH;
+/* What it writes like: the pencil's own line, a pen's slanted nib, a
+   see-through marker or a spray of dots; kept with a stroke as `s`. */
+function inkStyles(){ return ['pencil', 'pen', 'marker', 'spray']; }
+var inkStyle = 'pencil';
 
 function cleanInk(v){
   if(!Array.isArray(v)) return [];
@@ -20,6 +24,7 @@ function cleanInk(v){
             const w = Number.isFinite(s.w) && s.w > 0 && s.w <= 40 ? s.w : INK_WIDTH;
             const out = w === INK_WIDTH ? {pts: s.pts.slice()} : {pts: s.pts.slice(), w};
             if(typeof s.c === 'string' && HEX_RE.test(s.c)) out.c = s.c.toLowerCase();
+            if(inkStyles().includes(s.s) && s.s !== 'pencil') out.s = s.s;
             return out;
           });
 }
@@ -40,13 +45,59 @@ function inkPathOf(pts){
   }
   return d + ` L${f(pts[pts.length - 2])},${f(pts[pts.length - 1])}`;
 }
+/* A pen's nib is held at a slant: the line is a band between the points
+   moved half its width each way along the nib. */
+function nibPathOf(pts, w){
+  const h = w * 0.9, left = [], right = [], nib = [Math.SQRT1_2, -Math.SQRT1_2];
+  for(let i = 0; i < pts.length; i += 2){
+    left.push(pts[i] + nib[0] * h, pts[i + 1] + nib[1] * h);
+    right.unshift(pts[i + 1] - nib[1] * h);
+    right.unshift(pts[i] - nib[0] * h);
+  }
+  return inkPathOf(left) + ' ' + inkPathOf(right).replace(/^M/, 'L') + ' Z';
+}
+/* A spray: dots strewn about the line, the same dots every time it is drawn. */
+function sprayPathOf(pts, w){
+  const f = v=> (Math.round(v * 10) / 10).toString();
+  const reach = w * 2.4, step = Math.max(0.6, w * 0.7);
+  let d = '', seed = 7, left = 0;
+  const rnd = ()=>{ seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const spot = (x, y)=>{
+    for(let k = 0; k < 5; k++){
+      const r = reach * Math.sqrt(rnd()), a = rnd() * Math.PI * 2;
+      d += `M${f(x + r * Math.cos(a))},${f(y + r * Math.sin(a))}l0.01,0`;
+    }
+  };
+  spot(pts[0], pts[1]);
+  for(let i = 2; i < pts.length; i += 2){
+    const ax = pts[i - 2], ay = pts[i - 1], L = Math.hypot(pts[i] - ax, pts[i + 1] - ay);
+    for(left += L; left >= step; left -= step){
+      const t = L ? 1 - (left - step) / L : 1;
+      spot(ax + (pts[i] - ax) * Math.min(1, t), ay + (pts[i + 1] - ay) * Math.min(1, t));
+    }
+  }
+  return d;
+}
+/* A stroke as drawn, in its own style: the path's shape, its class and how wide it is stroked. */
+function inkDrawing(s){
+  const w = s.w || INK_WIDTH;
+  if(s.s === 'pen') return {d: nibPathOf(s.pts, w), cls: 'ink-stroke ink-pen-nib', w: 0.4};
+  if(s.s === 'marker') return {d: inkPathOf(s.pts), cls: 'ink-stroke ink-marker', w: w * 2.5};
+  if(s.s === 'spray') return {d: sprayPathOf(s.pts, w), cls: 'ink-stroke ink-spray', w: Math.max(0.5, w * 0.4)};
+  return {d: inkPathOf(s.pts), cls: 'ink-stroke', w};
+}
+function inkPaint(path, c){
+  if(!c) return;
+  path.style.stroke = c;
+  if(path.classList.contains('ink-pen-nib')) path.style.fill = c;
+}
 function drawInk(list){
   if(!inkLayer) return;
   const strokes = list || inkStrokes();
   inkLayer.textContent = '';
   strokes.forEach((s, i)=>{
-    el('path', Object.assign({class:'ink-stroke', d: inkPathOf(s.pts), 'stroke-width': s.w || INK_WIDTH,
-                'data-ink': String(i)}, s.c ? {style: 'stroke:' + s.c} : {}), inkLayer);
+    const look = inkDrawing(s);
+    inkPaint(el('path', {class: look.cls, d: look.d, 'stroke-width': look.w, 'data-ink': String(i)}, inkLayer), s.c);
   });
   if(!list) showInkPicked();
 }
@@ -143,10 +194,10 @@ function inkDown(ev){
   ev.stopPropagation();
   const w = clientToWorld(ev.clientX, ev.clientY);
   if(tool === 'pen'){
-    const path = el('path', Object.assign({class:'ink-stroke ink-wet', 'stroke-width': inkWidth},
-                                          inkColour ? {style: 'stroke:' + inkColour} : {}), inkLayer);
+    const path = el('path', {class: inkDrawing({pts: [0, 0], s: inkStyle}).cls + ' ink-wet'}, inkLayer);
+    inkPaint(path, inkColour);
     inkHand = {tool:'pen', id: ev.pointerId, pts:[w.x, w.y], last:{x: ev.clientX, y: ev.clientY}, path, held: 1};
-    path.setAttribute('d', inkPathOf(inkHand.pts));
+    wetInk(inkHand);
   } else {
     inkHand = {tool:'eraser', id: ev.pointerId, list: inkStrokes(), changed:false, lent: tool !== inkTool,
                held: ev.button === 2 ? 2 : 1};
@@ -166,8 +217,14 @@ function inkMove(ev){
     if(Math.hypot(ev.clientX - inkHand.last.x, ev.clientY - inkHand.last.y) < 1.5) return;
     inkHand.last = {x: ev.clientX, y: ev.clientY};
     inkHand.pts.push(Math.round(w.x * 10) / 10, Math.round(w.y * 10) / 10);
-    inkHand.path.setAttribute('d', inkPathOf(inkHand.pts));
+    wetInk(inkHand);
   } else inkErase(inkHand, w);
+}
+/* The stroke under the hand, drawn as it will be kept. */
+function wetInk(hand){
+  const look = inkDrawing({pts: hand.pts.length === 2 ? hand.pts.concat(hand.pts) : hand.pts, w: inkWidth, s: inkStyle});
+  hand.path.setAttribute('d', look.d);
+  hand.path.setAttribute('stroke-width', look.w);
 }
 function inkUp(ev){
   inkFingerGone(ev);
@@ -185,6 +242,7 @@ function inkUp(ev){
       const stroke = {pts: p};
       if(inkWidth !== INK_WIDTH) stroke.w = inkWidth;
       if(inkColour) stroke.c = inkColour;
+      if(inkStyle !== 'pencil') stroke.s = inkStyle;
       SETTINGS.ink = inkStrokes().concat([stroke]);
     });
   } else if(hand.changed){
@@ -221,11 +279,8 @@ window.addEventListener('blur', ()=>{ if(inkHand && inkHand.held) inkUp({pointer
 document.addEventListener('keydown', ev=>{ if(ev.key === 'Escape' && inkTool) setInkTool(null); });
 ['inkPen', 'inkEraser'].forEach((id, i)=>{
   const b = document.getElementById(id);
-  /* The pencil in the hand, pressed again, offers its thickness; pressed
-     with the list open, it is put down. */
   if(b) b.addEventListener('click', ev=>{
     ev.stopPropagation();
-    if(!i && inkTool === 'pen' && !b.classList.contains('dropped')){ openInkWidths(b); return; }
     setInkTool(i ? 'eraser' : 'pen');
   });
 });

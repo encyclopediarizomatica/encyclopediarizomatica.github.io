@@ -385,23 +385,39 @@
   });
 
 
-  await scenario("hands-on: the pencil's thickness, an overview sized by its corner, a menu that leaves as it came, lists of the page's own", async () => {
+  await scenario("hands-on: the pencil's own bar, an overview sized by its corner, a menu that leaves as it came, lists of the page's own", async () => {
     await page.locator('#inkPen').click();
-    await page.locator('#inkPen').click();
-    const listed = await page.locator('.tb-drop.weights .tb-drop-item').count();
-    await page.locator('.tb-drop .tb-drop-item[data-value="5"]').click();
-    const lifting = await page.evaluate(() => { const d = document.querySelector('.tb-drop'); return d.hidden && getComputedStyle(d).display !== 'none' && getComputedStyle(d).animationName; });
-    check('hands-on: a top bar\'s list is seen folding up as it goes', lifting === 'menu-lift', String(lifting));
+    const out = await page.evaluate(() => { const b = document.getElementById('inkBar'); return b.classList.contains('open') && getComputedStyle(b).animationName; });
+    const opened = await until(() => { const b = document.getElementById('inkBar').getBoundingClientRect(), t = document.getElementById('toolRow').getBoundingClientRect();
+      return b.height > 0 && Math.abs(b.height - t.height / 2) < 1.5 && b.top >= t.bottom - 1; });
+    check('hands-on: the pencil in the hand brings out a bar of its own under the toolbar, half its height', out === 'inkbar-in' && opened, String(out));
+    const listed = await page.locator('#inkBar .inkbar-weight').count();
+    await page.locator('#inkBar .inkbar-weight[data-width="5"]').click();
+    await page.locator('#inkBar .inkbar-style[data-style="spray"]').click();
     const r = await page.evaluate(() => svg.getBoundingClientRect().toJSON());
     await page.mouse.move(r.x + r.width * 0.4, r.y + r.height * 0.4); await page.mouse.down();
     await page.mouse.move(r.x + r.width * 0.5, r.y + r.height * 0.45, {steps: 6}); await page.mouse.up();
-    const w = await page.evaluate(() => { const s = inkStrokes(); return s.length && s[s.length - 1].w; });
-    check('hands-on: the pencil pressed again offers the border\'s weights, and writes as thick as is picked', listed === 6 && w === 5, `${listed} widths, stroke ${w}`);
+    const w = await page.evaluate(() => { const s = inkStrokes(); const last = s[s.length - 1]; return last && {w: last.w, s: last.s, drawn: !!document.querySelector('#inkLayer .ink-spray')}; });
+    check('hands-on: the bar offers the border\'s weights and the pencil\'s styles, and it writes as picked', listed === 6 && w && w.w === 5 && w.s === 'spray' && w.drawn, `${listed} widths, ${JSON.stringify(w)}`);
+    await page.locator('#inkBar .inkbar-style[data-style="pencil"]').click();
+    await page.evaluate(() => setPenColour('#1f9d55'));
+    await page.locator('#inkBar .inkbar-keep').click();
+    await page.evaluate(() => setPenColour(null));
+    await page.locator('#inkBar .inkbar-kept[data-colour="#1f9d55"]').click();
+    const kept = await page.evaluate(() => ({c: inkColour, saved: savedInkColours()}));
+    await page.locator('#inkBar .inkbar-kept[data-colour="#1f9d55"]').click({button: 'right'});
+    const let_go = await page.evaluate(() => savedInkColours().length === 0 && !document.querySelector('#inkBar .inkbar-kept'));
+    check('hands-on: a colour is kept on the bar as a square, pressed to write in it, right-pressed to let it go',
+      kept.c === '#1f9d55' && kept.saved.join() === '#1f9d55' && let_go, JSON.stringify(kept));
+    await page.evaluate(() => setPenColour(null));
     await page.locator('#inkPen').click();
-    const kept = await page.evaluate(() => { const on = document.querySelector('.tb-drop:not([hidden]) .tb-drop-item.on'); return on && on.dataset.value; });
-    await page.locator('#inkPen').click();
-    const down = await until(() => inkTool === null && document.querySelector('.tb-drop').hidden);
-    check('hands-on: …the list remembers the pick, and the pencil pressed with it open is put down', kept === '5' && down, `kept ${kept}, down ${down}`);
+    const barLeaving = await page.evaluate(() => { const b = document.getElementById('inkBar'); return b.classList.contains('leaving') && getComputedStyle(b).display !== 'none'; });
+    const down = await until(() => inkTool === null && getComputedStyle(document.getElementById('inkBar')).display === 'none');
+    check('hands-on: …put down, the pencil\'s bar goes as it came', barLeaving && down, `leaving ${barLeaving}, down ${down}`);
+    await page.evaluate(() => openTbDrop(document.getElementById('areaTool'), [{value: 'a', html: 'A'}, {value: 'b', html: 'B'}], 'a', () => {}));
+    await page.locator('.tb-drop .tb-drop-item[data-value="b"]').click();
+    const lifting = await page.evaluate(() => { const d = document.querySelector('.tb-drop'); return d.hidden && getComputedStyle(d).display !== 'none' && getComputedStyle(d).animationName; });
+    check('hands-on: a top bar\'s list is seen folding up as it goes', lifting === 'menu-lift', String(lifting));
 
     await page.locator('#minimapToggle').click();
     const before = await page.locator('#minimapPanel').boundingBox();

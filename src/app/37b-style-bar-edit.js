@@ -37,6 +37,29 @@ function openStyleBar(target){
   styleBarTarget = target;
   syncStyleBar();
 }
+/* The faces a number or a sum may be written in, each showing digits in
+   itself; the first, blank, is the seven-segment face where the chart has one. */
+function syncMathFaces(row, n){
+  const list = row.querySelector('.style-bar-drop-list');
+  const seg = mathFaceKey();
+  const picks = [['', seg || FONT_OPTIONS[0].key]].concat(fontOptions().filter(f=> f.key !== seg).map(f=> [f.key, f.key]));
+  const sig = picks.map(p=> p.join(':')).join('|');
+  if(list.dataset.sig !== sig){
+    list.dataset.sig = sig;
+    list.textContent = '';
+    picks.forEach(([value, key])=>{
+      const f = fontOptions().find(x=> x.key === key) || FONT_OPTIONS[0];
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.value = value;
+      b.innerHTML = `<span class="math-face-sample" translate="no" style="font-family:${escapeHtml(fontFamilyFor(key))}">123</span>`;
+      b.title = value ? faceName(f) : faceName(f) + ' — the default';
+      list.appendChild(b);
+    });
+  }
+  const own = (workingEntry(n.id) && entryOpts(workingEntry(n.id).entry).font) || '';
+  list.querySelectorAll('button[data-value]').forEach(b=> b.classList.toggle('on', b.dataset.value === own));
+}
 /* Each menu's face wears the choice that is lit, and is greyed when every
    choice under it is. Asked after every sync, whatever it lit. */
 function paintStyleBarMenus(){
@@ -86,7 +109,8 @@ function syncStyleBarRows(){
   rows.borderW.hidden = true;
   const isLink = t.kind === 'node' && isLinkNode(n);
   rows.linkInk.hidden = rows.linkGoes.hidden = rows.linkMark.hidden = !isLink;
-  rows.mathInk.hidden = !(t.kind === 'node' && n && n.math);
+  rows.mathInk.hidden = rows.mathFace.hidden = !(t.kind === 'node' && n && n.math);
+  if(!rows.mathFace.hidden) syncMathFaces(rows.mathFace, n);
   if(isLink){
     const input = rows.linkGoes.querySelector('input');
     if(document.activeElement !== input) input.value = n.link || '';
@@ -397,6 +421,8 @@ function applyStyleBar(group, value){
         // Solid is the absence of the field, as everywhere else.
         opts.leader = Object.assign({}, opts.leader);
         if(LEADER_LINES.includes(value)) opts.leader.line = value; else delete opts.leader.line;
+      } else if(group === 'mathFace'){
+        if(value && fontOptions().some(f=> f.key === value)) opts.font = value; else delete opts.font;
       } else if(group === 'leaderForm'){
         if(!opts.leader) return;
         opts.leader = Object.assign({}, opts.leader);

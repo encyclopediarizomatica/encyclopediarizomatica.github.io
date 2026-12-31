@@ -97,7 +97,7 @@
         </button>
       </div>
       <span class="toolrow-sep" aria-hidden="true"></span>
-      <button class="tool-btn ink-tool" id="inkPen" title="Pencil: write on the chart by hand — press again for its thickness, Escape to put it down" aria-pressed="false">
+      <button class="tool-btn ink-tool" id="inkPen" title="Pencil: write on the chart by hand — Escape to put it down" aria-pressed="false">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.2 6.4l3.4 3.4M4 20l4.6-1.2"/></svg>
     </button>
       <button class="tool-btn ink-tool" id="inkEraser" title="Eraser: take pencilled strokes off the chart — press again or Escape to put it down" aria-pressed="false">
@@ -119,6 +119,8 @@
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="3.5" width="14" height="6" rx="1.2"/><path d="M18 6.5h2v5.5h-8v3"/><rect x="10.5" y="15" width="3" height="6" rx="0.8"/></svg>
       </button>
     </div>
+    <!-- The third row, the pencil's own: how it writes, how heavy, in what colour. Out only while the pencil is in the hand. -->
+    <div class="inkbar" id="inkBar" role="toolbar" aria-label="The pencil" aria-hidden="true"></div>
   </div>
 
   <!-- The side menu, from the right where its key is. -->

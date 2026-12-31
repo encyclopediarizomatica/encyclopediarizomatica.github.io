@@ -3113,3 +3113,34 @@
     });
     check('the side menu slides back out when it shuts, then is gone', out.leaving && out.gone, JSON.stringify(out));
   });
+  await scenario("Default's card takes a copied entry's look, keeps its weight, size and ports, and the maker pastes it too", async () => {
+    const r = await page.evaluate(async () => {
+      const wait = ms => new Promise(res => setTimeout(res, ms));
+      const out = {};
+      applyEdit(()=>{ workingNodes.push(['lk1', 'Look', null, null, null, null, {pos: [9000, 9000], colors: ['#2a7ae2'], border: 'dashed', borderW: 2.4, square: false, size: [120, 60], ports: {top: 2}, multi: true}]); });
+      await wait(50);
+      openPresetMenu('rect'); await wait(60);
+      out.emptyFirst = document.querySelector('.preset-card .look-paste').disabled;
+      openPresetMenu(null);
+      selectNode('lk1'); copySelectedNode(); deselect();
+      openPresetMenu('rect'); await wait(60);
+      out.small = !!document.querySelector('.preset-card .preset-head .look-btn.preset-to-custom') &&
+                  document.querySelector('.preset-card .preset-to-custom').getBoundingClientRect().height <= 24;
+      document.querySelector('.preset-card .look-paste').click(); await wait(60);
+      out.preset = JSON.stringify(SETTINGS.presets.rect);
+      out.rows = ['borderW'].every(k=> !!document.querySelector(`.preset-card .preset-row[data-key="${k}"]`)) &&
+                 !!document.querySelector('.preset-card .maker-size-switch') && !!document.querySelector('.preset-card .maker-ports .ports-count');
+      openPresetMenu(null);
+      out.made = presetOptsFor('rect').borderW === 2.4 && presetOptsFor('rect').ports.top === 2;
+      openMaker(null, {}); await wait(60);
+      document.querySelector('#makerOverlay .look-paste').click(); await wait(60);
+      out.maker = makerDraft && makerDraft.opts.borderW === 2.4 && makerDraft.opts.border === 'dashed' && !!document.querySelector('#makerOverlay .look-weight');
+      closeMaker();
+      applyEdit(()=>{ delete SETTINGS.presets; });
+      return out;
+    });
+    check('Default\'s card has small keys in its head, paste waiting for an entry to be copied', r.emptyFirst && r.small, JSON.stringify(r));
+    check('…pasted, the copied entry\'s look but its words becomes Default\'s, weight, size and ports with it',
+      r.preset === JSON.stringify({colors: ['#2a7ae2'], border: 'dashed', borderW: 2.4, square: false, size: [120, 60], multi: true, ports: {top: 2}}) && r.rows && r.made, JSON.stringify(r));
+    check('…and the maker pastes it too, with the border\'s weight among its fields', r.maker, JSON.stringify(r));
+  });

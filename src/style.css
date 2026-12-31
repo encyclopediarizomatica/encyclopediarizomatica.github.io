@@ -251,6 +251,9 @@
      everything on the field and taking no pointer of its own. */
   .ink-layer{pointer-events:none;}
   .ink-stroke{fill:none;stroke:var(--ink);stroke-opacity:0.82;stroke-linecap:round;stroke-linejoin:round;}
+  .ink-stroke.ink-pen-nib{fill:var(--ink);fill-opacity:0.9;stroke-opacity:0.9;}
+  .ink-stroke.ink-marker{stroke-opacity:0.38;stroke-linecap:square;}
+  .ink-stroke.ink-spray{stroke-opacity:0.75;}
   /* A stroke a frame took with the entries glows as they do. */
   .ink-stroke.ink-picked{filter:drop-shadow(0 0 2.2px rgba(194,59,34,0.95)) drop-shadow(0 0 7px rgba(194,59,34,0.5));}
   /* The tool in the hand is the pointer: the pencil by its point, the eraser by its edge. */
@@ -454,6 +457,26 @@
   body.read-only .toolrow{display:none;}
   body.read-only #studioToggle{display:none;}
   .toolrow-sep{width:1px;height:18px;background:var(--line);margin:0 6px;flex:0 0 auto;}
+  /* The pencil's row, half the toolbar's height, in and out with the pencil. */
+  .inkbar{display:none;flex:0 0 calc(100% + 36px);margin:-8px -18px 0;padding:0 18px;height:20px;
+    align-items:center;gap:3px;overflow:hidden;border-top:1px solid var(--line);background:var(--panel);}
+  .inkbar.open, .inkbar.leaving{display:flex;}
+  .inkbar.open{animation:inkbar-in 0.18s ease both;}
+  .inkbar.leaving{animation:inkbar-in 0.17s ease reverse both;pointer-events:none;}
+  @keyframes inkbar-in{from{height:0;opacity:0;}to{height:20px;opacity:1;}}
+  body.read-only .inkbar{display:none;}
+  .inkbar-btn{flex:0 0 auto;height:16px;min-width:20px;padding:0 2px;display:inline-flex;align-items:center;justify-content:center;
+    background:transparent;border:1px solid transparent;border-radius:3px;color:var(--ink-dim);cursor:pointer;font:inherit;font-size:12px;line-height:1;}
+  .inkbar-btn svg{width:13px;height:13px;}
+  .inkbar-btn:hover{color:var(--ink);border-color:var(--line);}
+  .inkbar-btn.on{color:var(--accent);border-color:var(--accent);background:rgba(194,59,34,0.08);}
+  .inkbar-btn.inkbar-weight svg{width:auto;height:9px;}
+  .inkbar-btn.inkbar-colour{min-width:14px;width:14px;height:14px;padding:0;background:var(--swatch);border-color:var(--line);}
+  .inkbar-btn.inkbar-colour.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);}
+  .inkbar-btn.inkbar-now{width:22px;}
+  .inkbar-btn.inkbar-keep{background:transparent;color:var(--ink-dim);border-style:dashed;}
+  .inkbar .hex-box{height:16px;font-size:11px;width:76px;}
+  .inkbar-sep{width:1px;height:11px;background:var(--line);margin:0 4px;flex:0 0 auto;}
   .tool-btn{
     position:relative;width:30px;height:28px;padding:0;flex:0 0 auto;
     display:inline-flex;align-items:center;justify-content:center;
@@ -1182,6 +1205,7 @@
     pointer-events:none;
   }
   .edge-note-sign{stroke:var(--ink);stroke-width:1.2;pointer-events:none;}
+  .edge-note-sign.segment-sign{stroke:none;fill:var(--ink);}
   /* A note along its line takes the pointer on its letters and is ringed in
      paper so lines never run through the words (drawNoteAlong). */
   .edge-note-text.edge-note-along{pointer-events:visiblePainted;}
@@ -4160,6 +4184,7 @@
       border-top:1px solid var(--line);}
     .tool-btn{width:30px;height:28px;}
     .toolrow-sep{margin:0 2px;}
+    .inkbar{grid-column:1 / -1;margin:2px -10px -6px;padding:0 10px;overflow-x:auto;scrollbar-width:none;}
     .toolrow .topbar-tools button{height:28px;}
     .toolrow .touch-tools button, .toolrow .guide-toggle{width:30px;}
     .toolrow .topbar-tools svg{width:16px;height:16px;}
@@ -4517,7 +4542,19 @@ svg.entry-preview{pointer-events:none;overflow:visible;}
 .maker-switch{margin:10px 14px 4px;display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;}
 .maker-size .maker-num{width:56px;}
 .maker-unit{font-size:11px;color:var(--ink-faint);margin-left:6px;}
-.preset-to-custom{margin:8px 10px 4px;align-self:flex-start;font-size:12px;}
+/* The small keys in a card's head: paste a copied look, make a custom entry of it. */
+.preset-head{display:flex;align-items:center;gap:4px;}
+.preset-head > span{flex:1 1 auto;}
+.look-btn{flex:0 0 auto;width:22px;height:20px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--panel-2);border:1px solid var(--line);border-radius:4px;color:var(--ink-dim);cursor:pointer;}
+.look-btn svg{width:13px;height:13px;}
+.look-btn:hover:not(:disabled){color:var(--accent);border-color:var(--accent);}
+.look-btn:disabled{opacity:0.4;cursor:default;}
+.detail-head .look-btn{margin-left:auto;margin-right:6px;}
+.preset-more{display:flex;flex-direction:column;gap:2px;}
+.preset-more .maker-switch{margin:4px 2px 2px;}
+.preset-more .maker-row{padding:0 2px;}
+.preset-more .maker-port .maker-num{width:40px;}
 /* The drives in My files: a logo, and once signed in a mark joined
    to it as redo is to undo — the suggestions' green tick, or their red
    cross when the drive could not be signed in. */

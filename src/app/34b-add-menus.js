@@ -688,6 +688,58 @@ function openPresetMenu(kind){
 }
 /* A kind's preset, built from the drawer's colour rows and the style bar's
    controls. */
+/* Asked for ports with none counted yet, which the preset cannot keep. */
+const presetAsked = {opts: {}, portsAsked: false};
+/* The look of the entry last copied, or nothing when none was. */
+function copiedLook(){
+  const c = readClipboard();
+  const it = c && (Array.isArray(c.items) && c.items.length ? c.items[0] : c);
+  if(!it || !it.opts || typeof it.opts !== 'object') return null;
+  const look = templateLookOf(it.opts);
+  return Object.keys(look).length ? look : null;
+}
+/* A small key with a glyph, as the cards' heads have them. */
+function lookButton(cls, title, glyph){
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'look-btn ' + cls;
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  b.innerHTML = glyph;
+  b.addEventListener('mousedown', ev=> ev.stopPropagation());
+  return b;
+}
+/* Paste the copied entry's formatting: there only once an entry is copied. */
+function pasteLookButton(act){
+  const b = lookButton('look-paste', 'Paste the formatting of the copied entry',
+    '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><rect x="2.2" y="2.6" width="8.4" height="11" rx="1"/><path d="M4.6 2.6V1.6h3.6v1"/><path d="M8.6 9.2l5-5 1 1-5 5-1.6.6z" fill="currentColor"/></svg>');
+  b.disabled = !copiedLook();
+  if(b.disabled) b.title = 'Copy an entry first, then paste its formatting here';
+  b.addEventListener('click', ev=>{ ev.stopPropagation(); act(); });
+  return b;
+}
+/* A border's weight picked from the style bar's list; the stock weight is none. */
+function weightDrop(get, put){
+  const row = document.createElement('div');
+  row.className = 'style-bar-group style-bar-drop look-weight';
+  const face = document.createElement('button');
+  face.type = 'button';
+  face.className = 'style-bar-drop-face';
+  const show = ()=>{
+    const cur = String(+(get() || NODE_BORDER_W).toFixed(2));
+    const lit = STYLE_BAR_BORDER_W.find(x=> x[0] === cur) || STYLE_BAR_BORDER_W[1];
+    face.innerHTML = lit[1];
+    face.title = 'Border weight: ' + lit[2];
+    return lit[0];
+  };
+  face.addEventListener('click', ev=>{
+    ev.stopPropagation();
+    openBarDrop(face, STYLE_BAR_BORDER_W, show(), v=>{ put(+v === NODE_BORDER_W ? undefined : +v); show(); });
+  });
+  row.appendChild(face);
+  show();
+  return row;
+}
 function buildPresetMenu(){
   const kind = presetKind;
   addFabPresets.textContent = '';
@@ -698,10 +750,35 @@ function buildPresetMenu(){
   card.className = 'add-fab-figures-card preset-card';
   addFabPresets.appendChild(card);
   const head = document.createElement('div');
-  head.className = 'add-fab-figures-head';
-  head.textContent = (NODE_STYLE_PICKS.find(x=> x.value === kind) || {label: kind}).label + ' — new entries start as';
+  head.className = 'add-fab-figures-head preset-head';
+  const caption = document.createElement('span');
+  caption.textContent = (NODE_STYLE_PICKS.find(x=> x.value === kind) || {label: kind}).label + ' — new entries start as';
+  head.appendChild(caption);
   card.appendChild(head);
   const set = (key, value)=>{ setPresetField(kind, key, value); buildPresetMenu(); };
+  /* The copied entry's look, as much of it as this kind keeps. */
+  head.appendChild(pasteLookButton(()=>{
+    const look = copiedLook();
+    if(!look) return;
+    const keep = {};
+    keys.forEach(k=>{ if(look[k] !== undefined) keep[k] = look[k]; });
+    setPresetLook(kind, keep);
+    buildPresetMenu();
+  }));
+  /* Default's look, taken from here into the maker as a custom entry of
+     its own. */
+  if(kind === 'rect' && typeof openMaker === 'function'){
+    const mk = lookButton('preset-to-custom', 'Make a custom entry of this look',
+      '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><rect x="1.8" y="4.2" width="9" height="7" rx="1"/><path d="M12.6 1.6v4M10.6 3.6h4"/></svg>');
+    mk.addEventListener('click', ev=>{
+      ev.stopPropagation();
+      const look = presetOptsFor('rect');
+      openPresetMenu(null);
+      closeAddFab();
+      openMaker(null, look);
+    });
+    head.appendChild(mk);
+  }
   const back = (key, title)=>{
     const b = document.createElement('button');
     b.type = 'button';
@@ -800,6 +877,12 @@ function buildPresetMenu(){
     bar.appendChild(row);
   };
   if(keys.includes('border')) drop('border', STYLE_BAR_BORDERS, p.border || 'solid', v=> v === 'solid' ? undefined : v, 'Border');
+  if(keys.includes('borderW')){
+    const w = weightDrop(()=> p.borderW, v=> set('borderW', v));
+    w.classList.add('preset-row');
+    w.dataset.key = 'borderW';
+    bar.appendChild(w);
+  }
   if(keys.includes('square')){
     const row = document.createElement('div');
     row.className = 'style-bar-group preset-row';
@@ -888,22 +971,24 @@ function buildPresetMenu(){
   }
 
   card.appendChild(bar);
-  /* Default's look, taken from here into the maker as a custom entry of
-     its own. */
-  if(kind === 'rect' && typeof openMaker === 'function'){
-    const mk = document.createElement('button');
-    mk.type = 'button';
-    mk.className = 'editor-btn preset-to-custom';
-    mk.textContent = 'Make a custom entry of this';
-    mk.title = 'Open the maker with this look, to save it as a custom entry';
-    mk.addEventListener('click', ev=>{
-      ev.stopPropagation();
-      const look = presetOptsFor('rect');
-      openPresetMenu(null);
-      closeAddFab();
-      openMaker(null, look);
-    });
-    card.appendChild(mk);
+  /* Size, connecting, a card and ports, as the maker has them. */
+  if(keys.includes('size')){
+    const more = document.createElement('div');
+    more.className = 'preset-more';
+    card.appendChild(more);
+    const row = label=>{
+      const r = document.createElement('div');
+      r.className = 'bg-menu-row maker-row';
+      const l = document.createElement('span');
+      l.className = 'bg-menu-label';
+      l.textContent = label;
+      r.appendChild(l);
+      more.appendChild(r);
+      return r;
+    };
+    presetAsked.opts = p;
+    lookSwitches(more, presetAsked, (k, v)=>{ setPresetField(kind, k, v); p[k] = v; if(v === undefined) delete p[k]; },
+      ()=> buildPresetMenu(), row);
   }
   card.addEventListener('click', ()=> bar.querySelectorAll('.style-bar-drop.open').forEach(r=> r.classList.remove('open')));
   card.addEventListener('mousedown', ev=> ev.stopPropagation());

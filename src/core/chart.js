@@ -12,7 +12,7 @@ export const CHART_PART_WORDS = {"format":"the chart’s form","nodes":"entries"
 /* Every setting a chart file carries, besides its format. */
 export const SETTINGS_FILE_KEYS = ["refColor", "legend", "legendNames", "legendHidden", "legendAdded", "legendOwn", "legendIcons", "tagColors", "groundColors", "figures", "mediaTypes", "ink", "fonts", "refStyle", "refBold", "refItalic", "presets", "scenarios", "hops", "embed", "background", "nodeTemplates", "formerIds", "title", "description", "tagline", "logo", "logoPlace", "logoSize", "about"];
 /* A template is an entry's look under a name, and only that. */
-export const TEMPLATE_KEYS = ["colors", "bg", "border", "decor", "square", "font", "fontSize", "align", "size", "card", "figure", "ports", "switch", "math", "multi", "popCard"];
+export const TEMPLATE_KEYS = ["colors", "bg", "border", "borderW", "decor", "square", "font", "fontSize", "align", "size", "card", "figure", "ports", "switch", "math", "multi", "popCard"];
 export const NODE_TEMPLATES_MAX = 60;
 /* ---- end of what the schema says ---- */
 /* The file's text, one record to a line: an unchanged chart saves the same

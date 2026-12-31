@@ -256,7 +256,13 @@ function buildMaker(){
   x.setAttribute('aria-label', 'Close');
   x.textContent = '✕';
   x.addEventListener('click', ()=> closeMaker());
-  head.append(h, x);
+  const paste = pasteLookButton(()=>{
+    const look = copiedLook();
+    if(!look) return;
+    Object.assign(d.opts, look);
+    buildMaker();
+  });
+  head.append(h, paste, x);
   const stage = document.createElement('div');
   stage.className = 'maker-stage';
   const body = document.createElement('div');
@@ -271,19 +277,6 @@ function buildMaker(){
     r.appendChild(l);
     body.appendChild(r);
     return r;
-  };
-  const number = (r, value, min, max, put, cls)=>{
-    const box = document.createElement('input');
-    box.type = 'number'; box.min = String(min); box.max = String(max); box.step = '1';
-    box.className = 'maker-num' + (cls ? ' ' + cls : '');
-    box.value = String(value);
-    box.addEventListener('input', ()=>{
-      const v = Math.round(+box.value);
-      if(Number.isFinite(v) && v >= min && v <= max) put(v);
-    });
-    box.addEventListener('keydown', ev=>{ if(ev.key === 'Enter') box.blur(); ev.stopPropagation(); });
-    r.appendChild(box);
-    return box;
   };
   // Its name, under its button.
   const nr = row('Name');
@@ -400,6 +393,7 @@ function buildMaker(){
   brow.appendChild(bface);
   bar.appendChild(brow);
   showBorder();
+  bar.appendChild(weightDrop(()=> d.opts.borderW, v=> makerSet('borderW', v)));
   const crow = document.createElement('div');
   crow.className = 'style-bar-group maker-corners';
   const [cv, cglyph, ctitle] = STYLE_BAR_CORNERS[0];
@@ -417,8 +411,42 @@ function buildMaker(){
   });
   crow.appendChild(cb);
   bar.appendChild(crow);
-  /* A section behind a switch: off, the entry does what Default does; on, its
-     fields show. */
+  lookSwitches(body, d, makerSet, buildMaker, row);
+  foot();
+  function foot(){
+    const f = document.createElement('div');
+    f.className = 'maker-foot';
+    const cancel = document.createElement('button');
+    cancel.type = 'button'; cancel.className = 'editor-btn maker-cancel'; cancel.textContent = 'Cancel';
+    cancel.addEventListener('click', ev=>{ ev.stopPropagation(); closeMaker(); });
+    const save = document.createElement('button');
+    save.type = 'button'; save.className = 'editor-btn primary maker-save'; save.textContent = 'Save';
+    save.addEventListener('click', ev=>{ ev.stopPropagation(); saveMaker(); });
+    f.append(cancel, save);
+    makerSheet.appendChild(f);
+    syncMakerPreview();
+  }
+}
+
+/* The look's switched sections — its size, multi-connecting, a pop-up card,
+   its ports — for the maker and for Default's card alike. `d.opts` is the
+   look, `put` sets a field of it, `again` draws the sections anew and `row`
+   adds a labelled row. */
+function lookSwitches(body, d, put, again, row){
+  const number = (r, value, min, max, take, cls)=>{
+    const box = document.createElement('input');
+    box.type = 'number'; box.min = String(min); box.max = String(max); box.step = '1';
+    box.className = 'maker-num' + (cls ? ' ' + cls : '');
+    box.value = String(value);
+    box.addEventListener('input', ()=>{
+      const v = Math.round(+box.value);
+      if(Number.isFinite(v) && v >= min && v <= max) take(v);
+    });
+    box.addEventListener('keydown', ev=>{ if(ev.key === 'Enter') box.blur(); ev.stopPropagation(); });
+    r.appendChild(box);
+    return box;
+  };
+  /* Off, the entry does what Default does; on, its fields show. */
   const section = (caption, on, flip)=>{
     const wrap = document.createElement('label');
     wrap.className = 'checkbox-field-row maker-switch';
@@ -441,11 +469,10 @@ function buildMaker(){
   /* Its size, in the fine cells of the alignment grid. Off, it has
      none: it starts as small as Default and grows with its words. */
   const sizeOn = Array.isArray(d.opts.size);
-  const sizeBox = section('Its own size', sizeOn, on=>{
-    makerSet('size', on ? MAKER_SIZE.map(v=> Math.round(v / GRID) * GRID) : undefined);
-    buildMaker();
-  });
-  sizeBox.classList.add('maker-size-switch');
+  section('Its own size', sizeOn, on=>{
+    put('size', on ? MAKER_SIZE.map(v=> Math.round(v / GRID) * GRID) : undefined);
+    again();
+  }).classList.add('maker-size-switch');
   if(sizeOn){
     const sr = row('Size');
     sr.classList.add('maker-size');
@@ -458,7 +485,7 @@ function buildMaker(){
       const box = number(cell, Math.max(1, Math.round(d.opts.size[i] / GRID)), 1, 200, v=>{
         const next = d.opts.size.slice();
         next[i] = v * GRID;
-        makerSet('size', next);
+        put('size', next);
       }, 'maker-cells');
       box.dataset.axis = k;
       box.title = 'In cells of the grid';
@@ -471,23 +498,21 @@ function buildMaker(){
   }
   /* Multi-connecting: on, two entries may be joined by as many connectors as
      are drawn (joinsAgain). */
-  section('Multi-connecting', d.opts.multi === true, on=> makerSet('multi', on ? true : undefined))
+  section('Multi-connecting', d.opts.multi === true, on=> put('multi', on ? true : undefined))
     .classList.add('maker-multi-switch');
-  /* A card beside it, as a character has; its words are the entry's own. */
-  /* The row, not its box: a figure hides the whole row, and unticks the box in it. */
-  const popSwitch = section('A pop-up card', d.opts.popCard === true && !d.opts.figure, on=> makerSet('popCard', on ? true : undefined)).closest('.maker-switch');
+  /* A card beside it, as a character has; a figure hides the whole row. */
+  const popSwitch = section('A pop-up card', d.opts.popCard === true && !d.opts.figure, on=> put('popCard', on ? true : undefined)).closest('.maker-switch');
   popSwitch.classList.add('maker-pop-switch');
   popSwitch.hidden = !!d.opts.figure;
   /* Its ports, side by side, once asked for: a count on any side fixes
      every side, the rest at none. */
   const portsOn = !!cleanPorts(d.opts.ports) || !!d.portsAsked;
-  const portsBox = section('Ports of its own', portsOn, on=>{
+  section('Ports of its own', portsOn, on=>{
     d.portsAsked = on;
-    if(!on) makerSet('ports', undefined);
-    buildMaker();
-  });
-  portsBox.classList.add('maker-ports-switch');
-  if(!portsOn){ foot(); return; }
+    if(!on) put('ports', undefined);
+    again();
+  }).classList.add('maker-ports-switch');
+  if(!portsOn) return;
   const pr = row('Ports');
   pr.classList.add('maker-ports');
   const now = cleanPorts(d.opts.ports) || {};
@@ -500,25 +525,11 @@ function buildMaker(){
     const box = number(cell, now[k] || 0, 0, PORTS_MAX, v=>{
       const next = Object.assign({}, cleanPorts(d.opts.ports) || {});
       next[k] = v;
-      makerSet('ports', cleanPorts(next) || undefined);
+      put('ports', cleanPorts(next) || undefined);
     }, 'ports-count');
     box.dataset.side = k;
     pr.appendChild(cell);
   });
-  foot();
-  function foot(){
-    const f = document.createElement('div');
-    f.className = 'maker-foot';
-    const cancel = document.createElement('button');
-    cancel.type = 'button'; cancel.className = 'editor-btn maker-cancel'; cancel.textContent = 'Cancel';
-    cancel.addEventListener('click', ev=>{ ev.stopPropagation(); closeMaker(); });
-    const save = document.createElement('button');
-    save.type = 'button'; save.className = 'editor-btn primary maker-save'; save.textContent = 'Save';
-    save.addEventListener('click', ev=>{ ev.stopPropagation(); saveMaker(); });
-    f.append(cancel, save);
-    makerSheet.appendChild(f);
-    syncMakerPreview();
-  }
 }
 
 /* The templates' own buttons, after the kinds, each with a × to let it go. */
