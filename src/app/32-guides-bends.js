@@ -216,34 +216,12 @@ function drawEndGrips(host, target){
     const T = TEE_HALF + 1.2, w = TEE_W + 1.6;
     const d = kind === 'tee' ? `M${-TEE_GAP},${-T} L${-TEE_GAP},${T} L${-TEE_GAP - w},${T} L${-TEE_GAP - w},${-T} z`
             : kind === 'open' ? openGripD()
-            : headGripD(L, H);
-    const mark = el('path', {d, class:'bend-end-mark'}, grow);
-    gripOutsideBox(mark, nodes.get(id), tip, deg);
+            : `M0,0 L${-L},${-H} L${-L},${H} z`;
+    el('path', {d, class:'bend-end-mark'}, grow);
     el('title', {}, g).textContent = 'Drag onto another port of this entry to move this end there';
     g.addEventListener('mousedown', ev=> beginPortMove(ev, target, end));
     g.addEventListener('click', ev=> ev.stopPropagation());
   });
-}
-/* A head's point lies under its entry's border, which hides it to the
-   border's outer edge; the grip, drawn above the entry, is cut there too. */
-function gripOutsideBox(mark, n, tip, deg){
-  if(!n || isWavyBorder(n) || nodeFigure(n) || n.shape === 'ellipse' || isFreeShape(n.shape)) return;
-  const h = borderHalfOf(n), a = -deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
-  const local = (x, y)=>{ const dx = x - tip.x, dy = y - tip.y; return `${(dx*c - dy*s).toFixed(2)},${(dx*s + dy*c).toFixed(2)}`; };
-  const x0 = n.x - h, y0 = n.y - h, x1 = n.x + n.w + h, y1 = n.y + n.h + h;
-  const id = 'grip-cut-' + mark.closest('.bend-end').getAttribute('data-end');
-  const old = document.getElementById(id);
-  if(old) old.remove();
-  const clip = el('clipPath', {id}, mark.closest('.bend-end'));
-  el('path', {'clip-rule': 'evenodd', d: `M-99,-99 H99 V99 H-99 Z M${local(x0, y0)} L${local(x1, y0)} L${local(x1, y1)} L${local(x0, y1)} Z`}, clip);
-  mark.setAttribute('clip-path', `url(#${id})`);
-}
-/* A head's grip is the head grown, set back by its outline's mitre so its
-   point stops where the head's does, at the border's outer edge. */
-function headGripD(L, H){
-  // Half the outline's width (.bend-end-mark), out past each side.
-  const back = 0.5 * Math.hypot(L, H) / H, f = v=> v.toFixed(2);
-  return `M${f(-back)},0 L${f(-L - back)},${f(-H)} L${f(-L - back)},${f(H)} z`;
 }
 /* An open head's grip lies on the head itself, its sides and the line that
    runs into its point, so the lit end is one piece with no line showing through. */
