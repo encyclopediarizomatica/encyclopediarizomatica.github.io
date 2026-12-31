@@ -125,9 +125,9 @@ function addEntryOfStyle(style, at){
   const id = newEntryId(new Set(workingNodes.map(it=> idOf(it))));
   const spot = at || emptySpotNearCentre(shapeVal);
   /* What the gear beside the kind says it starts as (presets). */
-  const preset = (!isSwitch && (style === 'rect' || style === 'ellipse' || style === 'link')) ? presetOptsFor(style) : {};
+  const preset = presetOptsFor(isSwitch ? 'switch' : isMath ? 'math' : style);
   applyEdit(()=> workingNodes.push(newEntry({id, label: isMath ? '0' : '', shape: shapeVal}, Object.assign(preset, {pos: [spot.x, spot.y]},
-                                                  isSwitch ? {switch: {look: 'lever'}} : {},
+                                                  isSwitch ? {switch: Object.assign({look: 'lever'}, preset.switch)} : {},
                                                   isMath ? {math: 'number'} : {}))));
   selectNode(id);
   if(isSwitch) return id;
@@ -688,6 +688,8 @@ function openPresetMenu(kind){
 }
 /* A kind's preset, built from the drawer's colour rows and the style bar's
    controls. */
+/* The preset's fields set below the bar, by lookSwitches. */
+const PRESET_MORE = ['size', 'card', 'anim', 'ports', 'bioCard', 'bioSide', 'linkMark', 'switch', 'z'];
 /* Asked for ports with none counted yet, which the preset cannot keep. */
 const presetAsked = {opts: {}, portsAsked: false};
 /* The look of the entry last copied, or nothing when none was. */
@@ -838,7 +840,7 @@ function buildPresetMenu(){
     col.appendChild(line);
     colours.appendChild(col);
   };
-  if(keys.includes('colors')) strip('colors', 'Border colors', DEFAULT_NODE_COLOR);
+  if(keys.includes('colors')) strip('colors', kind === 'textbox' ? 'Text colour' : kind === 'math' ? 'Colour' : 'Border colors', DEFAULT_NODE_COLOR);
   if(keys.includes('bg')) strip('bg', 'Fill', null);
   if(colours.childNodes.length) card.appendChild(colours);
   /* The bar. Its menus open as the style bar's do, one at a time. */
@@ -905,7 +907,9 @@ function buildPresetMenu(){
     row.className = 'style-bar-group preset-row preset-face mini-toolbar';
     row.dataset.key = 'font';
     if(keys.includes('font')){
-      const cur = p.font || FONT_OPTIONS[0].key;
+      /* A number's own face is the chart's seven segments, when it has them. */
+      const own = (kind === 'math' && mathFaceKey()) || FONT_OPTIONS[0].key;
+      const cur = p.font || own;
       const face = document.createElement('button');
       face.type = 'button';
       face.className = 'tb-face-btn';
@@ -919,7 +923,7 @@ function buildPresetMenu(){
         openTbDrop(face, fontOptions().map(o=>({
           value: o.key, translate: false,
           html: `<span style="font-family:${escapeHtml(fontFamilyFor(o.key))}">${escapeHtml(faceName(o))}</span>`
-        })), cur, v=> set('font', v === FONT_OPTIONS[0].key ? undefined : v));
+        })), cur, v=> set('font', v === own ? undefined : v));
       });
       row.appendChild(face);
     }
@@ -971,8 +975,8 @@ function buildPresetMenu(){
   }
 
   card.appendChild(bar);
-  /* Size, connecting, a card and ports, as the maker has them. */
-  if(keys.includes('size')){
+  /* Size, a card, ports and each kind's own, as the maker has them. */
+  if(keys.some(k=> PRESET_MORE.includes(k))){
     const more = document.createElement('div');
     more.className = 'preset-more';
     card.appendChild(more);
@@ -988,7 +992,7 @@ function buildPresetMenu(){
     };
     presetAsked.opts = p;
     lookSwitches(more, presetAsked, (k, v)=>{ setPresetField(kind, k, v); p[k] = v; if(v === undefined) delete p[k]; },
-      ()=> buildPresetMenu(), row);
+      ()=> buildPresetMenu(), row, keys);
   }
   card.addEventListener('click', ()=> bar.querySelectorAll('.style-bar-drop.open').forEach(r=> r.classList.remove('open')));
   card.addEventListener('mousedown', ev=> ev.stopPropagation());

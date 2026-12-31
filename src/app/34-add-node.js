@@ -842,9 +842,9 @@ figureFileInput.addEventListener('change', ()=>{
   row.appendChild(more);
   row.appendChild(def);
 })();
-/* The gear on Default, Character and Link: what that kind is put down
-   with (presets, 46-hand-tools.js). */
-['rect', 'ellipse', 'link'].forEach(kind=>{
+/* The gear on every kind: what that kind is put down with (presets,
+   46-hand-tools.js). */
+NODE_STYLE_PICKS.map(p=> p.value).forEach(kind=>{
   const b = addFabStyles.querySelector(`.node-style-btn[data-value="${kind}"]`);
   if(!b) return;
   let row = b.parentElement;

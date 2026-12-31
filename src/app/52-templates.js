@@ -411,7 +411,7 @@ function buildMaker(){
   });
   crow.appendChild(cb);
   bar.appendChild(crow);
-  lookSwitches(body, d, makerSet, buildMaker, row);
+  lookSwitches(body, d, makerSet, buildMaker, row, MAKER_KEYS);
   foot();
   function foot(){
     const f = document.createElement('div');
@@ -428,11 +428,13 @@ function buildMaker(){
   }
 }
 
-/* The look's switched sections — its size, card layout, multi-connecting,
-   a pop-up card, its ports — for the maker and for Default's card alike. `d.opts` is the
-   look, `put` sets a field of it, `again` draws the sections anew and `row`
-   adds a labelled row. */
-function lookSwitches(body, d, put, again, row){
+/* The look's fields beyond the bar — size, card layout, multi-connecting, a
+   pop-up card, ports, and each kind's own — for the maker and the kinds'
+   preset cards. `keys` says which; `d.opts` is the look, `put` sets a field,
+   `again` draws them anew and `row` adds a labelled row. */
+const MAKER_KEYS = ['size', 'card', 'cardCrop', 'cardCut', 'mediaType', 'anim', 'multi', 'popCard', 'ports'];
+function lookSwitches(body, d, put, again, row, keys){
+  const has = k=> keys.includes(k);
   const number = (r, value, min, max, take, cls)=>{
     const box = document.createElement('input');
     box.type = 'number'; box.min = String(min); box.max = String(max); box.step = '1';
@@ -446,7 +448,7 @@ function lookSwitches(body, d, put, again, row){
     r.appendChild(box);
     return box;
   };
-  /* Off, the entry does what Default does; on, its fields show. */
+  /* Off, the entry does what its kind does; on, its fields show. */
   const section = (caption, on, flip)=>{
     const wrap = document.createElement('label');
     wrap.className = 'checkbox-field-row maker-switch';
@@ -466,101 +468,148 @@ function lookSwitches(body, d, put, again, row){
     box.addEventListener('change', ()=> flip(box.checked));
     return box;
   };
-  /* Its size, in the fine cells of the alignment grid. Off, it has
-     none: it starts as small as Default and grows with its words. */
-  const sizeOn = Array.isArray(d.opts.size);
-  section('Its own size', sizeOn, on=>{
-    put('size', on ? MAKER_SIZE.map(v=> Math.round(v / GRID) * GRID) : undefined);
-    again();
-  }).classList.add('maker-size-switch');
-  if(sizeOn){
-    const sr = row('Size');
-    sr.classList.add('maker-size');
-    [['w', 'Width', 0], ['h', 'Height', 1]].forEach(([k, label, i])=>{
-      const cell = document.createElement('label');
-      cell.className = 'maker-port';
-      const cap = document.createElement('span');
-      cap.textContent = label;
-      cell.appendChild(cap);
-      const box = number(cell, Math.max(1, Math.round(d.opts.size[i] / GRID)), 1, 200, v=>{
-        const next = d.opts.size.slice();
-        next[i] = v * GRID;
-        put('size', next);
-      }, 'maker-cells');
-      box.dataset.axis = k;
-      box.title = 'In cells of the grid';
-      sr.appendChild(cell);
-    });
-    const unit = document.createElement('span');
-    unit.className = 'maker-unit';
-    unit.textContent = 'cells of the grid';
-    sr.appendChild(unit);
-  }
-  /* Card layout, with what goes with it: the kind of medium its middle line
-     is written by, how its picture sits in the band and how it moves. */
-  const cardOn = d.opts.card === true;
-  section('Card layout', cardOn, on=>{
-    if(on) put('card', true);
-    else ['card', 'cardCrop', 'cardCut', 'mediaType', 'anim'].forEach(k=> put(k, undefined));
-    again();
-  }).classList.add('maker-card-switch');
-  if(cardOn){
-    const kinds = mediaTypesOf();
-    if(kinds.length){
-      const mr = row('Medium');
-      mr.classList.add('maker-medium');
-      const pick = document.createElement('select');
-      pick.className = 'maker-medium-pick';
-      [['', 'None']].concat(kinds.map(k=> [k.id, k.name])).forEach(([v, name])=>{
-        const o = document.createElement('option');
-        o.value = v; o.textContent = name;
-        if(v) o.setAttribute('translate', 'no');
-        pick.appendChild(o);
-      });
-      pick.value = kinds.some(k=> k.id === d.opts.mediaType) ? d.opts.mediaType : '';
-      pick.addEventListener('change', ()=> put('mediaType', pick.value || undefined));
-      mr.appendChild(pick);
-    }
-    /* Crop and cut answer one question, so one turns the other off. */
-    section('Crop the picture to fill its band', d.opts.cardCrop === true, on=>{
-      if(on) put('cardCut', undefined);
-      put('cardCrop', on ? true : undefined);
-      again();
-    }).classList.add('maker-card-crop');
-    section('Cut the frame to the picture', d.opts.cardCut === true && d.opts.cardCrop !== true, on=>{
-      if(on) put('cardCrop', undefined);
-      put('cardCut', on ? true : undefined);
-      again();
-    }).classList.add('maker-card-cut');
-    const ar = row('Picture');
-    ar.classList.add('maker-anim');
-    const choice = document.createElement('div');
-    choice.className = 'style-choice';
-    [['', 'Moves'], ['hover', 'On hover'], ['still', 'Still']].forEach(([v, label])=>{
+  /* A row of buttons, one lit; '' is the kind's own. */
+  const choice = (label, cls, list, cur, take)=>{
+    const r = row(label);
+    r.classList.add(cls);
+    const c = document.createElement('div');
+    c.className = 'style-choice';
+    list.forEach(([v, text])=>{
       const b = document.createElement('button');
       b.type = 'button';
       b.dataset.value = v;
-      b.textContent = label;
-      b.classList.toggle('on', (d.opts.anim || '') === v);
+      b.textContent = text;
+      b.classList.toggle('on', (cur || '') === v);
       b.addEventListener('click', ev=>{
         ev.stopPropagation();
-        put('anim', v || undefined);
-        choice.querySelectorAll('button').forEach(x=> x.classList.toggle('on', x === b));
+        take(v || undefined);
+        c.querySelectorAll('button').forEach(x=> x.classList.toggle('on', x === b));
       });
-      choice.appendChild(b);
+      c.appendChild(b);
     });
-    ar.appendChild(choice);
+    r.appendChild(c);
+    return c;
+  };
+  const animRow = ()=> choice('Picture', 'maker-anim', [['', 'Moves'], ['hover', 'On hover'], ['still', 'Still']], d.opts.anim, v=> put('anim', v));
+  /* Its size, in the fine cells of the alignment grid. Off, it has
+     none: it starts as small as Default and grows with its words. */
+  if(has('size')){
+    const sizeOn = Array.isArray(d.opts.size);
+    section('Its own size', sizeOn, on=>{
+      put('size', on ? MAKER_SIZE.map(v=> Math.round(v / GRID) * GRID) : undefined);
+      again();
+    }).classList.add('maker-size-switch');
+    if(sizeOn){
+      const sr = row('Size');
+      sr.classList.add('maker-size');
+      [['w', 'Width', 0], ['h', 'Height', 1]].forEach(([k, label, i])=>{
+        const cell = document.createElement('label');
+        cell.className = 'maker-port';
+        const cap = document.createElement('span');
+        cap.textContent = label;
+        cell.appendChild(cap);
+        const box = number(cell, Math.max(1, Math.round(d.opts.size[i] / GRID)), 1, 200, v=>{
+          const next = d.opts.size.slice();
+          next[i] = v * GRID;
+          put('size', next);
+        }, 'maker-cells');
+        box.dataset.axis = k;
+        box.title = 'In cells of the grid';
+        sr.appendChild(cell);
+      });
+      const unit = document.createElement('span');
+      unit.className = 'maker-unit';
+      unit.textContent = 'cells of the grid';
+      sr.appendChild(unit);
+    }
   }
+  /* Card layout, with what goes with it: the kind of medium its middle line
+     is written by, how its picture sits in the band and how it moves. */
+  if(has('card')){
+    const cardOn = d.opts.card === true;
+    section('Card layout', cardOn, on=>{
+      if(on) put('card', true);
+      else ['card', 'cardCrop', 'cardCut', 'mediaType', 'anim'].forEach(k=> put(k, undefined));
+      again();
+    }).classList.add('maker-card-switch');
+    if(cardOn){
+      const kinds = mediaTypesOf();
+      if(kinds.length){
+        const mr = row('Medium');
+        mr.classList.add('maker-medium');
+        const pick = document.createElement('select');
+        pick.className = 'maker-medium-pick';
+        [['', 'None']].concat(kinds.map(k=> [k.id, k.name])).forEach(([v, name])=>{
+          const o = document.createElement('option');
+          o.value = v; o.textContent = name;
+          if(v) o.setAttribute('translate', 'no');
+          pick.appendChild(o);
+        });
+        pick.value = kinds.some(k=> k.id === d.opts.mediaType) ? d.opts.mediaType : '';
+        pick.addEventListener('change', ()=> put('mediaType', pick.value || undefined));
+        mr.appendChild(pick);
+      }
+      /* Crop and cut answer one question, so one turns the other off. */
+      section('Crop the picture to fill its band', d.opts.cardCrop === true, on=>{
+        if(on) put('cardCut', undefined);
+        put('cardCrop', on ? true : undefined);
+        again();
+      }).classList.add('maker-card-crop');
+      section('Cut the frame to the picture', d.opts.cardCut === true && d.opts.cardCrop !== true, on=>{
+        if(on) put('cardCrop', undefined);
+        put('cardCut', on ? true : undefined);
+        again();
+      }).classList.add('maker-card-cut');
+      animRow();
+    }
+  } else if(has('anim')) animRow();
+  /* A portrait's card: kept open, and on which side. */
+  if(has('bioCard')) section('Its card always open', d.opts.bioCard === true, on=> put('bioCard', on ? true : undefined))
+    .classList.add('maker-biocard-switch');
+  if(has('bioSide')) choice('Card on', 'maker-bioside', [['', 'Auto'], ['left', '◀'], ['right', '▶']], d.opts.bioSide, v=> put('bioSide', v));
+  /* A link's own symbol in place of the arrow. */
+  if(has('linkMark')){
+    const r = row('Symbol');
+    r.classList.add('maker-linkmark');
+    const box = document.createElement('input');
+    box.type = 'text';
+    box.className = 'maker-num maker-linkmark-input';
+    box.maxLength = 8;
+    box.placeholder = '→';
+    box.value = d.opts.linkMark || '';
+    box.setAttribute('translate', 'no');
+    box.addEventListener('input', ()=>{
+      const m = Array.from(box.value.trim()).slice(0, LINK_MARK_MAX).join('');
+      put('linkMark', m || undefined);
+    });
+    box.addEventListener('keydown', ev=>{ if(ev.key === 'Enter') box.blur(); ev.stopPropagation(); });
+    r.appendChild(box);
+  }
+  /* A switch's look and how many positions it has. */
+  if(has('switch')){
+    const sw = Object.assign({look: 'lever', count: 2}, d.opts.switch || {});
+    const keep = next=> put('switch', next.look === 'lever' && next.count === 2 ? undefined : next);
+    choice('Look', 'maker-switch-look', LEVER_LOOKS.map(v=> [v, v[0].toUpperCase() + v.slice(1)]), sw.look,
+      v=> keep(Object.assign({}, sw, {look: v || 'lever'})));
+    const r = row('Positions');
+    r.classList.add('maker-switch-count');
+    number(r, sw.count, 2, LEVER_MAX, v=>{ sw.count = v; keep(Object.assign({}, sw)); }, 'switch-count');
+  }
+  /* Behind the connectors, as the stack button on the bar puts it. */
+  if(has('z')) section('Behind the connectors', d.opts.z === -1, on=> put('z', on ? -1 : undefined)).classList.add('maker-z-switch');
   /* Multi-connecting: on, two entries may be joined by as many connectors as
      are drawn (joinsAgain). */
-  section('Multi-connecting', d.opts.multi === true, on=> put('multi', on ? true : undefined))
+  if(has('multi')) section('Multi-connecting', d.opts.multi === true, on=> put('multi', on ? true : undefined))
     .classList.add('maker-multi-switch');
   /* A card beside it, as a character has; a figure hides the whole row. */
-  const popSwitch = section('A pop-up card', d.opts.popCard === true && !d.opts.figure, on=> put('popCard', on ? true : undefined)).closest('.maker-switch');
-  popSwitch.classList.add('maker-pop-switch');
-  popSwitch.hidden = !!d.opts.figure;
+  if(has('popCard')){
+    const popSwitch = section('A pop-up card', d.opts.popCard === true && !d.opts.figure, on=> put('popCard', on ? true : undefined)).closest('.maker-switch');
+    popSwitch.classList.add('maker-pop-switch');
+    popSwitch.hidden = !!d.opts.figure;
+  }
   /* Its ports, side by side, once asked for: a count on any side fixes
      every side, the rest at none. */
+  if(!has('ports')) return;
   const portsOn = !!cleanPorts(d.opts.ports) || !!d.portsAsked;
   section('Ports of its own', portsOn, on=>{
     d.portsAsked = on;
