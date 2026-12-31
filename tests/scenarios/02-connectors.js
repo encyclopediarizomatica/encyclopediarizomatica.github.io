@@ -9683,6 +9683,7 @@
       const corners = (grip && grip.getAttribute('d').match(/-?[\d.]+,-?[\d.]+/g) || []).slice(0, 3).map(s=> s.split(',').map(Number));
       o.onHead = corners.length === 3 && corners.every((c, k)=> Math.hypot(c[0] - OPEN_TRIANGLE[[1,0,2][k]][0], c[1] - OPEN_TRIANGLE[[1,0,2][k]][1]) < 0.02);
       o.lineInside = !!grip && /M[^M]+M/.test(grip.getAttribute('d'));
+      o.cutAtBorder = !!grip && /^url\(#grip-cut-/.test(grip.getAttribute('clip-path') || '');
       closeEdgePopover();
       return o;
     });
@@ -9690,4 +9691,6 @@
           open.reach <= 2.2, JSON.stringify(open));
     check('…and an open end, lit as its grip, lies on the head itself and the line in it',
           open.onHead && open.lineInside, JSON.stringify(open));
+    check('…and cut at the border\'s outer edge, where the head itself goes under the entry',
+          open.cutAtBorder, JSON.stringify(open));
   });

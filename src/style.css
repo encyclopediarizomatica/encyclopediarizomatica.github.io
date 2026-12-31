@@ -817,8 +817,8 @@
   /* A connector's end, as its own grip (32-guides-bends.js): its head in
      the accent, or a dashed head where it has none, grown under the
      pointer as a corner's dot is. */
-  .bend-end-mark{fill:var(--accent);stroke:var(--paper);stroke-width:1;stroke-linejoin:round;pointer-events:none;}
-  .bend-end.end-open .bend-end-mark{fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linejoin:miter;stroke-miterlimit:4;}
+  .bend-end-mark{fill:var(--accent);stroke:var(--paper);stroke-width:1;stroke-linejoin:miter;pointer-events:none;}
+  .bend-end.end-open .bend-end-mark{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linejoin:miter;stroke-miterlimit:4;}
   .bend-end.no-head .bend-end-mark{fill:var(--paper);fill-opacity:0.85;stroke:var(--accent);stroke-width:1.3;stroke-dasharray:2 1.6;}
   .bend-end{cursor:move;}
   .bend-end-grow{transform-origin:0 0;transition:transform 110ms ease;}
