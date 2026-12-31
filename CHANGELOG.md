@@ -6,7 +6,7 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
-## 0.47.8 — "In its own hand" (2026-12-31)
+## 0.47.9 — "In its own hand" (2026-12-31)
 
 - A number and a sum are written in the chart's seven-segment face when it has one named Segment7, and the signs between them are drawn in segments to match. A result's face can be changed on the style bar; its number is still the sum's.
 - The pencil brings out a third bar under the toolbar, half its height, and takes it back when it is put down. On it are how heavy it writes, which was on the pencil pressed again, and how: a pencil, a pen's slanted nib, a see-through marker or a spray of dots.
@@ -14,7 +14,7 @@ Releases before 0.9.0 were not numbered.
 - Default's card has small keys in its head instead of a long button: one makes a custom entry of its look, one pastes the look of an entry copied. The maker pastes it too.
 - Default's card also sets the border's weight, a size of its own, multi-connecting, a pop-up card and ports of its own, as the maker does; the maker sets the border's weight as well.
 
-## 0.47.7 — "Finer and lower" (2026-12-30)
+## 0.47.8 — "Finer and lower" (2026-12-30)
 
 - A wavy line ripples as finely as a wavy box, and a wavy figure as a box does.
 - On a phone Save stands on the keys' row, left of the main menu, and the top bar is a row shorter.

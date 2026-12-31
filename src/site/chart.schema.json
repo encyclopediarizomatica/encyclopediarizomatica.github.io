@@ -240,7 +240,7 @@
                           "properties": {"pts": {"type": "array", "items": {"type": "number"}, "minItems": 4},
                                          "w": {"type": "number", "exclusiveMinimum": 0, "maximum": 40},
                                          "c": {"$ref": "#/definitions/hex", "description": "Its colour, when the pencil was given one (0.30.4)."},
-                                         "s": {"enum": ["pen", "marker", "spray"], "description": "A pen's slanted nib, a see-through marker or a spray of dots (0.47.8)."}}},
+                                         "s": {"enum": ["pen", "marker", "spray"], "description": "A pen's slanted nib, a see-through marker or a spray of dots (0.47.9)."}}},
                 "description": "Notes pencilled by hand over the field (0.26.1): each stroke the world points it passes through, x and y in turn, its width when it is not the pencil's own 2, and how it writes when it is not a pencil."},
         "fonts": {"type": "array",
                   "items": {"type": "object", "required": ["key", "src"], "additionalProperties": false,
