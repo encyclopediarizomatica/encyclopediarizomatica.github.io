@@ -8793,8 +8793,8 @@
   check('…and the shift goes when it turns to another thing or a menu closes; a panel is carried by its head, a finger too',
         moved.otherClears && moved.panelShift === '-40px 70px' && moved.closeClears && moved.editorGrip, JSON.stringify(moved));
 
-  /* On a phone the second row of the bar starts at the left like the
-     first, and Save keeps the bottom right corner. */
+  /* On a phone the keys' row starts at the left like the tools, and
+     Save stands at its end, left of the menu. */
   await page.setViewportSize({width: 390, height: 844});
   await page.waitForTimeout(200);
   const bar = await page.evaluate(()=>{
@@ -8804,33 +8804,20 @@
     const rows = new Map();
     // A row by the middle of what stands in it: Save is taller than the account beside it.
     kids.forEach(e=>{ const b = e.getBoundingClientRect(); const k = Math.round((b.top + b.height / 2) / 8); if(!rows.has(k)) rows.set(k, []); rows.get(k).push(b); });
-    const saveBox = document.getElementById('saveBtn').getBoundingClientRect();
-    const stateBox = document.getElementById('saveState').getBoundingClientRect();
-    const isSaveOrState = b=> (b.left === saveBox.left && b.top === saveBox.top) || (b.left === stateBox.left && b.top === stateBox.top);
-    // Save, and the chart's state beside it, on a row of their own keep to the right end, as they are meant to.
-    const lefts = [...rows.values()].filter(rs=> !rs.every(isSaveOrState))
-      .map(rs=> Math.min(...rs.map(b=> b.left)));
+    const lefts = [...rows.values()].map(rs=> Math.min(...rs.map(b=> b.left)));
     const save = document.getElementById('saveBtn').getBoundingClientRect();
-    // The second toolbar is the bar's last row, under Save.
-    const others = kids.filter(e=> !e.matches('#saveBtn, .owner-face, .owner-avatar, .owner-btn, .save-state, .topbar-tools')).map(e=> e.getBoundingClientRect());
+    const menu = document.getElementById('menuToggle').getBoundingClientRect();
+    const keys = [...top.querySelectorAll(':scope > .icon-btn:not(.menu-toggle)')].filter(e=> e.offsetParent !== null).map(e=> e.getBoundingClientRect());
+    // Save stands on the keys' row, just left of the menu's key, and the bar is that row and the tools under it.
     return {lefts: lefts.map(v=> Math.round(v)), rows: rows.size,
-            saveRight: save.right >= Math.max(...others.filter(b=> Math.abs(b.top - save.top) < 12).map(b=> b.right), 0),
-            saveLow: others.every(b=> b.top < save.bottom - 1),
-            /* …or, while the chart's status is shown, the status stands
-               there, right of Save. */
-            saveNearEnd: (()=>{
-              const st = document.getElementById('saveState'), end = top.getBoundingClientRect().right;
-              if(st.classList.contains('show') && !st.classList.contains('err')){
-                const b = st.getBoundingClientRect();
-                return b.left >= save.right - 0.5 && b.left - save.right < 16 && end - b.right < 70;
-              }
-              return end - save.right < 70;
-            })()};
+            saveBeside: Math.abs(save.top - menu.top) < 4 && save.right <= menu.left + 0.5 && menu.left - save.right < 12,
+            saveOnKeys: keys.some(k=> Math.abs(k.top - save.top) < 4) && keys.every(k=> k.right <= save.left),
+            barH: Math.round(top.getBoundingClientRect().height)};
   });
   await page.setViewportSize({width: 1500, height: 950});
   await page.waitForTimeout(200);
-  check('on a phone every row of the top bar starts at the left, and Save keeps the right end of the last row above the tools',
-        bar.lefts.every(l=> Math.abs(l - bar.lefts[0]) < 3) && bar.saveRight && bar.saveLow && bar.saveNearEnd, JSON.stringify(bar));
+  check('on a phone every row of the top bar starts at the left, and Save stands left of the menu on the keys\' row',
+        bar.lefts.every(l=> Math.abs(l - bar.lefts[0]) < 3) && bar.rows === 2 && bar.saveBeside && bar.saveOnKeys && bar.barH < 140, JSON.stringify(bar));
   } finally {
     await page.evaluate(()=>{
       const k = window.__keptChart;
@@ -10816,4 +10803,41 @@
       return {still, back: img().getAttribute('href') === was};
     });
     check('a moving picture stands still while many entries are carried, and plays again at the drop', out.still && out.back, JSON.stringify(out));
+  });
+  await scenario("a cut card's picture is never smaller than its least, however small the box was sized", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const c = document.createElement('canvas'); c.width = 30; c.height = 20;
+      c.getContext('2d').fillRect(0, 0, 30, 20);
+      const pic = c.toDataURL('image/png');
+      const card = (id, x, more) => [id, 'The Transformers: The Movie', null, null, null, null,
+        Object.assign({pos: [x, 47000], card: true, image: pic, cardCut: true}, more)];
+      applyEdit(() => { workingNodes.push(card('cm1', 47000, {}), card('cm2', 47600, {size: [160, 30]})); });
+      rebuildChart(); await wait(200);
+      const img = id => { const i = document.querySelector(`.node[data-id="${id}"] image:not(.card-img-backdrop image)`); return +i.getAttribute('height'); };
+      const sized = [img('cm1'), img('cm2')];
+      return {sized};
+    });
+    check('a cut card sized smaller than it closes to keeps the picture an unsized one has', Math.abs(out.sized[0] - out.sized[1]) < 0.5 && out.sized[0] > 10, JSON.stringify(out));
+  });
+  await scenario("a border that takes more room grows its entry about its middle, a card's and a figure's too", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      applyEdit(() => { workingNodes.push(['bm1', 'Card', null, null, 'a note', null, {pos: [54000, 54000], card: true}],
+        ['bm2', 'Figure', null, null, null, null, {pos: [54300, 54000], figure: 'decision'}]); });
+      rebuildChart(); await wait(100);
+      const mid = id => { const n = nodes.get(id); return [n.x + n.w / 2, n.y + n.h / 2, n.h]; };
+      const res = {};
+      for(const id of ['bm1', 'bm2']){
+        const a = mid(id);
+        styleBarTarget = {kind: 'node', id};
+        applyStyleBar('border', 'double'); applyStyleBar('borderW', 4.8);
+        const b = mid(id);
+        styleBarTarget = null;
+        res[id] = {moved: +Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(2), grew: +(b[2] - a[2]).toFixed(2)};
+      }
+      return res;
+    });
+    check('a heavier or double border grows a card and a figure about their middles',
+          Object.values(out).every(r => r.moved < 0.05 && r.grew > 1), JSON.stringify(out));
   });

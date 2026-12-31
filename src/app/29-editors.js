@@ -126,12 +126,15 @@ function commitNodeEdit(){
     /* Both belong to a card that HAS a picture: they are answers about
        one, and kept with it while the card is off. */
     const cardImg = cardImageOptsFromForm();
+    const hadCut = !!opts.cardCut;
     if(cardKept && newImage && cardImg.crop) opts.cardCrop = true; else delete opts.cardCrop;
     if(cardKept && newImage && cardImg.cut && !cardImg.crop) opts.cardCut = true; else delete opts.cardCut;
     /* The picture's size is set on the picture and carried through; it goes
        with its card or picture. */
     /* …and a new picture starts at the card's width. */
-    if(!cardKept || !newImage || newImage !== hadImage){ delete opts.cardImgH; delete opts.cardImgW; }
+    /* …and a picture cut out or put back starts at its own least size: a size
+       set in the band says nothing of one grown out of the top. */
+    if(!cardKept || !newImage || newImage !== hadImage || hadCut !== !!opts.cardCut){ delete opts.cardImgH; delete opts.cardImgW; }
     /* A card that lets its picture go loses the band and that much of a
        hand-set height. */
     const was = nodes.get(id);

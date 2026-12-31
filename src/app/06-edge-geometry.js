@@ -121,9 +121,9 @@ function pocketOutlineFresh(x, y, w, h, out){
                    {x:x + r, y}];          // closed: back to where it began
   const total0 = 2 * (w + h);
   if(total0 < POCKET_WAVELEN * 3) return null;
-  /* The ripple is laid from the middle of each side: an even number of
-     half-waves fitted to the entry's side, the same for every ring, easing to
-     nothing at each corner so corners are clean turns. */
+  /* Each side carries an even number of half-waves fitted to the entry's
+     side, the same for every ring, with a crest at each end; round a corner
+     that crest is held, so the corner bulges out on its diagonal. */
   const grow = out || 0;
   const bw = w - grow*2, bh = h - grow*2;
   const r0 = Math.max(0, Math.min(cornerR, bw/2 - 1, bh/2 - 1));
@@ -132,17 +132,19 @@ function pocketOutlineFresh(x, y, w, h, out){
   const sideWave = (L0, L)=>{
     if(!(L0 > 0) || !(L > 0)) return null;
     const halves = Math.max(4, 2 * Math.round(L0 / POCKET_WAVELEN));
-    return {L0, L, hw: L0 / halves};
+    return {L0, L, hw: L0 / halves, halves};
   };
   const across = sideWave(bw - r0*2, w - r*2), down = sideWave(bh - r0*2, h - r*2);
   const hwMin = Math.min(across ? across.hw : Infinity, down ? down.hw : Infinity);
   const amp = rippleAmp(POCKET_AMP, hwMin, POCKET_WAVELEN);
   const samples = sampleRounded(corners, r, Math.min(POCKET_WAVELEN / WAVE_STEP_DIV, hwMin / 4));
   const total = samples.length ? samples[samples.length-1].s : 0;
+  /* Laid from the middle on the entry's own side, so rings ripple in step;
+     a ring's longer side holds the end crest the rest of the way. */
   const rise = (wave, u)=>{
     if(!wave) return 0;
-    const t = Math.max(0, Math.min(1, (wave.L/2 - Math.abs(u)) / wave.hw));
-    return amp * Math.sin(Math.PI * (u + wave.L0/2) / wave.hw) * t*t*(3 - 2*t);
+    const v = Math.max(-wave.L0/2, Math.min(wave.L0/2, u));
+    return amp * Math.cos(Math.PI * (v + wave.L0/2) / wave.hw);
   };
   const cx = x + w/2, cy = y + h/2, eps = 1e-6;
   /* How far out the border stands, read off the drawn points. */
@@ -154,6 +156,15 @@ function pocketOutlineFresh(x, y, w, h, out){
     else if(Math.abs(p.y - (y + h)) < eps && inX) q.y = p.y + rise(across, p.x - cx);
     else if(Math.abs(p.x - x) < eps && inY) q.x = p.x - rise(down, p.y - cy);
     else if(Math.abs(p.x - (x + w)) < eps && inY) q.x = p.x + rise(down, p.y - cy);
+    else {
+      // A corner: out from the middle of its turn.
+      const ox = p.x < cx ? x + r : x + w - r, oy = p.y < cy ? y + r : y + h - r;
+      let nx = p.x - ox, ny = p.y - oy;
+      const d = Math.hypot(nx, ny);
+      if(d > 1e-6){ nx /= d; ny /= d; } else { nx = Math.sign(p.x - cx) * Math.SQRT1_2; ny = Math.sign(p.y - cy) * Math.SQRT1_2; }
+      const k = d > 1e-6 ? 1 : Math.SQRT2;
+      q.x = p.x + nx * amp * k; q.y = p.y + ny * amp * k;
+    }
     return q;
   });
   /* …looked up by the coordinate along the side, which cannot drift the way a
@@ -578,7 +589,9 @@ function waveOffsetAt(s, amp, lam){
    trimmed ends. */
 /* The points a wave is drawn from: the path and the border query
    (pocketOutline) both read them, so they cannot disagree. */
-function waveOffsetPoints(samples, amp, lam, from, to, closed){
+/* `shape`, when given, is the wave's own phase and height along the line
+   (wavePhases), in place of one wavelength throughout. */
+function waveOffsetPoints(samples, amp, lam, from, to, closed, shape){
   if(!samples || !samples.length) return [];
   const total = samples[samples.length-1].s;
   const lo = Math.max(0, from || 0);
@@ -620,7 +633,7 @@ function waveOffsetPoints(samples, amp, lam, from, to, closed){
       if(lo > 0.01) k = Math.min(k, Math.max(0, (p.s - lo - hold) / fade));
       if(hi < total - 0.01) k = Math.min(k, Math.max(0, (hi - p.s - hold) / fade));
     }
-    const off = waveOffsetAt(p.s, amp, lam) * k;
+    const off = (shape ? shape.amp(p.s) * Math.sin(shape.phase(p.s)) : waveOffsetAt(p.s, amp, lam)) * k;
     out.push({x: p.x - dy*off, y: p.y + dx*off, s: p.s, bx: p.x, by: p.y});
   }
   return out;

@@ -423,5 +423,26 @@ const STROKE_CHARS = {
   '^': [6, 'M.8 6.3L3 3.7 5.2 6.3'],
   '%': [6, 'M5.2 2.4L.8 7.6M1.4 2.3A.8.8 0 1 1 1.4 3.9.8.8 0 1 1 1.4 2.3ZM4.6 6.1A.8.8 0 1 1 4.6 7.7.8.8 0 1 1 4.6 6.1Z']
 };
+/* The signs again as a seven-segment display draws them, for a sum written
+   in such a face: filled bars pointed at both ends, parted where they meet,
+   on the same cell. */
+const SEGMENT_SIGNS = (()=>{
+  const T = 1.1, f = v=> +v.toFixed(2);
+  const bar = (x0, y0, x1, y1)=>{
+    const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, h = T / 2;
+    const at = (a, n)=> f(x0 + ux * a - uy * n) + ' ' + f(y0 + uy * a + ux * n);
+    return `M${at(0, 0)}L${at(h, -h)}L${at(L - h, -h)}L${at(L, 0)}L${at(L - h, h)}L${at(h, h)}Z`;
+  };
+  const dot = (x, y)=> `M${f(x - T / 2)} ${f(y - T / 2)}H${f(x + T / 2)}V${f(y + T / 2)}H${f(x - T / 2)}Z`;
+  const g = .35;
+  return {
+    '+': bar(.3, 5, 3 - g, 5) + bar(3 + g, 5, 5.7, 5) + bar(3, 2.3, 3, 5 - g) + bar(3, 5 + g, 3, 7.7),
+    '−': bar(.3, 5, 5.7, 5),
+    '×': bar(1, 3, 3 - g * .7, 5 - g * .7) + bar(3 + g * .7, 5 + g * .7, 5, 7) + bar(5, 3, 3 + g * .7, 5 - g * .7) + bar(3 - g * .7, 5 + g * .7, 1, 7),
+    '÷': bar(.3, 5, 5.7, 5) + dot(3, 2.7) + dot(3, 7.3),
+    '^': bar(.7, 6.6, 3 - g * .5, 3.6) + bar(3 + g * .5, 3.6, 5.3, 6.6),
+    '%': bar(5.1, 2.4, .9, 7.6) + dot(1.4, 3) + dot(4.6, 7)
+  };
+})();
 /* How tall a sum's sign is drawn: its strokes' cell of ten, in chart units. */
 const MATH_SIGN_H = 11;

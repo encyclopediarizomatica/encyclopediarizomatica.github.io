@@ -108,6 +108,8 @@
     z-index:40;
     flex:0 0 auto;
   }
+  /* The bar's groups are parted by a rule where it is a row (min-width 721px). */
+  .topbar-sep{display:none;}
   /* The top bar has grown a couple of buttons; the wordmark holds its own
      line rather than wrapping the strapline under itself. */
   .brand{display:flex;flex-direction:column;line-height:1;margin-right:4px;flex:0 0 auto;white-space:nowrap;}
@@ -249,6 +251,9 @@
      everything on the field and taking no pointer of its own. */
   .ink-layer{pointer-events:none;}
   .ink-stroke{fill:none;stroke:var(--ink);stroke-opacity:0.82;stroke-linecap:round;stroke-linejoin:round;}
+  .ink-stroke.ink-pen-nib{fill:var(--ink);fill-opacity:0.9;stroke-opacity:0.9;}
+  .ink-stroke.ink-marker{stroke-opacity:0.38;stroke-linecap:square;}
+  .ink-stroke.ink-spray{stroke-opacity:0.75;}
   /* A stroke a frame took with the entries glows as they do. */
   .ink-stroke.ink-picked{filter:drop-shadow(0 0 2.2px rgba(194,59,34,0.95)) drop-shadow(0 0 7px rgba(194,59,34,0.5));}
   /* The tool in the hand is the pointer: the pencil by its point, the eraser by its edge. */
@@ -382,7 +387,8 @@
     .topbar > .icon-btn svg{width:19px;height:19px;}
     /* The keys stand in groups: how it looks, what is read, what is made,
        the files, and about. */
-    #studioToggle, #filesToggle, .topbar > .menu-toggle{margin-left:10px;}
+    .topbar-sep{display:block;width:1px;height:24px;background:var(--line);flex:0 0 auto;}
+    body.read-only .topbar-sep.making{display:none;}
     .search-wrap{flex:1 1 280px;max-width:440px;margin-left:auto;}
     .search-wrap input{padding:10px 12px 10px 34px;border-radius:8px;font-size:13px;}
     .search-wrap svg{left:12px;top:12px;}
@@ -410,6 +416,11 @@
   }
   @keyframes drawer-in{from{transform:translateX(100%);}to{transform:none;}}
   @keyframes scrim-in{from{opacity:0;}to{opacity:1;}}
+  /* …and goes back the way it came (.leaving, WINDOW_LEAVE_MS). */
+  .side-drawer[hidden].leaving{display:flex !important;pointer-events:none;animation:drawer-out .14s ease-in forwards;}
+  .side-scrim[hidden].leaving{display:block !important;pointer-events:none;animation:scrim-out .14s ease forwards;}
+  @keyframes drawer-out{from{transform:none;}to{transform:translateX(100%);}}
+  @keyframes scrim-out{from{opacity:1;}to{opacity:0;}}
   @media (prefers-reduced-motion: reduce){ .side-drawer, .side-scrim{animation:none;} }
   .drawer-head{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 8px 10px 12px;
     border-bottom:1px solid var(--line);margin-bottom:6px;}
@@ -446,6 +457,26 @@
   body.read-only .toolrow{display:none;}
   body.read-only #studioToggle{display:none;}
   .toolrow-sep{width:1px;height:18px;background:var(--line);margin:0 6px;flex:0 0 auto;}
+  /* The pencil's row, half the toolbar's height, in and out with the pencil. */
+  .inkbar{display:none;flex:0 0 calc(100% + 36px);margin:-8px -18px 0;padding:0 18px;height:20px;
+    align-items:center;gap:3px;overflow:hidden;border-top:1px solid var(--line);background:var(--panel);}
+  .inkbar.open, .inkbar.leaving{display:flex;}
+  .inkbar.open{animation:inkbar-in 0.18s ease both;}
+  .inkbar.leaving{animation:inkbar-in 0.17s ease reverse both;pointer-events:none;}
+  @keyframes inkbar-in{from{height:0;opacity:0;}to{height:20px;opacity:1;}}
+  body.read-only .inkbar{display:none;}
+  .inkbar-btn{flex:0 0 auto;height:16px;min-width:20px;padding:0 2px;display:inline-flex;align-items:center;justify-content:center;
+    background:transparent;border:1px solid transparent;border-radius:3px;color:var(--ink-dim);cursor:pointer;font:inherit;font-size:12px;line-height:1;}
+  .inkbar-btn svg{width:13px;height:13px;}
+  .inkbar-btn:hover{color:var(--ink);border-color:var(--line);}
+  .inkbar-btn.on{color:var(--accent);border-color:var(--accent);background:rgba(194,59,34,0.08);}
+  .inkbar-btn.inkbar-weight svg{width:auto;height:9px;}
+  .inkbar-btn.inkbar-colour{min-width:14px;width:14px;height:14px;padding:0;background:var(--swatch);border-color:var(--line);}
+  .inkbar-btn.inkbar-colour.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);}
+  .inkbar-btn.inkbar-now{width:22px;}
+  .inkbar-btn.inkbar-keep{background:transparent;color:var(--ink-dim);border-style:dashed;}
+  .inkbar .hex-box{height:16px;font-size:11px;width:76px;}
+  .inkbar-sep{width:1px;height:11px;background:var(--line);margin:0 4px;flex:0 0 auto;}
   .tool-btn{
     position:relative;width:30px;height:28px;padding:0;flex:0 0 auto;
     display:inline-flex;align-items:center;justify-content:center;
@@ -810,7 +841,7 @@
      the accent, or a dashed head where it has none, grown under the
      pointer as a corner's dot is. */
   .bend-end-mark{fill:var(--accent);stroke:var(--paper);stroke-width:1;stroke-linejoin:round;pointer-events:none;}
-  .bend-end.end-open .bend-end-mark{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round;}
+  .bend-end.end-open .bend-end-mark{fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linejoin:miter;stroke-miterlimit:4;}
   .bend-end.no-head .bend-end-mark{fill:var(--paper);fill-opacity:0.85;stroke:var(--accent);stroke-width:1.3;stroke-dasharray:2 1.6;}
   .bend-end{cursor:move;}
   .bend-end-grow{transform-origin:0 0;transition:transform 110ms ease;}
@@ -1174,6 +1205,7 @@
     pointer-events:none;
   }
   .edge-note-sign{stroke:var(--ink);stroke-width:1.2;pointer-events:none;}
+  .edge-note-sign.segment-sign{stroke:none;fill:var(--ink);}
   /* A note along its line takes the pointer on its letters and is ringed in
      paper so lines never run through the words (drawNoteAlong). */
   .edge-note-text.edge-note-along{pointer-events:visiblePainted;}
@@ -1192,7 +1224,9 @@
   .edge-arrow.dim, .amalgam-bead.dim{opacity:0.05;}
   /* An open head is the line's own two strokes, at the line's weight. */
   /* Both heads are their sides stroked (drawArrowHead); a filled one is closed and filled too. */
-  .edge-arrow > path{stroke-width:1.6;stroke-linejoin:miter;stroke-miterlimit:4;stroke-linecap:round;}
+  /* A head's ends are cut square; a line set to round corners rounds them too. */
+  .edge-arrow > path{stroke-width:1.6;stroke-linejoin:miter;stroke-miterlimit:4;stroke-linecap:butt;}
+  .edge-arrow.edge-open.edge-round > path{stroke-linecap:round;stroke-linejoin:round;}
   .edge-arrow.lit > path{stroke-width:2.4;}
   .edge-arrow.lit, .amalgam-bead.lit{opacity:1;}
   /* A merge's junction and a split swell only while carried, about their own
@@ -4086,7 +4120,7 @@
     /* Keys that work on the chart on the left in two rows; language, account
        and Save on the right; wordmark and search above, toolbar below. A grid
        keeps the right column a column. */
-    .topbar{display:grid;grid-template-columns:repeat(var(--keys, 5), 34px) minmax(0, 1fr) auto;gap:6px;padding:7px 10px;align-items:center;}
+    .topbar{display:grid;grid-template-columns:repeat(var(--keys, 5), 34px) minmax(0, 1fr) auto auto;gap:5px 6px;padding:6px 10px;align-items:center;}
     /* The bar folds away in two steps while the chart is carried up
        (followWithPhoneBar): upper keys and account, then the toolbar;
        wordmark and search stay. Each step fades, then gives up its height. */
@@ -4131,20 +4165,18 @@
     /* The gap between the keys and the account, held so the keys keep to
        their columns rather than spilling into it. How many columns
        (--keys) is as many as fit beside the account (fitPhoneKeys). */
-    .topbar::after{content:'';grid-row:2 / 4;grid-column:-3 / -2;}
-    /* The right-hand column: the menu's key, and under it Save — or, for
-       a reader, the badge. */
+    .topbar::after{content:'';grid-row:2;grid-column:-4 / -3;}
+    /* At the keys' row's end: Save — or, for a reader, the badge — and the
+       menu's key, so the bar is three rows, not four. */
     .topbar > .menu-toggle{grid-row:2;grid-column:-2 / -1;justify-self:end;}
-    .save-btn, .view-badge{grid-row:3;grid-column:-2 / -1;justify-self:end;margin-left:0;}
+    .save-btn, .view-badge{grid-row:2;grid-column:-3 / -2;justify-self:end;margin-left:0;}
     /* The status pill says why a save or an edit was refused, so it is
        given a row of its own while it has something to say rather than
        being cut to fit beside the buttons. */
     .save-state{grid-column:1 / -1;margin-left:0;white-space:normal;justify-self:start;}
-    /* State-only messages sit right of Save under the account, on two lines
-       if needed; a refusal keeps its own row. */
-    .save-state.show:not(.err){grid-row:3;grid-column:-2 / -1;justify-self:end;max-width:92px;
+    /* A state, not a refusal, waits left of Save, on two lines if need be. */
+    .save-state.show:not(.err){grid-row:2;grid-column:-4 / -3;justify-self:end;max-width:min(92px, 100%);
       padding:3px 8px;gap:5px;line-height:1.15;border-radius:10px;}
-    .save-state.show:not(.err) ~ .save-btn{grid-column:-3 / -2;}
     .topbar-stats{display:none;}
     /* The tools are a toolbar of their own, as on a wide screen: the
        bar's last row, its whole width, under a hairline. */
@@ -4152,6 +4184,7 @@
       border-top:1px solid var(--line);}
     .tool-btn{width:30px;height:28px;}
     .toolrow-sep{margin:0 2px;}
+    .inkbar{grid-column:1 / -1;margin:2px -10px -6px;padding:0 10px;overflow-x:auto;scrollbar-width:none;}
     .toolrow .topbar-tools button{height:28px;}
     .toolrow .touch-tools button, .toolrow .guide-toggle{width:30px;}
     .toolrow .topbar-tools svg{width:16px;height:16px;}
@@ -4509,7 +4542,23 @@ svg.entry-preview{pointer-events:none;overflow:visible;}
 .maker-switch{margin:10px 14px 4px;display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;}
 .maker-size .maker-num{width:56px;}
 .maker-unit{font-size:11px;color:var(--ink-faint);margin-left:6px;}
-.preset-to-custom{margin:8px 10px 4px;align-self:flex-start;font-size:12px;}
+/* The small keys in a card's head: paste a copied look, make a custom entry of it. */
+.preset-head{display:flex;align-items:center;gap:4px;}
+.preset-head > span{flex:1 1 auto;}
+.look-btn{flex:0 0 auto;width:22px;height:20px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--panel-2);border:1px solid var(--line);border-radius:4px;color:var(--ink-dim);cursor:pointer;}
+.look-btn svg{width:13px;height:13px;}
+.look-btn:hover:not(:disabled){color:var(--accent);border-color:var(--accent);}
+.look-btn:disabled{opacity:0.4;cursor:default;}
+.detail-head .look-btn{margin-left:auto;margin-right:6px;}
+.preset-more{display:flex;flex-direction:column;gap:2px;}
+.preset-more .maker-switch{margin:4px 2px 2px;}
+.preset-more .maker-row{padding:0 2px;}
+.preset-more .style-choice button{white-space:nowrap;}
+.maker-switch-range{flex-wrap:nowrap;gap:4px;}
+.maker-switch-range .lever-num-field{width:42px;}
+.maker-switch-inks .lever-inks{display:flex;flex-wrap:wrap;gap:4px;}
+.preset-more .maker-port .maker-num{width:40px;}
 /* The drives in My files: a logo, and once signed in a mark joined
    to it as redo is to undo — the suggestions' green tick, or their red
    cross when the drive could not be signed in. */
