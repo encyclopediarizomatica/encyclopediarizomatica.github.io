@@ -12,7 +12,7 @@ Releases before 0.9.0 were not numbered.
 - The pencil brings out a third bar under the toolbar, half its height, and takes it back when it is put down. On it are how heavy it writes, which was on the pencil pressed again, and how: a pencil, a pen's slanted nib, a see-through marker or a spray of dots.
 - Colours are kept on the pencil's bar as squares: + keeps the one it writes in, a square pressed writes in it, right-pressed lets it go. The square before them is the colour now, pressed to type one.
 - Default's card has small keys in its head instead of a long button: one makes a custom entry of its look, one pastes the look of an entry copied. The maker pastes it too.
-- Default's card also sets the border's weight, a size of its own, multi-connecting, a pop-up card and ports of its own, as the maker does; the maker sets the border's weight as well.
+- Default's card also sets the border's weight, a size of its own, card layout with its kind of medium, crop or cut and how its picture moves, multi-connecting, a pop-up card and ports of its own; the maker sets all of them too.
 
 ## 0.47.8 — "Finer and lower" (2026-12-30)
 

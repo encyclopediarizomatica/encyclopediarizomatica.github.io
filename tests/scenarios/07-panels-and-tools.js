@@ -3136,6 +3136,21 @@
       document.querySelector('#makerOverlay .look-paste').click(); await wait(60);
       out.maker = makerDraft && makerDraft.opts.borderW === 2.4 && makerDraft.opts.border === 'dashed' && !!document.querySelector('#makerOverlay .look-weight');
       closeMaker();
+      /* Card layout and what goes with it, set on Default's card, are what a new entry is put down as. */
+      applyEdit(()=>{ delete SETTINGS.presets; SETTINGS.mediaTypes = [{id: 'tv', name: 'TV series', fields: [{id: 'f1', label: 'Year'}]}]; });
+      openPresetMenu('rect'); await wait(60);
+      const flip = (sel, on)=>{ const b = document.querySelector(sel); b.checked = on; b.dispatchEvent(new Event('change')); };
+      flip('.preset-card .maker-card-switch', true); await wait(40);
+      const pick = document.querySelector('.preset-card .maker-medium-pick'); pick.value = 'tv'; pick.dispatchEvent(new Event('change'));
+      flip('.preset-card .maker-card-crop', true); await wait(40);
+      flip('.preset-card .maker-card-cut', true); await wait(40);
+      document.querySelector('.preset-card .maker-anim button[data-value="still"]').click(); await wait(40);
+      out.cardPreset = JSON.stringify(SETTINGS.presets.rect);
+      openPresetMenu(null);
+      const madeId = addEntryOfStyle('rect', {x: 9400, y: 9400}); await wait(60);
+      closeNodeEditor && closeNodeEditor();
+      const made = nodes.get(madeId);
+      out.cardMade = !!made && made.card && made.cardCut && !made.cardCrop && made.mediaType === 'tv' && made.anim === 'still';
       applyEdit(()=>{ delete SETTINGS.presets; });
       return out;
     });
@@ -3143,4 +3158,6 @@
     check('…pasted, the copied entry\'s look but its words becomes Default\'s, weight, size and ports with it',
       r.preset === JSON.stringify({colors: ['#2a7ae2'], border: 'dashed', borderW: 2.4, square: false, size: [120, 60], multi: true, ports: {top: 2}}) && r.rows && r.made, JSON.stringify(r));
     check('…and the maker pastes it too, with the border\'s weight among its fields', r.maker, JSON.stringify(r));
+    check('…card layout with its kind of medium, crop or cut and how its picture moves is set there, and a new entry is put down so',
+      r.cardPreset === JSON.stringify({card: true, cardCut: true, mediaType: 'tv', anim: 'still'}) && r.cardMade, JSON.stringify(r));
   });

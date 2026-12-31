@@ -432,7 +432,7 @@ function fileStickers(list){
 /* ---- Presets: what the + menu puts down (set in 46-hand-tools.js)
    Kept here because every page reads and writes them with the chart. */
 const PRESET_KINDS = {
-  rect:    ['colors', 'bg', 'border', 'borderW', 'square', 'font', 'fontSize', 'align', 'size', 'multi', 'popCard', 'ports'],
+  rect:    ['colors', 'bg', 'border', 'borderW', 'square', 'font', 'fontSize', 'align', 'size', 'card', 'cardCrop', 'cardCut', 'mediaType', 'anim', 'multi', 'popCard', 'ports'],
   ellipse: ['colors', 'border', 'font', 'fontSize'],
   link:    ['colors']
 };
@@ -454,7 +454,10 @@ function cleanPresets(v){
       else if(k === 'align' && (x === 'left' || x === 'right')) q[k] = x;
       else if(k === 'borderW' && BORDER_WEIGHTS.includes(+x) && +x !== NODE_BORDER_W) q[k] = +x;
       else if(k === 'size' && Array.isArray(x) && x.length === 2 && x.every(v=> Number.isFinite(v) && v > 0 && v <= 4000)) q[k] = x.slice();
-      else if((k === 'multi' || k === 'popCard') && x === true) q[k] = true;
+      else if((k === 'multi' || k === 'popCard' || k === 'card' || k === 'cardCrop') && x === true) q[k] = true;
+      else if(k === 'cardCut' && x === true && p.cardCrop !== true) q[k] = true;
+      else if(k === 'mediaType' && typeof x === 'string' && /^[A-Za-z][\w-]{0,40}$/.test(x)) q[k] = x;
+      else if(k === 'anim' && pictureAnimOf(x)) q[k] = x;
       else if(k === 'ports' && cleanPorts(x)) q[k] = cleanPorts(x);
     });
     if(Object.keys(q).length) out[kind] = q;

@@ -428,8 +428,8 @@ function buildMaker(){
   }
 }
 
-/* The look's switched sections — its size, multi-connecting, a pop-up card,
-   its ports — for the maker and for Default's card alike. `d.opts` is the
+/* The look's switched sections — its size, card layout, multi-connecting,
+   a pop-up card, its ports — for the maker and for Default's card alike. `d.opts` is the
    look, `put` sets a field of it, `again` draws the sections anew and `row`
    adds a labelled row. */
 function lookSwitches(body, d, put, again, row){
@@ -495,6 +495,61 @@ function lookSwitches(body, d, put, again, row){
     unit.className = 'maker-unit';
     unit.textContent = 'cells of the grid';
     sr.appendChild(unit);
+  }
+  /* Card layout, with what goes with it: the kind of medium its middle line
+     is written by, how its picture sits in the band and how it moves. */
+  const cardOn = d.opts.card === true;
+  section('Card layout', cardOn, on=>{
+    if(on) put('card', true);
+    else ['card', 'cardCrop', 'cardCut', 'mediaType', 'anim'].forEach(k=> put(k, undefined));
+    again();
+  }).classList.add('maker-card-switch');
+  if(cardOn){
+    const kinds = mediaTypesOf();
+    if(kinds.length){
+      const mr = row('Medium');
+      mr.classList.add('maker-medium');
+      const pick = document.createElement('select');
+      pick.className = 'maker-medium-pick';
+      [['', 'None']].concat(kinds.map(k=> [k.id, k.name])).forEach(([v, name])=>{
+        const o = document.createElement('option');
+        o.value = v; o.textContent = name;
+        if(v) o.setAttribute('translate', 'no');
+        pick.appendChild(o);
+      });
+      pick.value = kinds.some(k=> k.id === d.opts.mediaType) ? d.opts.mediaType : '';
+      pick.addEventListener('change', ()=> put('mediaType', pick.value || undefined));
+      mr.appendChild(pick);
+    }
+    /* Crop and cut answer one question, so one turns the other off. */
+    section('Crop the picture to fill its band', d.opts.cardCrop === true, on=>{
+      if(on) put('cardCut', undefined);
+      put('cardCrop', on ? true : undefined);
+      again();
+    }).classList.add('maker-card-crop');
+    section('Cut the frame to the picture', d.opts.cardCut === true && d.opts.cardCrop !== true, on=>{
+      if(on) put('cardCrop', undefined);
+      put('cardCut', on ? true : undefined);
+      again();
+    }).classList.add('maker-card-cut');
+    const ar = row('Picture');
+    ar.classList.add('maker-anim');
+    const choice = document.createElement('div');
+    choice.className = 'style-choice';
+    [['', 'Moves'], ['hover', 'On hover'], ['still', 'Still']].forEach(([v, label])=>{
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.value = v;
+      b.textContent = label;
+      b.classList.toggle('on', (d.opts.anim || '') === v);
+      b.addEventListener('click', ev=>{
+        ev.stopPropagation();
+        put('anim', v || undefined);
+        choice.querySelectorAll('button').forEach(x=> x.classList.toggle('on', x === b));
+      });
+      choice.appendChild(b);
+    });
+    ar.appendChild(choice);
   }
   /* Multi-connecting: on, two entries may be joined by as many connectors as
      are drawn (joinsAgain). */
