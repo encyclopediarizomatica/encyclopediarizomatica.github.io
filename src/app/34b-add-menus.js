@@ -689,7 +689,7 @@ function openPresetMenu(kind){
 /* A kind's preset, built from the drawer's colour rows and the style bar's
    controls. */
 /* The preset's fields set below the bar, by lookSwitches. */
-const PRESET_MORE = ['size', 'card', 'anim', 'ports', 'bioCard', 'bioSide', 'linkMark', 'switch', 'z'];
+const PRESET_MORE = ['size', 'card', 'anim', 'bioCard', 'bioSide', 'linkMark', 'switch', 'z'];
 /* Asked for ports with none counted yet, which the preset cannot keep. */
 const presetAsked = {opts: {}, portsAsked: false};
 /* The look of the entry last copied, or nothing when none was. */

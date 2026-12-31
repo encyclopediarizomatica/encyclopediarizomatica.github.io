@@ -3113,7 +3113,7 @@
     });
     check('the side menu slides back out when it shuts, then is gone', out.leaving && out.gone, JSON.stringify(out));
   });
-  await scenario("Default's card takes a copied entry's look, keeps its weight, size and ports, and the maker pastes it too", async () => {
+  await scenario("Default's card takes a copied entry's look, keeps its weight and size, and the maker pastes it too", async () => {
     const r = await page.evaluate(async () => {
       const wait = ms => new Promise(res => setTimeout(res, ms));
       const out = {};
@@ -3129,9 +3129,9 @@
       document.querySelector('.preset-card .look-paste').click(); await wait(60);
       out.preset = JSON.stringify(SETTINGS.presets.rect);
       out.rows = ['borderW'].every(k=> !!document.querySelector(`.preset-card .preset-row[data-key="${k}"]`)) &&
-                 !!document.querySelector('.preset-card .maker-size-switch') && !!document.querySelector('.preset-card .maker-ports .ports-count');
+                 !!document.querySelector('.preset-card .maker-size-switch') && !document.querySelector('.preset-card .maker-ports-switch');
       openPresetMenu(null);
-      out.made = presetOptsFor('rect').borderW === 2.4 && presetOptsFor('rect').ports.top === 2;
+      out.made = presetOptsFor('rect').borderW === 2.4 && !presetOptsFor('rect').ports;
       openMaker(null, {}); await wait(60);
       document.querySelector('#makerOverlay .look-paste').click(); await wait(60);
       out.maker = makerDraft && makerDraft.opts.borderW === 2.4 && makerDraft.opts.border === 'dashed' && !!document.querySelector('#makerOverlay .look-weight');
@@ -3157,7 +3157,10 @@
       openPresetMenu('rect'); await wait(60);
       out.noCustomOnly = !document.querySelector('.preset-card .maker-multi-switch') && !document.querySelector('.preset-card .maker-pop-switch');
       openPresetMenu('switch'); await wait(60);
-      document.querySelector('.preset-card .maker-switch-look button[data-value="dial"]').click(); await wait(40);
+      { const to = document.querySelector('.preset-card .maker-switch-range .lever-to'); to.value = '5'; to.dispatchEvent(new Event('change')); await wait(40); }
+      out.chips = document.querySelectorAll('.preset-card .maker-switch-inks .lever-ink').length;
+      { const chip = document.querySelector('.preset-card .maker-switch-inks .lever-ink[data-at="2"]'); chip.click(); await wait(20);
+        const box = document.querySelector('.preset-card .hex-box'); box.value = '#c23b22'; box.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'})); await wait(40); }
       openPresetMenu('textbox'); await wait(60);
       flip('.preset-card .maker-z-switch', true); await wait(40);
       openPresetMenu('link'); await wait(60);
@@ -3167,18 +3170,18 @@
       const tb = addEntryOfStyle('textbox', {x: 9800, y: 9400}); await wait(40);
       closeNodeEditor && closeNodeEditor();
       const ln = addEntryOfStyle('link', {x: 10000, y: 9400}); await wait(40);
-      out.kinds = {sw: (entryOpts(workingEntry(sw).entry).switch || {}).look, tb: entryOpts(workingEntry(tb).entry).z,
+      out.kinds = {sw: JSON.stringify(entryOpts(workingEntry(sw).entry).switch), tb: entryOpts(workingEntry(tb).entry).z,
                    ln: entryOpts(workingEntry(ln).entry).linkMark};
       applyEdit(()=>{ delete SETTINGS.presets; });
       return out;
     });
     check('Default\'s card has small keys in its head, paste waiting for an entry to be copied', r.emptyFirst && r.small, JSON.stringify(r));
-    check('…pasted, the copied entry\'s look but its words becomes Default\'s, weight, size and ports with it',
-      r.preset === JSON.stringify({colors: ['#2a7ae2'], border: 'dashed', borderW: 2.4, square: false, size: [120, 60], ports: {top: 2}}) && r.rows && r.made, JSON.stringify(r));
+    check('…pasted, the copied entry\'s look but its words becomes Default\'s, weight and size with it, ports staying the maker\'s',
+      r.preset === JSON.stringify({colors: ['#2a7ae2'], border: 'dashed', borderW: 2.4, square: false, size: [120, 60]}) && r.rows && r.made, JSON.stringify(r));
     check('…and the maker pastes it too, with the border\'s weight among its fields', r.maker, JSON.stringify(r));
     check('every kind but a custom one has a gear, and Default\'s card offers nothing only a custom entry has',
       r.gears === 'rect,ellipse,textbox,image,link,switch,math' && r.noCustomOnly, JSON.stringify(r));
-    check('…a switch, a text and a link are put down as their cards say', r.kinds.sw === 'dial' && r.kinds.tb === -1 && r.kinds.ln === '★', JSON.stringify(r.kinds));
+    check('…a switch with its range and a position\'s colour, a text and a link are put down as their cards say', r.kinds.sw === JSON.stringify({look: 'lever', count: 5, inks: [null, null, '#c23b22']}) && r.chips === 5 && r.kinds.tb === -1 && r.kinds.ln === '★', JSON.stringify(r.kinds));
     check('…card layout with its kind of medium, crop or cut and how its picture moves is set there, and a new entry is put down so',
       r.cardPreset === JSON.stringify({card: true, cardCut: true, mediaType: 'tv', anim: 'still'}) && r.cardMade, JSON.stringify(r));
   });

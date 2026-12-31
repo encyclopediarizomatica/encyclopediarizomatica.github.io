@@ -432,7 +432,7 @@ function fileStickers(list){
 /* ---- Presets: what the + menu puts down (set in 46-hand-tools.js)
    Kept here because every page reads and writes them with the chart. */
 const PRESET_KINDS = {
-  rect:    ['colors', 'bg', 'border', 'borderW', 'square', 'font', 'fontSize', 'align', 'size', 'card', 'cardCrop', 'cardCut', 'mediaType', 'anim', 'ports'],
+  rect:    ['colors', 'bg', 'border', 'borderW', 'square', 'font', 'fontSize', 'align', 'size', 'card', 'cardCrop', 'cardCut', 'mediaType', 'anim'],
   ellipse: ['colors', 'border', 'borderW', 'font', 'fontSize', 'bioCard', 'bioSide'],
   textbox: ['colors', 'font', 'fontSize', 'align', 'z'],
   image:   ['anim', 'z'],
@@ -462,8 +462,14 @@ function cleanPresets(v){
       else if(k === 'bioSide' && (x === 'left' || x === 'right')) q[k] = x;
       else if(k === 'z' && (x === -1 || x === 1)) q[k] = x;
       else if(k === 'linkMark' && typeof x === 'string' && x.trim()) q[k] = Array.from(x.trim()).slice(0, LINK_MARK_MAX).join('');
-      else if(k === 'switch' && x && typeof x === 'object' && LEVER_LOOKS.includes(x.look))
-        q[k] = {look: x.look, count: Math.max(2, Math.min(LEVER_MAX, Math.round(+x.count) || 2))};
+      else if(k === 'switch' && x && typeof x === 'object'){
+        const L = leverState(Object.assign({}, x, {look: 'lever'})), sw = {};
+        if(L.count !== 2) sw.count = L.count;
+        if(L.from !== 1) sw.from = L.from;
+        if(L.step !== 1) sw.step = L.step;
+        if(L.inks.some(Boolean)) sw.inks = L.inks;
+        if(Object.keys(sw).length) q[k] = sw;
+      }
       else if(k === 'cardCut' && x === true && p.cardCrop !== true) q[k] = true;
       else if(k === 'mediaType' && typeof x === 'string' && /^[A-Za-z][\w-]{0,40}$/.test(x)) q[k] = x;
       else if(k === 'anim' && pictureAnimOf(x)) q[k] = x;

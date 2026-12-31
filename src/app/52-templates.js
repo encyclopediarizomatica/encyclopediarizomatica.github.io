@@ -585,15 +585,66 @@ function lookSwitches(body, d, put, again, row, keys){
     box.addEventListener('keydown', ev=>{ if(ev.key === 'Enter') box.blur(); ev.stopPropagation(); });
     r.appendChild(box);
   }
-  /* A switch's look and how many positions it has. */
+  /* A switch as its own bar has it: the range and the step, and a colour
+     for each position. */
   if(has('switch')){
-    const sw = Object.assign({look: 'lever', count: 2}, d.opts.switch || {});
-    const keep = next=> put('switch', next.look === 'lever' && next.count === 2 ? undefined : next);
-    choice('Look', 'maker-switch-look', LEVER_LOOKS.map(v=> [v, v[0].toUpperCase() + v.slice(1)]), sw.look,
-      v=> keep(Object.assign({}, sw, {look: v || 'lever'})));
-    const r = row('Positions');
-    r.classList.add('maker-switch-count');
-    number(r, sw.count, 2, LEVER_MAX, v=>{ sw.count = v; keep(Object.assign({}, sw)); }, 'switch-count');
+    const L = leverState(Object.assign({look: 'lever'}, d.opts.switch || {}));
+    const inks = (d.opts.switch && Array.isArray(d.opts.switch.inks) ? d.opts.switch.inks : []).slice(0, L.count);
+    const keep = (from, step, count, ks)=>{
+      const next = {};
+      if(count !== 2) next.count = count;
+      if(from !== 1) next.from = from;
+      if(step !== 1) next.step = step;
+      while(ks.length && !ks[ks.length - 1]) ks.pop();
+      if(ks.length) next.inks = ks;
+      put('switch', Object.keys(next).length ? next : undefined);
+      again();
+    };
+    const last = leverValue(L, L.count - 1);
+    const lay = (from, to, step)=>{ const lv = leverLaid(from, to, step); keep(lv.from, lv.step, lv.count, inks.slice(0, lv.count)); };
+    const r = row('Range');
+    r.classList.add('maker-switch-range');
+    const field = (cls, value, title, take)=>{
+      const f = document.createElement('input');
+      f.type = 'text'; f.className = 'maker-num lever-num-field ' + cls;
+      f.inputMode = 'decimal'; f.spellcheck = false; f.title = title; f.value = String(value);
+      f.addEventListener('keydown', ev=>{ ev.stopPropagation(); if(ev.key === 'Enter') f.blur(); });
+      f.addEventListener('change', ()=>{ const v = leverNumber(f.value); if(Number.isFinite(v)) take(v); else again(); });
+      r.appendChild(f);
+    };
+    const sep = t=>{ const e = document.createElement('span'); e.className = 'lever-sep'; e.textContent = t; e.setAttribute('aria-hidden', 'true'); r.appendChild(e); };
+    field('lever-from', L.from, 'The value of the first position', v=> lay(v, last, L.step));
+    sep('\u2013');
+    field('lever-to', last, 'The value of the last position', v=> lay(L.from, v, L.step));
+    sep(';');
+    field('lever-step', L.step, 'How far apart the positions\' values are', v=> lay(L.from, last, v));
+    const cr = row('Colours');
+    cr.classList.add('maker-switch-inks');
+    const grid = document.createElement('div');
+    grid.className = 'lever-inks';
+    const own = ()=> (Array.isArray(d.opts.colors) && d.opts.colors[0]) || DEFAULT_NODE_COLOR;
+    for(let k = 0; k < L.count; k++){
+      const chip = document.createElement('span');
+      const ink = inks[k] || own();
+      chip.className = 'swatch-chip swatch-pick lever-ink' + (inks[k] ? '' : ' inherited');
+      chip.dataset.at = String(k);
+      chip.style.background = ink;
+      chip.style.color = leverInkOn(ink);
+      chip.textContent = String(leverValue(L, k));
+      chip.setAttribute('translate', 'no');
+      chip.title = 'The colour it wears at ' + leverValue(L, k);
+      chip.addEventListener('click', ev=>{
+        ev.stopPropagation();
+        openHexBox(chip, {value: inks[k] || '', placeholder: ink, swatch: ink, onCommit: c=>{
+          const next = inks.slice();
+          while(next.length < k) next.push(null);
+          next[k] = c ? c.toLowerCase() : null;
+          keep(L.from, L.step, L.count, next);
+        }});
+      });
+      grid.appendChild(chip);
+    }
+    cr.appendChild(grid);
   }
   /* Behind the connectors, as the stack button on the bar puts it. */
   if(has('z')) section('Behind the connectors', d.opts.z === -1, on=> put('z', on ? -1 : undefined)).classList.add('maker-z-switch');

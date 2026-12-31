@@ -4555,6 +4555,9 @@ svg.entry-preview{pointer-events:none;overflow:visible;}
 .preset-more .maker-switch{margin:4px 2px 2px;}
 .preset-more .maker-row{padding:0 2px;}
 .preset-more .style-choice button{white-space:nowrap;}
+.maker-switch-range{flex-wrap:nowrap;gap:4px;}
+.maker-switch-range .lever-num-field{width:42px;}
+.maker-switch-inks .lever-inks{display:flex;flex-wrap:wrap;gap:4px;}
 .preset-more .maker-port .maker-num{width:40px;}
 /* The drives in My files: a logo, and once signed in a mark joined
    to it as redo is to undo — the suggestions' green tick, or their red
