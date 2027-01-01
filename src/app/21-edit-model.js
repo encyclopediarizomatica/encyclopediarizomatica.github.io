@@ -432,9 +432,13 @@ function fileStickers(list){
 /* ---- Presets: what the + menu puts down (set in 46-hand-tools.js)
    Kept here because every page reads and writes them with the chart. */
 const PRESET_KINDS = {
-  rect:    ['colors', 'bg', 'border', 'square', 'font', 'fontSize', 'align'],
-  ellipse: ['colors', 'border', 'font', 'fontSize'],
-  link:    ['colors']
+  rect:    ['colors', 'bg', 'border', 'borderW', 'square', 'font', 'fontSize', 'align', 'size', 'card', 'cardCrop', 'cardCut', 'mediaType', 'anim'],
+  ellipse: ['colors', 'border', 'borderW', 'font', 'fontSize', 'bioCard', 'bioSide'],
+  textbox: ['colors', 'font', 'fontSize', 'align', 'z'],
+  image:   ['anim', 'z'],
+  link:    ['colors', 'border', 'borderW', 'linkMark'],
+  switch:  ['colors', 'bg', 'border', 'borderW', 'square', 'font', 'fontSize', 'switch'],
+  math:    ['colors', 'bg', 'border', 'borderW', 'square', 'font', 'fontSize']
 };
 const PRESET_BORDERS = ['solid', 'dashed', 'dotted', 'dashdot', 'double', 'wavy'];
 function cleanPresets(v){
@@ -452,6 +456,24 @@ function cleanPresets(v){
       else if(k === 'font' && typeof x === 'string' && x) q[k] = x;
       else if(k === 'fontSize' && Number.isFinite(x) && x >= 6 && x <= 96) q[k] = x;
       else if(k === 'align' && (x === 'left' || x === 'right')) q[k] = x;
+      else if(k === 'borderW' && BORDER_WEIGHTS.includes(+x) && +x !== NODE_BORDER_W) q[k] = +x;
+      else if(k === 'size' && Array.isArray(x) && x.length === 2 && x.every(v=> Number.isFinite(v) && v > 0 && v <= 4000)) q[k] = x.slice();
+      else if((k === 'card' || k === 'cardCrop' || k === 'bioCard') && x === true) q[k] = true;
+      else if(k === 'bioSide' && (x === 'left' || x === 'right')) q[k] = x;
+      else if(k === 'z' && (x === -1 || x === 1)) q[k] = x;
+      else if(k === 'linkMark' && typeof x === 'string' && x.trim()) q[k] = Array.from(x.trim()).slice(0, LINK_MARK_MAX).join('');
+      else if(k === 'switch' && x && typeof x === 'object'){
+        const L = leverState(Object.assign({}, x, {look: 'lever'})), sw = {};
+        if(L.count !== 2) sw.count = L.count;
+        if(L.from !== 1) sw.from = L.from;
+        if(L.step !== 1) sw.step = L.step;
+        if(L.inks.some(Boolean)) sw.inks = L.inks;
+        if(Object.keys(sw).length) q[k] = sw;
+      }
+      else if(k === 'cardCut' && x === true && p.cardCrop !== true) q[k] = true;
+      else if(k === 'mediaType' && typeof x === 'string' && /^[A-Za-z][\w-]{0,40}$/.test(x)) q[k] = x;
+      else if(k === 'anim' && pictureAnimOf(x)) q[k] = x;
+      else if(k === 'ports' && cleanPorts(x)) q[k] = cleanPorts(x);
     });
     if(Object.keys(q).length) out[kind] = q;
   });

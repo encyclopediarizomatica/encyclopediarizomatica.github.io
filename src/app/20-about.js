@@ -3,14 +3,35 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.47.7';
+const APP_VERSION = '0.47.10';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
-  {v:'0.47.7', date:'2026-12-30', title:'Out under the box', notes:[
+  {v:'0.47.10', date:'2027-01-01', title:'Quick in the hand', notes:[
+'Carried with a mouse, the lines of the carried entries are drawn in every frame at the pace they had before: the lines the carried entries pass over, and the search for a way round where no usual shape is clear, wait for the drop, which routes every line again.',
 'On a touch screen, a box drawn by a held press on open paper puts out the glow of what is picked while the finger pulls it, as the selection frame does, and the #fps meter counts its frames.',
 ]},
-  {v:'0.47.6', date:'2026-12-30', title:'Quick in the hand', notes:[
-'Carried with a mouse, the lines of the carried entries are drawn in every frame at the pace they had before: the lines the carried entries pass over, and the search for a way round where no usual shape is clear, wait for the drop, which routes every line again.',
+  {v:'0.47.9', date:'2026-12-31', title:'In its own hand', notes:[
+'A number and a sum are written in the chart\'s seven-segment face when it has one named Segment7, and the signs between them are drawn in segments to match. A result\'s face can be changed on the style bar; its number is still the sum\'s.',
+'The pencil brings out a third bar under the toolbar, half its height, and takes it back when it is put down. On it are how heavy it writes, which was on the pencil pressed again, and how: a pencil, a pen\'s slanted nib, a see-through marker or a spray of dots.',
+'Colours are kept on the pencil\'s bar as squares: + keeps the one it writes in, a square pressed writes in it, right-pressed lets it go. The square before them is the colour now, pressed to type one.',
+'Default\'s card has small keys in its head instead of a long button: one makes a custom entry of its look, one pastes the look of an entry copied. The maker pastes it too.',
+'Default\'s card also sets the border\'s weight, a size of its own, card layout with its kind of medium, crop or cut and how its picture moves; the maker sets them too, and multi-connecting, a pop-up card and ports stay the maker\'s own. Every other kind has such a card on its gear as well: a character its card kept open and its side, a text its colour and alignment, an image how it moves, a link its symbol, a switch its range, step and a colour for each position, a number its face; a text and an image may start behind the connectors.']},
+  {v:'0.47.8', date:'2026-12-30', title:'Finer and lower', notes:[
+'A wavy line ripples as finely as a wavy box, and a wavy figure as a box does.',
+'On a phone Save stands on the keys\' row, left of the main menu, and the top bar is a row shorter.',
+'A merge\'s own open head takes its line into the point, as any connector\'s does.',
+'A picked connector\'s open end is lit on the head itself and on the line in it, so the head and the line light as one.',
+]},
+  {v:'0.47.5', date:'2026-12-30', title:'Out at the corners', notes:[
+'A border that takes more room, heavier or double or wavy, grows its entry about its middle: a card and a figure too, which grew one way.',
+'The main menu slides back out when it shuts, as it slid in.',
+'An open arrowhead\'s ends are cut square; they round only on a line set to round its corners.',
+'A wavy line, a wavy border and a wavy figure crest outward on each sharp corner, the crest turning with it on the corner\'s diagonal, and each run between corners takes its own count of waves; a run whose waves come out shorter stands lower.',
+]},
+  {v:'0.47.4', date:'2026-12-30', title:'Let go', notes:[
+'The eraser lent to the pencil\'s right button lets go even when the browser keeps the release to itself, as its mouse gestures do: the next move with the button up, or the next press, ends it, what it rubbed out stays out, and the pencil is back as the pointer.',
+'A card cut to its picture never shrinks the picture below what an unsized card shows, however small its box was sized: the box grows instead. A picture cut out or put back starts at that size, not at one its band was given.',
+'The keys on the top bar stand in groups parted by an upright rule, as on the bar of tools under it.',
 ]},
   {v:'0.47.3', date:'2026-12-30', title:'In the hand', notes:[
 'A language tab\'s field is as wide as its flag, and English\'s two flags in it are the size of every other flag.',
@@ -1739,7 +1760,7 @@ setTimeout(()=>{
   document.querySelectorAll('.about-overlay, .ask-overlay, .crop-overlay, .file-popover, .free-menu, .edge-popover, .style-bar-drop').forEach(e=> seen.add(e));
   seen.forEach(leavesAsWindows);
   /* Panels and menus shut by `hidden`, wherever and whenever they are made. */
-  const HIDDEN_LEAVERS = '.studio-panel, .tag-menu, .bg-menu, .touch-menu';
+  const HIDDEN_LEAVERS = '.studio-panel, .tag-menu, .bg-menu, .touch-menu, .side-drawer, .side-scrim';
   new MutationObserver(list=> list.forEach(m=>{
     const t = m.target;
     if(!t.matches || !t.matches(HIDDEN_LEAVERS)) return;

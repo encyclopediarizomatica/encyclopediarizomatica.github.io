@@ -513,13 +513,13 @@ function redrawEdges(){
     else if(headOut) drawArrowHead(arrowLayerFor((rec.p2 || last).ring, rec.p2), tipOut.x, tipOut.y,
                               bent ? bent.out : angleDeg, paint, e.from, e.to,
                               clipHead(rec.p2) ? e.to : null,
-                              rec.p2 ? rec.p2.ring : 0, style.openOut);
+                              rec.p2 ? rec.p2.ring : 0, style.openOut).classList.toggle('edge-round', !style.square);
     if(teeIn) drawTeeHead(arrowLayer, tipIn.x, tipIn.y, bent ? bent.in : startAngleDeg(pts), paint, e.from, e.to,
                           teeBack(rec.p1, e.from));
     else if(headIn) drawArrowHead(arrowLayerFor((rec.p1 || first).ring, rec.p1), tipIn.x, tipIn.y,
                              bent ? bent.in : startAngleDeg(pts), paint, e.from, e.to,
                              clipHead(rec.p1) ? e.from : null,
-                             rec.p1 ? rec.p1.ring : 0, style.openIn);
+                             rec.p1 ? rec.p1.ring : 0, style.openIn).classList.toggle('edge-round', !style.square);
     /* Asked every time: drawEdgeNote decides whether there is anything to draw. */
     /* A note and a callout's dot sit on the line as drawn, uncut by heads: on a
        curve, the curve, not its route. */

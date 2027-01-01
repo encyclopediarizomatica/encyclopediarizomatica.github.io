@@ -3324,6 +3324,7 @@
       for(let i = 1; i < crests.length; i++) gaps.push(crests[i] - crests[i-1]);
       out.waveHalfWave = gaps.length
         ? +(gaps.reduce((a, b)=> a + b, 0) / gaps.length).toFixed(2) : null;
+      out.boxHalfWave = POCKET_WAVELEN / 2;
     }
 
     applyEdit(()=>{
@@ -3453,9 +3454,9 @@
         JSON.stringify({tried:rB.borderTried, worst:rB.borderWorst}));
   check('and an arrowhead comes to rest on it',
         rB.headOnBorder !== null && rB.headOnBorder < 1.2, String(rB.headOnBorder));
-  check('a wave turns no corner sharper than a curve does',
-        rB.waveWorstTurn > 150 && rB.waveHalfWave > 5,
-        JSON.stringify({turn:rB.waveWorstTurn, half:rB.waveHalfWave}));
+  check('a wave turns no corner sharper than a curve does, and its half-wave is a wavy box\'s',
+        rB.waveWorstTurn > 150 && Math.abs(rB.waveHalfWave - rB.boxHalfWave) < 0.3,
+        JSON.stringify({turn:rB.waveWorstTurn, half:rB.waveHalfWave, box:rB.boxHalfWave}));
   check('two entries a little out of line are joined by one straight run',
         rB.offsetKnees === 0, rB.offsetPts);
   check('and no route on a crowded chart crosses an entry',
@@ -8826,8 +8827,11 @@
       nodeControlsOn(dot);
       const pts = [...document.querySelectorAll(`.node[data-id="${dot}"] .split-port .node-handle-band`)];
       out.port = [pts.length, pts[0] ? getComputedStyle(pts[0]).opacity : ''];
-      selectNode(dot); await wait(40);
-      out.portPicked = pts[0] ? getComputedStyle(document.querySelector(`.node[data-id="${dot}"] .split-port .node-handle-band`)).opacity : '';
+      selectNode(dot);
+      // The strips fade in, so a slow machine is given the time to show them.
+      const band = () => document.querySelector(`.node[data-id="${dot}"] .split-port .node-handle-band`);
+      for(let k = 0; k < 25 && !(band() && +getComputedStyle(band()).opacity > 0); k++) await wait(20);
+      out.portPicked = band() ? getComputedStyle(band()).opacity : '';
       deselect(); await wait(30);
 
       /* A character's card and its line at the rim's weight. */
@@ -9622,4 +9626,68 @@
     });
     check('two lines that cross get exactly one arch between them, the level one where it has room, else the upright one over the head',
           out.every(s => /=ho[13]:1$/.test(s)) && out[0].endsWith('ho1:1') && out[3].endsWith('ho3:1'), JSON.stringify(out));
+  });
+  await scenario("a wavy line crests outward on each sharp turn, and an open head's ends are cut square unless its line rounds, and a merge's and a lit one lie on it", async () => {
+    const out = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      applyEdit(() => {
+        workingNodes.push(['wc1', 'From', null, null, null, null, {pos: [53000, 53000]}],
+                          ['wc2', 'To', 'wc1', null, null, null, {pos: [53200, 53140]}],
+                          ['wc3', 'From', null, null, null, null, {pos: [53400, 53000]}],
+                          ['wc4', 'To', 'wc3', null, null, null, {pos: [53400, 53140]}],
+                          ['wc5', 'From', null, null, null, null, {pos: [53600, 53000]}],
+                          ['wc6', 'To', 'wc5', null, null, null, {pos: [53600, 53140]}]);
+        refill(EDGE_STYLES, EDGE_STYLES.concat([{from: 'wc1', to: 'wc2', sinusoid: true}, {from: 'wc3', to: 'wc4', openOut: true},
+                                   {from: 'wc5', to: 'wc6', openOut: true, square: false}]));
+      });
+      rebuildChart(); await wait(150);
+      const route = [...drawnRoutes.entries()].find(([k]) => /wc1/.test(k) && /wc2/.test(k))[1];
+      const pts = mergeCollinear(route.pts || route);
+      const wave = wavyPoints(pts, 0, 0, false, 0);
+      // At each turn the drawn line stands off it on the outer side, at the wave's height.
+      const crests = [];
+      for(let i = 1; i < pts.length - 1; i++){
+        const a = pts[i - 1], c = pts[i], b = pts[i + 1];
+        const cross = (c.x - a.x) * (b.y - c.y) - (c.y - a.y) * (b.x - c.x);
+        const near = wave.reduce((m, q) => Math.hypot(q.bx - c.x, q.by - c.y) < Math.hypot(m.bx - c.x, m.by - c.y) ? q : m);
+        const ox = near.x - near.bx, oy = near.y - near.by;
+        // The outer side: away from the turn's inside, which is toward a + b.
+        const inx = (a.x + b.x) / 2 - c.x, iny = (a.y + b.y) / 2 - c.y;
+        crests.push({out: ox * inx + oy * iny < 0, h: +Math.hypot(ox, oy).toFixed(2), turn: Math.sign(cross)});
+      }
+      const caps = ['wc4', 'wc6'].map(id => getComputedStyle(document.querySelector(`.edge-arrow[data-to="${id}"] > path`)).strokeLinecap);
+      return {turns: pts.length - 2, crests, caps};
+    });
+    check('a wavy line crests outward on each sharp turn, at the wave\'s height',
+          out.turns >= 1 && out.crests.every(c => c.out && c.h > 0.8), JSON.stringify(out));
+    check('an open head\'s ends are cut square, and round only on a line set to round its corners',
+          out.caps[0] === 'butt' && out.caps[1] === 'round', JSON.stringify(out.caps));
+    const open = await page.evaluate(async ()=>{
+      const wait = ms=> new Promise(r=> setTimeout(r, ms));
+      applyEdit(()=>{
+        workingNodes = [['oa','A',null,null,null,null,{pos:[-60,-100],colors:['#c23b22']}],
+                        ['ob','B',null,null,null,null,{pos:[60,-100],colors:['#2f6fb5']}],
+                        ['om','M',['oa','ob'],null,null,null,{merge:true, pos:[0,60]}],
+                        ['oc','C',null,null,null,null,{pos:[250,60]}], ['od','D','oc',null,null,null,{pos:[420,60]}]];
+        refill(EDGE_STYLES, [{from:'', to:'om', openOut:true}, {from:'oc', to:'od', gradient:['#e53935','#1e88e5'], openOut:true}]);
+      });
+      rebuildChart(); await wait(300);
+      const o = {};
+      const head = document.querySelector('.edge-arrow.edge-open[data-to="om"]');
+      const tip = head.getAttribute('data-tip').split(',').map(Number);
+      const d = document.querySelector('.amalgam-out[data-to="om"]').getAttribute('d');
+      const end = d.match(/-?[\d.]+,-?[\d.]+/g).pop().split(',').map(Number);
+      o.reach = +Math.hypot(end[0] - tip[0], end[1] - tip[1]).toFixed(2);
+      openEdgeStylePopover('oc', 'od'); await wait(300);
+      const grip = document.querySelector('#bendLayer .bend-end.end-open[data-end="to"] .bend-end-mark');
+      const corners = (grip && grip.getAttribute('d').match(/-?[\d.]+,-?[\d.]+/g) || []).slice(0, 3).map(s=> s.split(',').map(Number));
+      o.onHead = corners.length === 3 && corners.every((c, k)=> Math.hypot(c[0] - OPEN_TRIANGLE[[1,0,2][k]][0], c[1] - OPEN_TRIANGLE[[1,0,2][k]][1]) < 0.02);
+      o.lineInside = !!grip && /M[^M]+M/.test(grip.getAttribute('d'));
+      closeEdgePopover();
+      return o;
+    });
+    check('a merge\'s own open head takes its line into the point, as any connector\'s does',
+          open.reach <= 2.2, JSON.stringify(open));
+    check('…and an open end, lit as its grip, lies on the head itself and the line in it',
+          open.onHead && open.lineInside, JSON.stringify(open));
   });

@@ -122,7 +122,7 @@ const STYLE_BAR_END_BAR = {none: 'Nothing where it joins the bar',
    choice, the rest unfolding under it. */
 const STYLE_BAR_MENUS = {
   align: 'Text alignment', border: 'Border', borderW: 'Border weight', edgeW: 'Line weight', hatch: 'Hatching', decor: 'Scenery', decorLocal: 'Scenery', edgeLine: 'Line',
-  leader: 'Leader line', endIn: 'The start', endOut: 'The end', mathOp: 'The sign'
+  leader: 'Leader line', endIn: 'The start', endOut: 'The end', mathOp: 'The sign', mathFace: 'The face'
 };
 const MATH_OP_PICKS = ['+', '−', '×', '÷', '^', '%'];
 const MATH_OP_TITLES = {'+': 'Add', '−': 'Take away', '×': 'Multiply', '÷': 'Divide', '^': 'Raise to the power', '%': 'The remainder'};
@@ -226,6 +226,9 @@ const styleBar = (()=>{
   group('leaderForm', STYLE_BAR_LEADER_FORM);
   group('noteSide', STYLE_BAR_NOTE_SIDE);
   group('mathOp', MATH_OP_PICKS.map(v=> [v, strokeLabel(v), MATH_OP_TITLES[v]]));
+  /* A number's or a sum's face; its choices are the chart's faces, listed as
+     the bar opens on one (syncMathFaces). */
+  group('mathFace', []);
   group('noteAlong', STYLE_BAR_NOTE_ALONG);
   /* A colour on the bar is a square (squareForHexInput); typing is one undo
      step. */

@@ -1149,6 +1149,8 @@ const drawOne = (n)=>{
         need = hi;
       }
       H = kept || Math.max(need, T.h / 2);
+      // Never smaller than it stands on an unsized card: the box grows instead.
+      const least = picHeld ? null : narrow(picFor(leastW));
       grown = narrow(picFor(W));
       for(let k = 0; k < 16 && !kept; k++){
         let g = narrow(picFor(W));
@@ -1157,6 +1159,7 @@ const drawOne = (n)=>{
         if(Hn < need){
           const by = Math.max(picHeld ? CARD_IMG_MINH : 1, T.h - need + sink) / g.h;
           if(by < 1) g = {w: round2(g.w * by), h: round2(g.h * by)};
+          if(least && g.h < least.h) g = least;
           Hn = need;
         }
         grown = g;

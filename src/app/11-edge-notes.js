@@ -639,8 +639,12 @@ function drawEdgeNote(text, pts, pos, from, to, at, paint, bg){
   if(sign){
     /* Laid out in the chart's own units, so a gradient across the square
        reads the same on the sign as on its frame. */
-    signPath = el('path', {class: 'edge-note-sign', d: placedStrokes(sign[1], k, x - sign[0] * k / 2, y - 5 * k),
-                           fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
+    /* A sum written in the seven-segment face has its sign in segments too. */
+    const seg = sum.font && sum.font === mathFaceKey() && SEGMENT_SIGNS[mathOpOf(text)];
+    signPath = seg
+      ? el('path', {class: 'edge-note-sign segment-sign', d: placedStrokes(seg, k, x - sign[0] * k / 2, y - 5 * k), stroke: 'none'}, g)
+      : el('path', {class: 'edge-note-sign', d: placedStrokes(sign[1], k, x - sign[0] * k / 2, y - 5 * k),
+                    fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
     t.remove();
   } else renderNodeText(t, text, y, x, maxChars, EDGE_NOTE_LINE_H, EDGE_NOTE_FS / NODE_FS,
                  {fontSize: EDGE_NOTE_FS, family: EDGE_NOTE_FAMILY}, fit);
@@ -668,7 +672,8 @@ function drawEdgeNote(text, pts, pos, from, to, at, paint, bg){
       if(noteStyle.noteFrame) plate.style.stroke = ink;
       paint = ink;
     }
-    if(signPath) signPath.style.stroke = paint || 'currentColor';
+    if(signPath && signPath.classList.contains('segment-sign')) signPath.style.fill = paint || 'currentColor';
+    else if(signPath) signPath.style.stroke = paint || 'currentColor';
   }
   /* Rounded no more than its inset (see inkCornerR). */
   if(!noteStyle.noteSquare) plate.setAttribute('rx', inset.toFixed(2));
