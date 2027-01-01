@@ -6,6 +6,10 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.47.11 — "On the record" (2027-01-01)
+
+- Every heavy gesture and edit is measured on a chart of 400 entries by what it makes the program do (the functions it calls, what it writes into the page, what the browser styles again), and a change that makes any of them do more than the record is refused until it is recorded.
+
 ## 0.47.10 — "Quick in the hand" (2027-01-01)
 
 - Carried with a mouse, the lines of the carried entries are drawn in every frame at the pace they had before: the lines the carried entries pass over, and the search for a way round where no usual shape is clear, wait for the drop, which routes every line again.
