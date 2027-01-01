@@ -3,9 +3,12 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.47.10';
+const APP_VERSION = '0.47.11';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.47.11', date:'2027-01-01', title:'On the record', notes:[
+'Every heavy gesture and edit is measured on a chart of 400 entries by what it makes the program do (the functions it calls, what it writes into the page, what the browser styles again), and a change that makes any of them do more than the record is refused until it is recorded.',
+]},
   {v:'0.47.10', date:'2027-01-01', title:'Quick in the hand', notes:[
 'Carried with a mouse, the lines of the carried entries are drawn in every frame at the pace they had before: the lines the carried entries pass over, and the search for a way round where no usual shape is clear, wait for the drop, which routes every line again.',
 'On a touch screen, a box drawn by a held press on open paper puts out the glow of what is picked while the finger pulls it, as the selection frame does, and the #fps meter counts its frames.',

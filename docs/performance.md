@@ -767,3 +767,36 @@ Same bench as above, frames in which the carried entry moved, for 3 s:
 | --- | --- | --- | --- |
 | 20 entries | 9.7 /s (33 ms) | 13.0 /s (20 ms) | 12.3 /s |
 | 100 entries | 6.3 /s (55 ms) | 8.0 /s (34 ms) | 8.0 /s |
+
+## What each gesture and edit makes the program do
+
+`tools/perf.js`, 1 January 2027: a chart of 400 entries (lineages that
+merge, tags, notes, lines of several looks), Chromium at 1400×900, the
+view at 0.55 so entries are drawn as themselves. Per step of each
+scenario, each step waited for its frame:
+
+| scenario | calls | changes | styled |
+| --- | --- | --- | --- |
+| pan the view | 49 | 4 | 2 |
+| zoom with the wheel | 37 | 4 | 3 |
+| carry 1 with a mouse | 386 363 | 3 380 | 2 677 |
+| carry 20 with a mouse | 432 933 | 3 498 | 2 792 |
+| carry 100 with a mouse | 609 991 | 3 970 | 3 003 |
+| drop 20 carried | 3 746 927 | 15 851 | 3 600 |
+| pick one entry | 8 319 | 351 | 1 048 |
+| add one to 100 picked | 5 919 | 77 | 136 |
+| recolour an entry | 1 095 223 | 13 386 | 3 909 |
+| undo an edit | 831 807 | 6 304 | 3 281 |
+| rebuild the whole chart | 1 069 172 | 13 146 | 3 270 |
+
+Calls are every call of a page function, from V8's precise coverage;
+changes are what a MutationObserver sees; styled is the elements the
+trace's style passes gave a style. Run twice, every count came out the
+same to the unit.
+
+What it says: a frame that carries one entry calls 386 thousand functions
+and writes 3 380 things into the document, a third of what a whole
+rebuild does, because every frame walks every line of the chart. Carrying
+a hundred costs little more than carrying one. That walk, not the size of
+what moved, is what the next steps take away, and this record is how
+each of them shows it did.

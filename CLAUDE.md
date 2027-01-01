@@ -155,6 +155,7 @@ python3 tools/bake.py --check    # ~seconds, the copies readers are shown (Pillo
 node tests/regression.js         # ~6 minutes, against dist
 node tests/regression.js src     # ~6 minutes, against src
 node tests/snapshots.js          # ~10s, the look, by the pixel
+node tools/perf.js               # ~30s, the work each gesture and edit does
 ```
 
 `tests/snapshots.js` draws `tests/snapshots/reference.json` with its text
@@ -171,6 +172,15 @@ The suite draws `tests/fixtures/chart.json` (pictures in
 it serves, so a Save on the site, or a fork with a chart of its own, never
 turns a check red. A check that wants the real chart's contents reads the
 fixture; the fixture changes only in a commit that means it to.
+
+`tools/perf.js` plays the heavy gestures and edits on a chart of 400
+entries and counts, per step, the page's function calls (V8's precise
+coverage), what it changed in the document and the elements the browser
+styled again; they do not depend on the machine, so `tests/perf.json`
+holds them both ways, like the weight: more than 5% over (15% for
+styling, which an opening drawer's transition moves) is red, and so is
+less until `--record` writes it. Its milliseconds are counted with the
+counting on and are only for comparing two runs.
 
 `dist` and `src` load the same program by different paths. A green run on one
 says nothing about the other; run both.
