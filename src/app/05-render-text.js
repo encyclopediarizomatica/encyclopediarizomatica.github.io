@@ -330,6 +330,7 @@ function fontsLanded(){
   noteAlongCache.clear();
   /* The block cache too, cleared here together. */
   blockCache.clear();
+  drawEpoch++;
   if(nodes && nodes.size) rebuildChart();
 }
 /* Whether a cached width would now differ: `ready` and `loadingdone` also fire

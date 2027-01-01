@@ -305,7 +305,8 @@ function keepEdgeDrawings(pass){
   touchedEdgeDrawings.clear();
   watchEdgeDrawings(true);
 }
-function redrawEdges(){
+function redrawEdges(){ return withStyleIndex(drawEdgesNow); }
+function drawEdgesNow(){
   // Drawn where the entries stand, so not inside layers a carry has moved.
   if(carryPlateNow) dropCarryPlate();
   /* The connectors this pass draws without the bends they were given;
