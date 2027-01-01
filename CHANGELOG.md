@@ -6,6 +6,10 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.47.13 — "Left as they stand" (2027-01-01)
+
+- A frame of a carry writes into the page only what moved: the lines it leaves stay as they are, their stepping back, their hops and their place in the order included, and the clips under arrowheads and the gradients of the lines are kept from frame to frame rather than made again. Carrying one entry on a chart of 400 changes 53 things a frame rather than 3 380.
+
 ## 0.47.12 — "Kept by its inputs" (2027-01-01)
 
 - An edit redraws only the entries it changed and those that wear their colours, rather than drawing every entry to see which came out the same: recolouring one entry on a chart of 400 writes half as much into the page.

@@ -1,7 +1,7 @@
 {
   "$comment": "What a reader downloads, gzipped, in bytes, and every change of it with why. Read and written by tools/weight.py; held by tests/build_guard.py both ways (see tools/weight.py).",
-  "reader": 234057,
-  "page": 21532,
+  "reader": 234764,
+  "page": 21531,
   "ledger": [
     {
       "date": "2026-11-21",
@@ -353,6 +353,13 @@
       "page": 21532,
       "why": "0.47.12 (plan step, 2027-01-01): a whole pass keeps each entry whose inputs are unchanged (inputKeysOf, entryWorldKey, keyHash) and connector looks are found by their ends while connectors are drawn (withStyleIndex)",
       "notLazy": "every reader's page draws the chart through renderNodes and redrawEdges (13-render-nodes, 14-edges-draw, 01-store), so the keys and the index are what its drawing runs"
+    },
+    {
+      "date": "2027-01-01",
+      "version": "0.47.13",
+      "reader": 234764,
+      "page": 21531,
+      "why": "0.47.13 (plan step, 2027-01-01): a carry's frame leaves kept lines, their hops, defs and arrowhead clips as they stand (withPickState, unhopKept, settleCarriedDefs, freeDefId, headClips, hopsOverTheirLines in memory)"
     }
   ]
 }
