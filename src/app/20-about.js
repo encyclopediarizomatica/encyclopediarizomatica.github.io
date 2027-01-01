@@ -3,9 +3,13 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.47.9';
+const APP_VERSION = '0.47.10';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.47.10', date:'2027-01-01', title:'Quick in the hand', notes:[
+'Carried with a mouse, the lines of the carried entries are drawn in every frame at the pace they had before: the lines the carried entries pass over, and the search for a way round where no usual shape is clear, wait for the drop, which routes every line again.',
+'On a touch screen, a box drawn by a held press on open paper puts out the glow of what is picked while the finger pulls it, as the selection frame does, and the #fps meter counts its frames.',
+]},
   {v:'0.47.9', date:'2026-12-31', title:'In its own hand', notes:[
 'A number and a sum are written in the chart\'s seven-segment face when it has one named Segment7, and the signs between them are drawn in segments to match. A result\'s face can be changed on the style bar; its number is still the sum\'s.',
 'The pencil brings out a third bar under the toolbar, half its height, and takes it back when it is put down. On it are how heavy it writes, which was on the pencil pressed again, and how: a pencil, a pen\'s slanted nib, a see-through marker or a spray of dots.',

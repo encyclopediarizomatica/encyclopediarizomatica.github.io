@@ -1576,3 +1576,64 @@
       out.mouse.every(s => !s.atOnce && s.drawn !== null && s.drawn === s.lines), JSON.stringify(out.mouse));
     check('…by touch it moves at once, its lines following', out.touch.every(s => s.atOnce), JSON.stringify(out.touch));
   });
+  await scenario('a mouse carry leaves the lines it passes over as they were until the drop, which routes them again', async () => {
+    const out = await page.evaluate(async () => {
+      const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+      applyEdit(() => {
+        workingNodes.push(['qa', 'Left', null, null, null, null, {pos: [71000, 71000]}],
+                          ['qb', 'Right', 'qa', null, null, null, {pos: [71600, 71000]}],
+                          ['qc', 'Passer', null, null, null, null, {pos: [71300, 71400]}]);
+      });
+      rebuildChart(); vs = 1; vx = -71000 + 200; vy = -71000 + 200; applyTransform(); await frame(); await frame();
+      const line = () => document.querySelector('path.edge[data-from="qa"][data-to="qb"]').getAttribute('d');
+      const before = line();
+      const g = document.querySelector('.node[data-id="qc"]'), r = g.getBoundingClientRect();
+      const x = r.x + r.width / 2, y = r.y + r.height / 2;
+      const n = nodes.get('qc'), a = nodes.get('qa');
+      const searched = {n: 0}, search = latticeRoute;
+      latticeRoute = (...args) => { searched.n++; return search(...args); };
+      g.dispatchEvent(new MouseEvent('mousedown', {bubbles: true, button: 0, clientX: x, clientY: y}));
+      const dy = (a.y + a.h / 2) - (n.y + n.h / 2);
+      for(let k = 1; k <= 6; k++){
+        window.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: x, clientY: y + dy * k / 6}));
+        await frame();
+      }
+      await frame(); await frame();
+      const during = line(), searchedDuring = searched.n;
+      window.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
+      await frame(); await frame();
+      latticeRoute = search;
+      const after = line();
+      const c = nodes.get('qc');
+      return {kept: during === before, rerouted: after !== before, searchedDuring, over: Math.abs((c.y + c.h / 2) - (a.y + a.h / 2)) < 30};
+    });
+    check('carried with a mouse over a line, the line keeps its route and the router does not search while the hand moves',
+      out.over && out.kept && out.searchedDuring === 0, JSON.stringify(out));
+    check('…and the drop routes it round the entry now in its way', out.rerouted, JSON.stringify(out));
+  });
+
+  await scenario("a box drawn by a held press puts out the glow of what is picked until it lets go", async () => {
+    const at = await page.evaluate(() => {
+      document.body.classList.add('touch-input');
+      location.hash = 'fps';
+      fitToView(20);
+      setSelection([...nodes.keys()], [...nodes.keys()][0]);
+      const r = document.getElementById('canvas').getBoundingClientRect(), f = svg.getBoundingClientRect();
+      const x = Math.max(f.left + 4, r.left - 10), y = Math.max(f.top + 4, r.top - 10);
+      return {x, y, w: (r.left + r.width / 2) - x, h: (r.top + r.height / 2) - y};
+    });
+    const lit = () => page.evaluate(() => [...document.querySelectorAll('#viewport *')].filter(e => /drop-shadow|sel-halo/.test(getComputedStyle(e).filter)).length);
+    let before = 0;
+    for(let i = 0; i < 20 && !before; i++){ await page.waitForTimeout(100); before = await lit(); }
+    await page.keyboard.down('Shift');
+    await page.mouse.move(at.x, at.y); await page.mouse.down();
+    for(let i = 1; i <= 6; i++){ await page.mouse.move(at.x + i * at.w / 6, at.y + i * at.h / 6); await page.waitForTimeout(30); }
+    const during = await page.evaluate(() => ({moving: document.body.classList.contains('area-moving'), box: !!marqueeState,
+      meter: (document.querySelector('.carry-meter') || {}).textContent || ''}));
+    const duringLit = await lit();
+    await page.mouse.up(); await page.keyboard.up('Shift'); await page.waitForTimeout(200);
+    const after = {moving: await page.evaluate(() => document.body.classList.contains('area-moving')), lit: await lit()};
+    await page.evaluate(() => { deselect(); location.hash = ''; document.body.classList.remove('touch-input'); });
+    check('while a held press draws the box, nothing picked glows, and the meter counts its frames', before > 0 && during.box && during.moving && duringLit === 0 && /^frame: \d+ fps/.test(during.meter), JSON.stringify([before, during, duringLit]));
+    check('…and the glow is back once it lets go', !after.moving && after.lit > 0, JSON.stringify(after));
+  });

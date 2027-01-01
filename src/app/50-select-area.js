@@ -158,15 +158,15 @@ function areaDown(ev){
   drawArea();
 }
 /* While a finger pulls the frame the glow is out (markViewMoving,
-   markCarryMoving). */
-function markAreaMoving(h){
+   markCarryMoving); so it is for the box a held press draws. */
+function markAreaMoving(h, going = ()=> areaHand === h){
   const b = document.body;
   if(!h || !b.classList.contains('touch-input')) return;
   b.classList.add('area-moving');
-  carryMeterStart(h, 'frame', ()=> areaHand === h);
+  carryMeterStart(h, 'frame', going);
   const watch = ()=>{
-    if(areaHand === h){ requestAnimationFrame(watch); return; }
-    if(!areaHand) b.classList.remove('area-moving');
+    if(going()){ requestAnimationFrame(watch); return; }
+    if(!areaHand && !marqueeState) b.classList.remove('area-moving');
   };
   requestAnimationFrame(watch);
 }

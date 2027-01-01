@@ -365,8 +365,8 @@ function orthPointsAvoiding(p1, p2, excludeIds, lane, curve){
   /* A middle that runs through another entry gives way to the usual shapes. */
   if(!bestClear && hold) consider(joinCandidates(s1Plain, s2, lanes, barKey ? routeBars.get(barKey) : null, null));
   // The search runs only when no stock shape clears, against the full obstacle
-  // set.
-  if(!bestClear){
+  // set; not in a frame of a quick carry, whose drop routes every line again.
+  if(!bestClear && !(dragRouteHold && dragRouteHold.quick)){
     const routed = latticeRoute(s1, s2, midObstacles, SIDE_NORMAL[p2.side]);
     if(routed){
       const pts = tidyPoints([p1, ...routed, p2]);
