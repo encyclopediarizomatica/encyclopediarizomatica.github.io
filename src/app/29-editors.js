@@ -277,6 +277,7 @@ function setEdgeStyleOverride(from, to, style){
   } else {
     EDGE_STYLES.push({from,to,...style});
   }
+  if(edgeStyleIndex) indexStyles();
 }
 // Positions the (already-visible) popover near the click that opened it,
 // clamped so it never runs off the edge of the chart area.

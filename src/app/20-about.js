@@ -3,9 +3,13 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.47.11';
+const APP_VERSION = '0.47.12';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.47.12', date:'2027-01-01', title:'Kept by its inputs', notes:[
+'An edit redraws only the entries it changed and those that wear their colours, rather than drawing every entry to see which came out the same: recolouring one entry on a chart of 400 writes half as much into the page.',
+'While connectors are drawn, their looks are found by their two ends at once rather than by reading the list through for each, which takes away half of what a frame of a carry calls.',
+]},
   {v:'0.47.11', date:'2027-01-01', title:'On the record', notes:[
 'Every heavy gesture and edit is measured on a chart of 400 entries by what it makes the program do (the functions it calls, what it writes into the page, what the browser styles again), and a change that makes any of them do more than the record is refused until it is recorded.',
 ]},

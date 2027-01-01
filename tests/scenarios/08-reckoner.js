@@ -112,7 +112,7 @@
          phone's can, the field still lies on the drawing's letters. */
       const realMeasure = measureText;
       measureText = function(t, o){ return realMeasure(t, o) * 1.012; };
-      measureCache.clear(); blockCache.clear(); routeLast = null;
+      measureCache.clear(); blockCache.clear(); drawEpoch++; routeLast = null;
       applyEdit(()=> workingNodes.push(['skA', '{{u:solid|Beast Wars: [[Up|a reading]]rising фыву and more}}', null, null, null, null, {pos:[X, Y + 800]}]));
       rebuildChart();
       const k = nodes.get('skA'), r2 = svg.getBoundingClientRect();
@@ -148,7 +148,7 @@
       out.unstretched = +worst(typedAt()).toFixed(2);
       stretch.textContent = keptStretch; seat.textContent = keptSeat;
       closeNodeEditor(false);
-      measureText = realMeasure; measureCache.clear(); blockCache.clear(); routeLast = null;
+      measureText = realMeasure; measureCache.clear(); blockCache.clear(); drawEpoch++; routeLast = null;
       /* …and where the two agree, it stays where it was. */
       rebuildChart(); drawn = drawnAt(); openNodeEditor('skA'); await wait(200);
       out.agreeWorst = +worst(typedAt()).toFixed(2);

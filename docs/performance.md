@@ -800,3 +800,26 @@ rebuild does, because every frame walks every line of the chart. Carrying
 a hundred costs little more than carrying one. That walk, not the size of
 what moved, is what the next steps take away, and this record is how
 each of them shows it did.
+
+### Entries kept by their inputs, connector looks by their ends (0.47.12)
+
+The same stand, after a whole pass learned to keep the entries whose
+inputs had not changed (their own record, what feeds them, what they lead
+to, the rest of the chart and the view), and connector looks were found
+by their two ends rather than by reading the list through for each:
+
+| scenario | calls | changes | styled |
+| --- | --- | --- | --- |
+| carry 1 with a mouse | 206 264 | 3 380 | 2 677 |
+| carry 20 with a mouse | 248 367 | 3 498 | 2 792 |
+| carry 100 with a mouse | 419 377 | 3 970 | 3 003 |
+| drop 20 carried | 2 987 981 | 15 851 | 3 600 |
+| recolour an entry | 446 973 | 6 617 | 3 909 |
+| undo an edit | 470 090 | 6 341 | 3 281 |
+| rebuild the whole chart | 416 817 | 6 270 | 3 270 |
+
+The look lookups were half of every frame of a carry: "a Map for
+`edgeStyleFor`" had stood among the things measured not worth doing, by
+time on a small chart; counted on 400 entries it was 180 thousand calls a
+frame. What is left in a carry's frame is the walk over every line
+(`redrawEdges`), which the next step takes away.

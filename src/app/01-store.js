@@ -309,8 +309,27 @@ const DEFAULT_EDGE_STYLE = { routing: 'orthogonal', dash: 'solid', arrow: true, 
                              fromRing: 0, toRing: 0, fromPort: null, toPort: null, gradient: null, square: true,
                              noteFrame: true, noteSquare: true, noteAlong: false,
                              noteAlongFrame: false };
+/* Connector styles by their two ends, for the length of one drawing
+   (withStyleIndex), in which nothing changes them; outside it, the list. */
+let edgeStyleIndex = null;
+function withStyleIndex(fn){
+  if(edgeStyleIndex) return fn();
+  indexStyles();
+  try{ return fn(); } finally { edgeStyleIndex = null; }
+}
+/* Made again by what changes the list while a drawing reads it: a remark
+   keeps its place on its leg as it is drawn (setEdgeStyleOverride). */
+function indexStyles(){
+  edgeStyleIndex = new Map();
+  for(const s of EDGE_STYLES){ const k = s.from + '\u0000' + s.to; if(!edgeStyleIndex.has(k)) edgeStyleIndex.set(k, s); }
+}
 function edgeStyleFor(from, to){
-  const o = EDGE_STYLES.find(s=>s.from===from && s.to===to);
+  let o;
+  if(edgeStyleIndex){
+    o = edgeStyleIndex.get(from + '\u0000' + to);
+    if(window.RIZOMATICA_VERIFY_KEPT && o !== EDGE_STYLES.find(s=>s.from===from && s.to===to) && typeof keptMisses !== 'undefined')
+      keptMisses.push('style ' + from + '→' + to);
+  } else o = EDGE_STYLES.find(s=>s.from===from && s.to===to);
   if(!o) return DEFAULT_EDGE_STYLE;
   return {
     routing: o.routing || DEFAULT_EDGE_STYLE.routing,

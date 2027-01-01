@@ -24,6 +24,7 @@
  *     node tools/perf.js            run, compare with tests/perf.json
  *     node tools/perf.js --record   write what it measured as the record
  *     node tools/perf.js --only=carry  some of it
+ *     node tools/perf.js --only=carry --why   and the functions called most in it
  */
 'use strict';
 const fs = require('fs');
@@ -41,6 +42,7 @@ const BUDGET_SLACK = {calls: 0.05, changes: 0.05, styled: 0.15};
 const args = process.argv.slice(2);
 const only = (args.find(a => a.startsWith('--only=')) || '').slice(7);
 const recording = args.includes('--record');
+const why = args.includes('--why');
 
 /* Lineages of ten side by side; every eighth entry merges its lineage and the
    next; tags, second lines, colours, borders, and lines of several looks. */
@@ -110,10 +112,29 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const n = nodes.get(id), o = svg.getBoundingClientRect();
     return {x: o.left + vx + (n.x + n.w / 2) * vs, y: o.top + vy + (n.y + n.h / 2) * vs};
   }, id);
+  let byName = null;
   const calls = async () => {
     const {result} = await cdp.send('Profiler.takePreciseCoverage');
     let k = 0;
-    for(const s of result) if(/rizomatica\.html/.test(s.url)) for(const f of s.functions) k += f.ranges[0].count;
+    byName = new Map();
+    for(const s of result) if(/rizomatica\.html/.test(s.url)){
+      // An arrow function is told by the named function it is written in.
+      const named = s.functions.filter(f => f.functionName).map(f => f.ranges[0]);
+      const names = s.functions.filter(f => f.functionName).map(f => f.functionName);
+      for(const f of s.functions){
+        const c = f.ranges[0].count;
+        k += c;
+        if(!c || !why) continue;
+        let name = f.functionName;
+        if(!name){
+          const r = f.ranges[0];
+          let best = -1;
+          named.forEach((q, i) => { if(q.startOffset <= r.startOffset && q.endOffset >= r.endOffset && (best < 0 || q.endOffset - q.startOffset < named[best].endOffset - named[best].startOffset)) best = i; });
+          name = best < 0 ? '(top level)' : '… in ' + names[best];
+        }
+        byName.set(name, (byName.get(name) || 0) + c);
+      }
+    }
     return k;
   };
   async function styledDuring(fn){
@@ -157,6 +178,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const row = {name, calls: Math.round(await calls() / steps),
                  changes: Math.round((await page.evaluate(() => window.__changes) - c0) / steps),
                  styled: Math.round(styled / steps), ms: Math.round(ms / steps)};
+    if(why) row.most = [...byName].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([f, c]) => [f, Math.round(c / steps)]);
     if(after) await after(s);
     await frame(); await sleep(150);
     return row;
@@ -235,6 +257,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     };
     console.log(`  ${r.name.padEnd(w)}  ${(r.calls + mark('calls')).padStart(8)} ${(r.changes + mark('changes')).padStart(8)} ` +
                 `${(r.styled + mark('styled')).padStart(8)} ${String(r.ms).padStart(6)}`);
+    if(r.most) r.most.forEach(([f, c]) => console.log(`      ${String(c).padStart(9)}  ${f}`));
   }
   if(recording){
     rows.forEach(r => { record.scenarios[r.name] = {calls: r.calls, changes: r.changes, styled: r.styled, ms: r.ms}; });

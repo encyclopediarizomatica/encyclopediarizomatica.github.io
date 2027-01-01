@@ -641,7 +641,14 @@ What they decided, which is what a change has to know:
   A connector drawn as it was keeps its drawing too (`keepEdgeDrawings`,
   `14-edges-draw.js`); a test that wants a fresh pass sets
   `drawnEdges = new Map()`.
-- **Not worth doing, measured:** a Map for `edgeStyleFor`; the A\* lattice's
+- **A whole pass keeps what it would draw the same**: each entry is keyed
+  by itself, its inputs upstream and what it leads to (`inputKeysOf`), and
+  the pass by the rest of the chart and the view (`entryWorldKey`); what
+  the page learns later of a picture or a face moves `drawEpoch`.
+- **Connector looks are found by their ends** while connectors are drawn
+  (`withStyleIndex`); what changes the list inside a drawing calls
+  `indexStyles`. In the suite every lookup is checked against the list.
+- **Not worth doing, measured:** the A\* lattice's
   obstacle fill (`latticeRoute` is not called on an ordinary chart);
   `applyVisibility` as a second pass; a two-phase render; incremental
   rendering of connectors; preloading pictures; batching `inkBoxOf`;

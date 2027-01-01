@@ -6,6 +6,11 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.47.12 — "Kept by its inputs" (2027-01-01)
+
+- An edit redraws only the entries it changed and those that wear their colours, rather than drawing every entry to see which came out the same: recolouring one entry on a chart of 400 writes half as much into the page.
+- While connectors are drawn, their looks are found by their two ends at once rather than by reading the list through for each, which takes away half of what a frame of a carry calls.
+
 ## 0.47.11 — "On the record" (2027-01-01)
 
 - Every heavy gesture and edit is measured on a chart of 400 entries by what it makes the program do (the functions it calls, what it writes into the page, what the browser styles again), and a change that makes any of them do more than the record is refused until it is recorded.

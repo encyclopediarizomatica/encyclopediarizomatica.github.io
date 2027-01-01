@@ -1,7 +1,7 @@
 {
   "$comment": "What a reader downloads, gzipped, in bytes, and every change of it with why. Read and written by tools/weight.py; held by tests/build_guard.py both ways (see tools/weight.py).",
-  "reader": 232729,
-  "page": 21531,
+  "reader": 234057,
+  "page": 21532,
   "ledger": [
     {
       "date": "2026-11-21",
@@ -345,6 +345,14 @@
       "page": 21531,
       "why": "0.47.9 (list, 2026-12-31): a sum in the chart's seven-segment face with its signs in segments, and pencil strokes kept as a pen, a marker or a spray",
       "notLazy": "every reader draws a sum's face and signs (02-model, 11-edge-notes, 01-store) and the chart's pencilled strokes in their styles (44-ink)"
+    },
+    {
+      "date": "2027-01-01",
+      "version": "0.47.12",
+      "reader": 234057,
+      "page": 21532,
+      "why": "0.47.12 (plan step, 2027-01-01): a whole pass keeps each entry whose inputs are unchanged (inputKeysOf, entryWorldKey, keyHash) and connector looks are found by their ends while connectors are drawn (withStyleIndex)",
+      "notLazy": "every reader's page draws the chart through renderNodes and redrawEdges (13-render-nodes, 14-edges-draw, 01-store), so the keys and the index are what its drawing runs"
     }
   ]
 }
