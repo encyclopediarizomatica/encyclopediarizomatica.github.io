@@ -12,6 +12,11 @@ Releases before 0.9.0 were not numbered.
 - On a phone the pencil's bar brings the top bar back, and a swipe no longer folds them while it is out.
 - A figure cut to its picture and sized by hand grows with the words typed into it, as an unsized one does, rather than letting them run past its outline.
 
+## 0.47.10 — "Quick in the hand" (2027-01-01)
+
+- Carried with a mouse, the lines of the carried entries are drawn in every frame at the pace they had before: the lines the carried entries pass over, and the search for a way round where no usual shape is clear, wait for the drop, which routes every line again.
+- On a touch screen, a box drawn by a held press on open paper puts out the glow of what is picked while the finger pulls it, as the selection frame does, and the #fps meter counts its frames.
+
 ## 0.47.9 — "In its own hand" (2026-12-31)
 
 - A number and a sum are written in the chart's seven-segment face when it has one named Segment7, and the signs between them are drawn in segments to match. A result's face can be changed on the style bar; its number is still the sum's.
