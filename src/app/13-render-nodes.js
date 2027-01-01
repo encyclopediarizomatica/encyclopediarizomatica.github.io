@@ -1137,7 +1137,8 @@ const drawOne = (n)=>{
          need and the picture, never larger than its own size, takes the rest. */
       const T = turned ? {w: handSize.h, h: handSize.w} : handSize;
       const words = Math.max(GRID, cardHeadH + cardMedH + cardBodyH);
-      W = T.w;
+      // Never narrower than its words: typing widens a box sized by hand.
+      W = Math.max(T.w, leastW);
       const narrow = (g)=> g.w > W ? {w: W, h: round2(g.h * W / g.w)} : g;
       /* A template keeps its proportion: its width says its height, and the
          picture stands on it at its own size. */
@@ -1145,6 +1146,8 @@ const drawOne = (n)=>{
       let need = kept || words;
       if(cardFig && !kept){
         let lo = GRID, hi = Math.max(GRID, T.h);
+        // …nor lower: the search reaches past the hand's height when the words do.
+        while(figureInnerOf(cardFig, W, hi).h < words && hi < 1e5) hi *= 2;
         for(let k = 0; k < 20; k++){ const m = (lo + hi) / 2; if(figureInnerOf(cardFig, W, m).h >= words) hi = m; else lo = m; }
         need = hi;
       }

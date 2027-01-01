@@ -386,20 +386,27 @@
 
 
   await scenario("hands-on: the pencil's own bar, an overview sized by its corner, a menu that leaves as it came, lists of the page's own", async () => {
+    const canvasTop = () => page.evaluate(() => svg.getBoundingClientRect().top);
+    const topBefore = await canvasTop();
     await page.locator('#inkPen').click();
     const out = await page.evaluate(() => { const b = document.getElementById('inkBar'); return b.classList.contains('open') && getComputedStyle(b).animationName; });
     const opened = await until(() => { const b = document.getElementById('inkBar').getBoundingClientRect(), t = document.getElementById('toolRow').getBoundingClientRect();
       return b.height > 0 && Math.abs(b.height - t.height / 2) < 1.5 && b.top >= t.bottom - 1; });
     check('hands-on: the pencil in the hand brings out a bar of its own under the toolbar, half its height', out === 'inkbar-in' && opened, String(out));
-    const listed = await page.locator('#inkBar .inkbar-weight').count();
-    await page.locator('#inkBar .inkbar-weight[data-width="5"]').click();
-    await page.locator('#inkBar .inkbar-style[data-style="spray"]').click();
+    const topOpen = await canvasTop();
+    check('hands-on: the pencil\'s bar lies over the chart, so coming out it moves nothing under it', Math.abs(topOpen - topBefore) < 0.5, `${topBefore} → ${topOpen}`);
+    await page.locator('#inkBar .inkbar-weight-drop').click();
+    const listed = await page.locator('.tb-drop.weights .tb-drop-item').count();
+    await page.locator('.tb-drop .tb-drop-item[data-value="5"]').click();
+    await page.locator('#inkBar .inkbar-style-drop').click();
+    await page.locator('.tb-drop .tb-drop-item[data-value="spray"]').click();
     const r = await page.evaluate(() => svg.getBoundingClientRect().toJSON());
     await page.mouse.move(r.x + r.width * 0.4, r.y + r.height * 0.4); await page.mouse.down();
     await page.mouse.move(r.x + r.width * 0.5, r.y + r.height * 0.45, {steps: 6}); await page.mouse.up();
     const w = await page.evaluate(() => { const s = inkStrokes(); const last = s[s.length - 1]; return last && {w: last.w, s: last.s, drawn: !!document.querySelector('#inkLayer .ink-spray')}; });
-    check('hands-on: the bar offers the border\'s weights and the pencil\'s styles, and it writes as picked', listed === 6 && w && w.w === 5 && w.s === 'spray' && w.drawn, `${listed} widths, ${JSON.stringify(w)}`);
-    await page.locator('#inkBar .inkbar-style[data-style="pencil"]').click();
+    check('hands-on: the bar\'s lists offer the border\'s weights and the pencil\'s styles, and it writes as picked', listed === 6 && w && w.w === 5 && w.s === 'spray' && w.drawn, `${listed} widths, ${JSON.stringify(w)}`);
+    await page.locator('#inkBar .inkbar-style-drop').click();
+    await page.locator('.tb-drop .tb-drop-item[data-value="pencil"]').click();
     await page.evaluate(() => setPenColour('#1f9d55'));
     await page.locator('#inkBar .inkbar-keep').click();
     await page.evaluate(() => setPenColour(null));

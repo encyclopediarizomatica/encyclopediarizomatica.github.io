@@ -3,9 +3,14 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.47.9';
+const APP_VERSION = '0.47.11';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.47.11', date:'2027-01-01', title:'Over the chart', notes:[
+'The pencil\'s bar lies over the chart under the toolbar, so it comes and goes smoothly and nothing under it moves. How the pencil writes and how heavy are two lists on it, its keys are the toolbar\'s a size down, and its colours are the page\'s squares.',
+'On a phone the pencil\'s bar brings the top bar back, and a swipe no longer folds them while it is out.',
+'A figure cut to its picture and sized by hand grows with the words typed into it, as an unsized one does, rather than letting them run past its outline.',
+]},
   {v:'0.47.9', date:'2026-12-31', title:'In its own hand', notes:[
 'A number and a sum are written in the chart\'s seven-segment face when it has one named Segment7, and the signs between them are drawn in segments to match. A result\'s face can be changed on the style bar; its number is still the sum\'s.',
 'The pencil brings out a third bar under the toolbar, half its height, and takes it back when it is put down. On it are how heavy it writes, which was on the pencil pressed again, and how: a pencil, a pen\'s slanted nib, a see-through marker or a spray of dots.',
