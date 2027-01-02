@@ -8,6 +8,7 @@ const NS = 'http://www.w3.org/2000/svg';
 function el(tag, attrs, parent){
   const e = document.createElementNS(NS, tag);
   for(const k in attrs) e.setAttribute(k, attrs[k]);
+  if(carriedDefs && parent === edgeDefs && attrs && attrs.id) freeDefId(attrs.id);
   if(parent) parent.appendChild(e);
   return e;
 }

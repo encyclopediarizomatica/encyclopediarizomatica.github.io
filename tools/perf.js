@@ -24,7 +24,7 @@
  *     node tools/perf.js            run, compare with tests/perf.json
  *     node tools/perf.js --record   write what it measured as the record
  *     node tools/perf.js --only=carry  some of it
- *     node tools/perf.js --only=carry --why   and the functions called most in it
+ *     node tools/perf.js --only=carry --why   and the functions called most in it, and what it changed
  */
 'use strict';
 const fs = require('fs');
@@ -96,8 +96,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   await page.addInitScript(() => {
     window.__changes = 0;
+    window.__changed = new Map();
+    const what = m => {
+      const t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+      const layer = t && t.closest('[id]');
+      return (m.type === 'attributes' ? '@' + m.attributeName : m.type) + ' on ' + (t ? t.tagName.toLowerCase() : '?') +
+        (t && t.classList && t.classList[0] ? '.' + t.classList[0] : '') + (layer ? ' in #' + layer.id : '');
+    };
     new MutationObserver(list => {
-      for(const m of list) window.__changes += m.type === 'childList' ? m.addedNodes.length + m.removedNodes.length : 1;
+      for(const m of list){
+        const n = m.type === 'childList' ? m.addedNodes.length + m.removedNodes.length : 1;
+        window.__changes += n;
+        const k = what(m);
+        window.__changed.set(k, (window.__changed.get(k) || 0) + n);
+      }
     }).observe(document, {subtree: true, childList: true, attributes: true, characterData: true});
   });
   await page.goto(`http://127.0.0.1:${PORT}/rizomatica.html`, {waitUntil: 'load'});
@@ -165,7 +177,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const s = setup ? await setup() : null;
     await frame(); await sleep(150);
     await calls();
-    const c0 = await page.evaluate(() => window.__changes);
+    const c0 = await page.evaluate(() => { window.__changed.clear(); return window.__changes; });
     let ms = 0;
     const styled = await styledDuring(async () => {
       for(let k = 0; k < steps; k++){
@@ -178,7 +190,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const row = {name, calls: Math.round(await calls() / steps),
                  changes: Math.round((await page.evaluate(() => window.__changes) - c0) / steps),
                  styled: Math.round(styled / steps), ms: Math.round(ms / steps)};
-    if(why) row.most = [...byName].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([f, c]) => [f, Math.round(c / steps)]);
+    if(why){
+      row.most = [...byName].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([f, c]) => [f, Math.round(c / steps)]);
+      row.changed = (await page.evaluate(() => [...window.__changed])).sort((a, b) => b[1] - a[1]).slice(0, 12)
+        .map(([f, c]) => [f, Math.round(c / steps)]);
+    }
     if(after) await after(s);
     await frame(); await sleep(150);
     return row;
@@ -258,6 +274,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     console.log(`  ${r.name.padEnd(w)}  ${(r.calls + mark('calls')).padStart(8)} ${(r.changes + mark('changes')).padStart(8)} ` +
                 `${(r.styled + mark('styled')).padStart(8)} ${String(r.ms).padStart(6)}`);
     if(r.most) r.most.forEach(([f, c]) => console.log(`      ${String(c).padStart(9)}  ${f}`));
+    if(r.changed) r.changed.forEach(([f, c]) => console.log(`      ${String(c).padStart(9)}  ${f}`));
   }
   if(recording){
     rows.forEach(r => { record.scenarios[r.name] = {calls: r.calls, changes: r.changes, styled: r.styled, ms: r.ms}; });

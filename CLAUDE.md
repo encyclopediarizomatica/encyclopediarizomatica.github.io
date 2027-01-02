@@ -648,6 +648,13 @@ What they decided, which is what a change has to know:
 - **Connector looks are found by their ends** while connectors are drawn
   (`withStyleIndex`); what changes the list inside a drawing calls
   `indexStyles`. In the suite every lookup is checked against the list.
+- **A carry's frame leaves what it keeps as it stands**: a line kept
+  undrawn keeps its pick state (`withPickState`) and its hops (`unhopKept`),
+  the last pass's defs stay until the pass ends (`settleCarriedDefs`; a def
+  made again takes the name, `freeDefId`), the clips under arrowheads are
+  kept by their line (`headClips`), and a hopped line is seated in the order
+  before it is applied (`hopsOverTheirLines`). A write that changes nothing
+  still restyles, so each is compared first.
 - **Not worth doing, measured:** the A\* lattice's
   obstacle fill (`latticeRoute` is not called on an ordinary chart);
   `applyVisibility` as a second pass; a two-phase render; incremental

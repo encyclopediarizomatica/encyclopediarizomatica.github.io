@@ -823,3 +823,26 @@ The look lookups were half of every frame of a carry: "a Map for
 time on a small chart; counted on 400 entries it was 180 thousand calls a
 frame. What is left in a carry's frame is the walk over every line
 (`redrawEdges`), which the next step takes away.
+
+### What a carry's frame leaves as it stands (0.47.13)
+
+Counted by kind (`tools/perf.js --why`), a frame carrying one entry wrote
+3 380 things, nearly all into lines it kept undrawn: 1 081 class writes
+on lines and 683 on arrowheads (their "dim" taken off by putting the
+kept look back and put on again by the pick), 684 clips under arrowheads
+and gradients taken out and put back, 222 hops written back over the
+same hops, and 173 lines moved to stand over what they cross and moved
+back. Each now stays as it stands:
+
+| scenario | changes before → after | styled before → after |
+| --- | --- | --- |
+| carry 1 with a mouse | 3 380 → 53 | 2 677 → 1 994 |
+| carry 20 with a mouse | 3 498 → 181 | 2 792 → 2 044 |
+| carry 100 with a mouse | 3 970 → 688 | 3 003 → 2 241 |
+| drop 20 carried | 15 851 → 13 430 | 3 600 → 2 900 |
+| recolour an entry | 6 617 → 5 405 | 3 909 → 3 185 |
+
+What is styled still, with almost nothing written, is what the browser
+styles of the lines as a whole each frame; calls (about 210 thousand a
+frame) are the walk over every line, which is what comes next.
+
