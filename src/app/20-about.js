@@ -19,6 +19,9 @@ const VERSION_LOG = [
 'A split keeps its ports in sight while it is carried or pointed at: they step out with its swollen dot rather than hiding under it.',
 'On a phone the toolbar has its hairline under it again, with the pencil\'s bar out or not.',
 ]},
+  {v:'0.47.16', date:'2027-01-02', title:'One window', notes:[
+'Signing in opens one window, GitHub\'s, rather than a page of the service\'s own asking whether to remember the account before it. "Remember me" is a box beside Sign in in the menu, ticked unless it was left unticked last time: kept, the next sign-in goes straight through without asking which account; not, GitHub asks each time and the sign-in ends with the browser. After Sign out GitHub asks which account.'
+]},
   {v:'0.47.15', date:'2027-01-02', title:'Over the chart', notes:[
 'The pencil\'s bar lies over the chart under the toolbar, so it comes and goes smoothly and nothing under it moves. How the pencil writes and how heavy are two lists on it, its keys are the toolbar\'s a size down, and its colours are the page\'s squares.',
 'A hairline parts the pencil\'s bar from the toolbar above it.',

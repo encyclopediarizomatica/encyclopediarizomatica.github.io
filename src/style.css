@@ -444,6 +444,8 @@
   .drawer-label{flex:1 1 auto;min-width:0;}
   .drawer-value{flex:0 0 auto;color:var(--ink-faint);font-size:12.5px;}
   .side-drawer .owner-btn.signed-in, .side-drawer .owner-btn.signed-in > svg{color:var(--accent);}
+  .side-drawer .remember-row{min-height:36px;font-size:13px;color:var(--ink-dim);}
+  .remember-row input{width:16px;height:16px;margin:0 2px;flex:0 0 16px;accent-color:var(--accent);}
   .drawer-sep{border:none;border-top:1px solid var(--line);margin:6px 8px;}
   .file-popover.lang-menu{z-index:120;}
   /* The second row: the width of the bar, thin, under a hairline. */
