@@ -3,9 +3,16 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.47.15';
+const APP_VERSION = '0.47.17';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.47.17', date:'2027-01-02', title:'Each its own stretch', notes:[
+'A merge\'s bar is drawn stretch by stretch, each parent\'s from where it lands to the next parent or the junction, in its own style and weight. A wavy or heavier parent no longer carries its look along the bar past the others to the junction, and nothing shows under a stretch restyled.',
+'A heavier line has heavier ends: its head or T grows back from the entry or the bar it meets rather than over it. So does a merge\'s own arrow and a sum\'s, whose line now takes its weight too.',
+'On a computer a merge\'s junction and the dots where its parents meet on the bar swell under the mouse, as a split and a callout\'s point do.',
+'A split keeps its ports in sight while it is carried or pointed at: they step out with its swollen dot rather than hiding under it.',
+'On a phone the toolbar has its hairline under it again, with the pencil\'s bar out or not.',
+]},
   {v:'0.47.15', date:'2027-01-02', title:'Over the chart', notes:[
 'The pencil\'s bar lies over the chart under the toolbar, so it comes and goes smoothly and nothing under it moves. How the pencil writes and how heavy are two lists on it, its keys are the toolbar\'s a size down, and its colours are the page\'s squares.',
 'A hairline parts the pencil\'s bar from the toolbar above it.',

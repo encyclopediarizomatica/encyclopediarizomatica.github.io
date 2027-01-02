@@ -6,6 +6,14 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.47.17 — "Each its own stretch" (2027-01-02)
+
+- A merge's bar is drawn stretch by stretch, each parent's from where it lands to the next parent or the junction, in its own style and weight. A wavy or heavier parent no longer carries its look along the bar past the others to the junction, and nothing shows under a stretch restyled.
+- A heavier line has heavier ends: its head or T grows back from the entry or the bar it meets rather than over it. So does a merge's own arrow and a sum's, whose line now takes its weight too.
+- On a computer a merge's junction and the dots where its parents meet on the bar swell under the mouse, as a split and a callout's point do.
+- A split keeps its ports in sight while it is carried or pointed at: they step out with its swollen dot rather than hiding under it.
+- On a phone the toolbar has its hairline under it again, with the pencil's bar out or not.
+
 ## 0.47.15 — "Over the chart" (2027-01-02)
 
 - The pencil's bar lies over the chart under the toolbar, so it comes and goes smoothly and nothing under it moves. How the pencil writes and how heavy are two lists on it, its keys are the toolbar's a size down, and its colours are the page's squares.

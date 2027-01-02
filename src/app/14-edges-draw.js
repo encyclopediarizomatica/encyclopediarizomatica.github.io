@@ -494,8 +494,9 @@ function drawEdgesNow(){
     const rec = ports.get(e) || {};
     const teeIn = headIn && style.teeIn, teeOut = headOut && style.teeOut;
     /* A headless end runs on under the solid border to its port. */
-    const cutIn = !headIn ? 0 : endCutFor(teeIn, style.openIn, rec.p1, e.from);
-    const cutOut = !headOut ? 0 : endCutFor(teeOut, style.openOut, rec.p2, e.to);
+    const k = headK(style);
+    const cutIn = !headIn ? 0 : endCutFor(teeIn, style.openIn, rec.p1, e.from, k);
+    const cutOut = !headOut ? 0 : endCutFor(teeOut, style.openOut, rec.p2, e.to, k);
     const drawPts = style.sinusoid ? pts
       : trimForHeads(pts, headIn, headOut, rec.p1, rec.p2, cutIn, cutOut);
     const drawD = style.sinusoid ? wavyPath(pts, cutIn, cutOut, false, edgeCornerR(style))
@@ -548,17 +549,17 @@ function drawEdgesNow(){
     /* A T stands off the border, so it never reaches the entry's fill or
        its ripple: it goes on the layer above the entries, uncut. */
     if(teeOut) drawTeeHead(arrowLayer, tipOut.x, tipOut.y, bent ? bent.out : angleDeg, paint, e.from, e.to,
-                           teeBack(rec.p2, e.to));
+                           teeBack(rec.p2, e.to), k);
     else if(headOut) drawArrowHead(arrowLayerFor((rec.p2 || last).ring, rec.p2), tipOut.x, tipOut.y,
                               bent ? bent.out : angleDeg, paint, e.from, e.to,
                               clipHead(rec.p2) ? e.to : null,
-                              rec.p2 ? rec.p2.ring : 0, style.openOut).classList.toggle('edge-round', !style.square);
+                              rec.p2 ? rec.p2.ring : 0, style.openOut, k).classList.toggle('edge-round', !style.square);
     if(teeIn) drawTeeHead(arrowLayer, tipIn.x, tipIn.y, bent ? bent.in : startAngleDeg(pts), paint, e.from, e.to,
-                          teeBack(rec.p1, e.from));
+                          teeBack(rec.p1, e.from), k);
     else if(headIn) drawArrowHead(arrowLayerFor((rec.p1 || first).ring, rec.p1), tipIn.x, tipIn.y,
                              bent ? bent.in : startAngleDeg(pts), paint, e.from, e.to,
                              clipHead(rec.p1) ? e.from : null,
-                             rec.p1 ? rec.p1.ring : 0, style.openIn).classList.toggle('edge-round', !style.square);
+                             rec.p1 ? rec.p1.ring : 0, style.openIn, k).classList.toggle('edge-round', !style.square);
     /* Asked every time: drawEdgeNote decides whether there is anything to draw. */
     /* A note and a callout's dot sit on the line as drawn, uncut by heads: on a
        curve, the curve, not its route. */

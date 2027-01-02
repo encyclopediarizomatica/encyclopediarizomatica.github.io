@@ -508,3 +508,47 @@
     check('hands-on: the pointer is the pencil itself', /^url\(/.test(cursor) && / 4 20,/.test(cursor), cursor.slice(-40));
     await page.keyboard.press('Escape');
   });
+  await scenario("hands-on: a merge's dots swell under the mouse, and a split carried keeps its ports in sight", async () => {
+    const at = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      applyEdit(() => {
+        workingNodes = [['bA', 'A', null, null, null, null, {pos: [0, 0]}], ['bB', 'B', null, null, null, null, {pos: [200, 0]}],
+                        ['bC', 'C', null, null, null, null, {pos: [400, 0]}],
+                        ['bM', 'M', ['bA', 'bB', 'bC'], null, null, null, {merge: true, pos: [60, 220]}],
+                        ['sP', 'P', null, null, null, null, {pos: [700, 0]}], ['sS', '', 'sP', null, null, 'split', {pos: [700, 150]}],
+                        ['sC', 'Q', 'sS', null, null, null, {pos: [700, 300]}]];
+        refill(EDGE_STYLES, []);
+      });
+      rebuildChart(); await wait(200);
+      zoomToPatch(-60, -40, 820, 380); await wait(300);
+      const mid = q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+      return {joint: mid('#edgeLayer .amalgam-joint'), junction: mid('#edgeLayer .amalgam-junction'), split: mid('.node-split .bio-ring')};
+    });
+    const grown = q => page.evaluate(q => [...document.querySelectorAll(q)].map(c => c.getBoundingClientRect().width), q);
+    const joint0 = await grown('#edgeLayer .amalgam-joint');
+    await page.mouse.move(at.joint[0], at.joint[1]); await page.waitForTimeout(200);
+    const joint1 = await grown('#edgeLayer .amalgam-joint');
+    await page.mouse.move(at.junction[0], at.junction[1]); await page.waitForTimeout(200);
+    const junction = await page.evaluate(() => ({bead: document.querySelector('#edgeLayer .amalgam-junction').classList.contains('bead-hover'),
+      ground: [...document.querySelectorAll('#edgeLayer .amalgam-bead-ground.bead-hover')].length, joints: document.querySelectorAll('#edgeLayer .amalgam-joint.bead-hover').length}));
+    await page.mouse.move(at.junction[0] + 200, at.junction[1] + 120); await page.waitForTimeout(200);
+    const left = await page.evaluate(() => document.querySelectorAll('#edgeLayer .bead-hover').length);
+    check('hands-on: the bead under the mouse swells, and that one alone',
+          joint1.filter((w, i) => w > joint0[i] * 1.4).length === 1, JSON.stringify({joint0, joint1}));
+    check('hands-on: …the junction too, with the paper under it, and none stays swollen once the mouse has gone',
+          junction.bead && junction.ground === 1 && junction.joints === 0 && left === 0, JSON.stringify({junction, left}));
+    await page.mouse.move(at.split[0], at.split[1]); await page.waitForTimeout(150);
+    await page.mouse.down();
+    await page.mouse.move(at.split[0], at.split[1] + 20, {steps: 6}); await page.waitForTimeout(250);
+    const held = await page.evaluate(() => {
+      const g = document.querySelector('.node-split');
+      const dot = g.querySelector('.bio-ring').getBoundingClientRect();
+      const bands = [...g.querySelectorAll('.split-port .node-handle-band')].map(b => b.getBoundingClientRect());
+      return {dragging: g.classList.contains('dragging'), n: bands.length,
+              clear: bands.every(b => b.right < dot.left + 0.5 || b.left > dot.right - 0.5 || b.bottom < dot.top + 0.5 || b.top > dot.bottom - 0.5),
+              shown: [...g.querySelectorAll('.split-port .node-handle-band')].every(b => +getComputedStyle(b).opacity > 0)};
+    });
+    await page.mouse.up();
+    check('hands-on: a split in the hand keeps its four ports in sight, clear of its swollen dot',
+          held.dragging && held.n === 4 && held.clear && held.shown, JSON.stringify(held));
+  });

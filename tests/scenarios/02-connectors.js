@@ -4415,7 +4415,7 @@
       /* A hook is a lineage that runs past the bar and turns back to it.
          Each member leaves its parent rightwards and meets an upright bar,
          so no x along its path may lie beyond where the bar stands. */
-      const xs = [...document.querySelectorAll('#edgeLayer path.amalgam-member:not(.amalgam-reach)[data-to="ccM"]')]
+      const xs = [...document.querySelectorAll('#edgeLayer path.amalgam-member[data-to="ccM"]')]
         .map(p=> Math.max(...(p.getAttribute('d').match(/-?\d+(\.\d+)?/g) || []).map(Number)
                              .filter((v, i)=> i % 2 === 0)));
       const n = nodes.get('ccM');
@@ -7002,8 +7002,10 @@
       /* 7. Selecting an outer parent lights the whole way to the merged
          arrow, through the seams, beads included. */
       selectNode('tf_p'); await wait(200);
+      /* Its own stretch runs to the junction, so there may be nothing of others' to light. */
       const through = [...document.querySelectorAll('.amalgam-through[data-from="tf_p"]')];
-      out.throughLit = through.length > 0 && through.every(p=> p.classList.contains('lit'));
+      const way = through.concat([...document.querySelectorAll('.amalgam-member[data-from="tf_p"]')]);
+      out.throughLit = way.length > 0 && way.every(p=> p.classList.contains('lit'));
       const out_ = document.querySelector('.amalgam-out[data-to="tf_m"]');
       out.outLit = !!out_ && out_.classList.contains('lit');
       out.viaLit = [...document.querySelectorAll('.amalgam-joint[data-via~="tf_p"]')].every(b=> !b.classList.contains('dim'));
@@ -7166,12 +7168,16 @@
                             Math.abs(row.bottom - bar.bottom) < 2 && row.width >= bar.width - 1 && getComputedStyle(document.getElementById('toolRow')).borderTopStyle === 'solid',
                    leftOfIt: tools.left - row.left < 14 && tools.left >= row.left, fits: bar.right <= innerWidth + 0.5 && row.right <= innerWidth + 0.5,
                    tools:[tools.left, tools.top, tools.right, tools.bottom].map(Math.round),
-                   sign:[sb.left, sb.top, sb.right, sb.bottom].map(Math.round)};
+                   sign:[sb.left, sb.top, sb.right, sb.bottom].map(Math.round),
+                   /* The bar's own hairline shows under the toolbar, which stops short of it. */
+                   lineUnder: getComputedStyle(document.querySelector('.topbar')).borderBottomStyle === 'solid' &&
+                              row.bottom <= bar.bottom - 0.99, rowEnds: [row.bottom, bar.bottom]};
       document.getElementById('ownerBtn').hidden = true;
       return out;
     });
     check('on a phone the tools are a second toolbar, the bar\'s last row, undo first, the sign-in button above it', ph.sameRow && ph.leftOfIt && ph.fits,
           JSON.stringify(ph));
+    check('…with a hairline under it, as under the bar on a wide screen', ph.lineUnder, JSON.stringify(ph.rowEnds));
   } finally {
     await phone.close();
   }
@@ -9458,7 +9464,9 @@
         workingNodes.push(['gb', 'B', null, null, null, null, {pos: [X + 200, Y], colors: ['#22cc22']}]);
         workingNodes.push(['gx', 'X', ['ga', 'gb'], null, null, null, {pos: [X + 100, Y + 150], merge: true}]);
         workingNodes.push(['gp', 'P', null, null, null, null, {pos: [X - 150, Y + 150], colors: ['#cc22cc']}]);
-        workingNodes.push(['gy', 'Y', ['gp', 'gx'], null, null, null, {pos: [X, Y + 320], merge: true}]);
+        workingNodes.push(['gq', 'Q', null, null, null, null, {pos: [X + 500, Y + 150]}]);
+        /* Its junction past X's landing, so P hands over to X at a joint of its own. */
+        workingNodes.push(['gy', 'Y', ['gp', 'gx', 'gq'], null, null, null, {pos: [X + 260, Y + 320], merge: true}]);
       });
       rebuildChart(); await wait(120);
       const stops = el => { const m = el && (el.getAttribute('stroke') || el.getAttribute('fill') || '').match(/url\(#([^)]+)\)/);
@@ -9690,4 +9698,52 @@
           open.reach <= 2.2, JSON.stringify(open));
     check('…and an open end, lit as its grip, lies on the head itself and the line in it',
           open.onHead && open.lineInside, JSON.stringify(open));
+  });
+  await scenario("a heavier line's ends grow back from what they meet, a merge's arrow with it", async () => {
+    const out = await page.evaluate(async ()=>{
+      const wait = ms=> new Promise(r=> setTimeout(r, ms));
+      const at = g=> g.getAttribute('data-tip').split(',').map(Number);
+      const reach = g=>{
+        const p = g.querySelector('path').getAttribute('d').match(/-?[\d.]+,-?[\d.]+/g).map(s=> s.split(',').map(Number));
+        const t = at(g);
+        return Math.max(...p.map(q=> Math.hypot(q[0] - t[0], q[1] - t[1])));
+      };
+      const lay = (w)=>{
+        applyEdit(()=>{
+          workingNodes = [['ha','A',null,null,null,null,{pos:[-100,-140]}], ['hb','B',null,null,null,null,{pos:[100,-140]}],
+                          ['hm','M',['ha','hb'],null,null,null,{merge:true, pos:[0,60]}],
+                          ['hc','C',null,null,null,null,{pos:[300,-140]}], ['hd','D','hc',null,null,null,{pos:[300,60]}],
+                          ['he','E',null,null,null,null,{pos:[500,-140]}], ['hf','F','he',null,null,null,{pos:[500,60]}]];
+          refill(EDGE_STYLES, [{from:'', to:'hm', weight: w}, {from:'ha', to:'hm', barEnd:'out', weight: w},
+                               {from:'hb', to:'hm', barEnd:'tout', weight: w},
+                               {from:'hc', to:'hd', weight: w}, {from:'he', to:'hf', teeOut: true, weight: w}]);
+        });
+        rebuildChart();
+      };
+      const read = ()=>{
+        const head = document.querySelector('#arrowLayer .edge-arrow[data-from=""][data-to="hm"], #edgeLayer .edge-arrow[data-from=""][data-to="hm"]');
+        const line = document.querySelector('.amalgam-out[data-to="hm"]');
+        const plain = document.querySelector('.edge-arrow:not(.edge-tee)[data-from="hc"]');
+        const tee = document.querySelector('.edge-tee[data-from="he"]');
+        const barHead = document.querySelector('.edge-arrow.bar-end:not(.edge-tee)[data-from="ha"]');
+        const barTee = document.querySelector('.edge-tee.bar-end[data-from="hb"]');
+        const teeBox = t=>{ const b = t.getBBox(); return {near: b.y + b.height, h: b.height}; };
+        const hf = nodes.get('hf');
+        return {out: reach(head), tip: at(head), line: parseFloat(getComputedStyle(line).strokeWidth),
+                plain: reach(plain), plainTip: at(plain), barHead: reach(barHead), barTip: at(barHead),
+                tee: teeBox(tee), barTee: barTee.getBBox().width, top: hf.y};
+      };
+      lay(1); await wait(300); const one = read();
+      lay(3); await wait(300); const three = read();
+      return {one, three};
+    });
+    const {one, three} = out;
+    const same = (a, b)=> Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05;
+    check('a heavier merged arrow is drawn heavier, its head grown back from its tip',
+          three.line > one.line * 2.5 && three.out > one.out * 2.5 && same(three.tip, one.tip), JSON.stringify(out));
+    check('…and so are an ordinary connector\'s head and T, which keep their tip and gap off the border',
+          three.plain > one.plain * 2.5 && same(three.plainTip, one.plainTip) &&
+          three.tee.h > one.tee.h * 2.5 && Math.abs(three.tee.near - one.tee.near) < 0.05, JSON.stringify(out));
+    check('…and a lineage\'s end at the bar, head or T', three.barHead > one.barHead * 2.5 && same(three.barTip, one.barTip) &&
+          three.barTee > one.barTee * 2.5, JSON.stringify(out));
   });
