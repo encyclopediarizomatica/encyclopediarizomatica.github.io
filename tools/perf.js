@@ -115,6 +115,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.goto(`http://127.0.0.1:${PORT}/rizomatica.html`, {waitUntil: 'load'});
   await page.waitForFunction(() => typeof rebuildChart === 'function' && document.querySelector('#nodeLayer .node'));
   await sleep(1000);
+  /* The lines' fade is restyled once a frame while it runs, so how many
+     frames a step spans would be counted; without it the count is the page's. */
+  await page.addStyleTag({content: '.edge{transition:none !important;}'});
   await cdp.send('Profiler.enable');
   await cdp.send('Profiler.startPreciseCoverage', {callCount: true, detailed: false});
 

@@ -112,7 +112,16 @@ function inkPicked(){
   const p = inkPick;
   return p && p.idx.size && p.key && p.strokes === SETTINGS.ink && p.key === pickedKey() ? p.idx : null;
 }
-/* A frame takes a stroke lying wholly inside it; `mode` as the frame's own
+/* Whether a point is inside an outline, by the crossings of a ray from it. */
+function insidePoly(poly, x, y){
+  let inside = false;
+  for(let i = 0, j = poly.length - 1; i < poly.length; j = i++){
+    const a = poly[i], b = poly[j];
+    if((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+/* A frame takes a stroke lying wholly inside it, an outline's too; `mode` as the frame's own
    (set, add, cut), `base` what was picked before it. */
 function pickInk(box, mode, base){
   const x0 = box.x, y0 = box.y, x1 = box.x + (box.w ?? box.width), y1 = box.y + (box.h ?? box.height);
@@ -120,6 +129,7 @@ function pickInk(box, mode, base){
   inkStrokes().forEach((s, i)=>{
     const p = s.pts;
     for(let k = 0; k < p.length; k += 2) if(p[k] < x0 || p[k] > x1 || p[k + 1] < y0 || p[k + 1] > y1) return;
+    if(box.poly) for(let k = 0; k < p.length; k += 2) if(!insidePoly(box.poly, p[k], p[k + 1])) return;
     if(mode === 'cut') idx.delete(i); else idx.add(i);
   });
   inkPick = {strokes: SETTINGS.ink, key: pickedKey(), idx};

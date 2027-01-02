@@ -487,7 +487,6 @@ function drawAmalgam(list, ports){
                                                      ink: amalgamMemberColors(e)}))};
   try{
     m.members.forEach((e, i)=> drawBarLineage(m, e, i));
-    drawBarReach(m);
     m.departed.forEach(d=> drawDepartedLineage(m, d));
   } finally { barJointNow = null; }
   amalgamBars.get(m.b.id).pieces = m.barPieces;
@@ -601,15 +600,6 @@ function amalgamLayout(geo, list, ports){
   members = members.filter((_, i)=> keep[i]);
   const landings = landingsAll.filter((_, i)=> keep[i]);
   n = members.length;
-  /* The junction is the middle of the ground the lineages cover, which the
-     entry does not move. */
-  /* Two points: the SEAM, where colours hand over, is the middle of the
-     lineages' ground and fixed; the FOOT, where the arrow leaves, is in front
-     of the entry. */
-  /* Taken from every lineage, departed ones included, then held on the drawn
-     bar. */
-  const seam = Math.max(landings[0], Math.min(landings[n-1],
-    (landingsAll[0] + landingsAll[landingsAll.length - 1]) / 2));
   /* The merged arrow leaves the bar in front of the entry, snapping to a
      landing when nearly on one. */
   /* …unless the arrow is bent by hand: then it leaves straight under its first
@@ -652,28 +642,27 @@ function amalgamLayout(geo, list, ports){
   });
   /* The bar is straight: the level the lineages arrive at. */
   return {geo, ports, b, ring, side, nrm, ux, uy, cx, cy, allMembers, members, n,
-          landings, landingsAll, departed, seam, junction,
+          landings, landingsAll, departed, junction,
           dimple: {x: cx + ux*junction, y: cy + uy*junction},
           runOutAlong,
           /* Filled in as the lineages are drawn, and read by the steps
              after them. */
-          barEnds: new Map(), spans: [], starts: [], stretches: [], barPieces: [], departedEnds: []};
+          barEnds: new Map(), spans: [], starts: [], barPieces: [], departedEnds: []};
 }
 
 function amalgamSeams(m){
-  const {b, members, n, landings, seam, junction} = m;
-  /* Each lineage's stretch: midpoint to midpoint with its neighbours. Both legs
-     of its rounded turn are guaranteed (AMALGAM_APPROACH and half the gap). */
-  /* A lineage's colour runs from its landing towards the junction, until the
-     next lineage takes over. */
+  const {b, members, n, landings, junction} = m;
+  /* A lineage's stretch runs from its landing towards the junction, until the
+     next lineage takes over: each is drawn in its own look, and none runs on
+     over another's. */
   const bounds = landings.map((o, i)=>{
-    if(o < seam){
+    if(o < junction){
       const nxt = (i+1 < n) ? landings[i+1] : o;
-      return {lo: o, hi: Math.min(nxt, seam)};
+      return {lo: o, hi: Math.min(nxt, junction)};
     }
-    if(o > seam){
+    if(o > junction){
       const prv = (i > 0) ? landings[i-1] : o;
-      return {lo: Math.max(prv, seam), hi: o};
+      return {lo: Math.max(prv, junction), hi: o};
     }
     return {lo: o, hi: o};
   });
@@ -696,17 +685,10 @@ function amalgamSeams(m){
     /* A joint holds every colour of the two lineages it joins, in bar order. */
     const pairAt = amalgamMemberColors(members[i]).concat(amalgamMemberColors(members[i+1]))
       .filter((c, k, all)=> c !== all[k - 1]);
-    /* No bead at the bar's middle unless something changes there. */
-    if(Math.abs(jAt - seam) < 0.75 && pairAt.length < 2) continue;
     joints.push({at: jAt, pair: pairAt, i});
   }
   m.joints = joints;
   m.junctionBead = !edgeStyleFor('', b.id).arrowIn;
-  /* The lineage next to the junction runs on into it — see the reach
-     below — so that is where its line, and its end, are. */
-  m.reachK = Math.abs(junction - seam) <= 0.5 ? -1
-    : junction > seam ? bounds.findIndex(r=> Math.abs(r.hi - seam) < 1e-6 && r.lo < seam)
-                      : bounds.findIndex(r=> Math.abs(r.lo - seam) < 1e-6 && r.hi > seam);
 }
 
 /* A lineage's end at the bar: the tip of its head, its direction, and where the
@@ -716,7 +698,7 @@ function beadAround(m, off){
   const j = m.joints.find(j=> Math.abs(j.at - off) < 0.75);
   return j ? {c: j.at, r: AMALGAM_JOINT_R} : {c: off, r: 0};
 }
-function barEndCut(style){ return style.barEnd === 'tout' ? TEE_CUT : ARROW_TRIM; }
+function barEndCut(style){ return style.barEnd === 'tout' ? teeCut(headK(style)) : ARROW_TRIM * headK(style); }
 function barEndOf(m, style, from, endOff){
   if(!style.barEnd) return null;
   const s = Math.sign(endOff - from);
@@ -760,7 +742,7 @@ function lastBefore(pts, at){
    (barEnds), the bar pieces and starts, its stretches, and its hit and glow
    data. */
 function drawBarLineage(m, e, i){
-  const {b, ports, geo, side, nrm, n, landings, seam, junction} = m;
+  const {b, ports, geo, side, nrm, n, landings, junction} = m;
   const a = nodes.get(e.from);
   const recM = ports.get(e);
   if(!a || !recM || !recM.p1) return;
@@ -775,7 +757,7 @@ function drawBarLineage(m, e, i){
      bar. */
   /* Its whole stretch is on the junction side of its landing, so it turns once
      and runs to the end. */
-  const inward = (o < seam) ? hi : lo;
+  const inward = (o < junction) ? hi : lo;
   const land = barPoint(m, o);
 
   /* It leaves by the middle of the side amalgamFromSide chose (resolvePorts);
@@ -807,11 +789,10 @@ function drawBarLineage(m, e, i){
   const cutIn = mergeMemberCutIn(style, p1, e.from);
   /* Its end at the bar: along its stretch, at the junction for the one that
      runs on, or at its landing. */
-  const tail = i === m.reachK ? barEndOf(m, style, o, nearestOnTheWay(m, i, o, junction))
-    : bar ? barEndOf(m, style, o, nearestOnTheWay(m, i, o, inward))
+  const tail = bar ? barEndOf(m, style, o, nearestOnTheWay(m, i, o, inward))
     : pointEndOf(m, style, lastBefore(pts, land), land, o);
   if(tail) m.barEnds.set(i, tail);
-  const own = i === m.reachK ? null : tail;
+  const own = tail;
   let ptsD = (cutIn && !style.sinusoid) ? trimForHeads(pts, true, false, p1, null, cutIn) : pts;
   if(own && !bar && !style.sinusoid) ptsD = trimForHeads(ptsD, false, true, null, null, null, own.cut);
   const joined = (bar && onEnd) ? ptsD.concat([own && !style.sinusoid ? own.line : bar]) : ptsD;
@@ -823,7 +804,6 @@ function drawBarLineage(m, e, i){
     const stop = own ? own.line : bar;
     d += style.sinusoid ? ' ' + wavyPath([land, bar], 0, own ? own.cut : 0, true)
                         : ` L${stop.x.toFixed(2)},${stop.y.toFixed(2)}`;
-    m.stretches[i] = {land, bar, wavy: !!style.sinusoid};
   }
   /* `joined` carries the bar leg only for the end lineages; a note anchors on
      what the reader sees. */
@@ -843,12 +823,21 @@ function drawBarLineage(m, e, i){
   // A gradient runs the length of the lineage, bar stretch and all.
   const paint = lineagePaint(e, style, notePts, color);
   if(bar){
-    const piece = style.sinusoid ? wavyPath([land, bar], 0, 0, true)
-      : `M${land.x.toFixed(2)},${land.y.toFixed(2)} L${bar.x.toFixed(2)},${bar.y.toFixed(2)}`;
+    /* An end lineage waves round its turn onto the bar in one ripple, so its
+       piece of bar is that ripple from the landing on, in step with the line. */
+    const rippleOn = (cut)=>{
+      const wave = style.sinusoid && onEnd ? wavyPoints(joined, cutIn, cut) : null;
+      if(!wave) return null;
+      let k = 0, best = Infinity;
+      wave.forEach((q, j)=>{ const dd = Math.hypot(q.bx - land.x, q.by - land.y); if(dd < best){ best = dd; k = j; } });
+      return wave.length - k > 1 ? smoothPath(wave.slice(k), false) : null;
+    };
+    const piece = rippleOn(own ? own.cut : 0) || (style.sinusoid ? wavyPath([land, bar], 0, 0, true)
+      : `M${land.x.toFixed(2)},${land.y.toFixed(2)} L${bar.x.toFixed(2)},${bar.y.toFixed(2)}`);
     /* Lit as far as the line goes, not to the bar point, so no white notch
        shows in the glow. */
     const lit = swung ? onBar(curveThrough(joined, CURVE_STEP))
-      : !own ? piece : style.sinusoid ? wavyPath([land, bar], 0, own.cut, true)
+      : !own || (style.sinusoid && onEnd) ? piece : style.sinusoid ? wavyPath([land, bar], 0, own.cut, true)
       : `M${land.x.toFixed(2)},${land.y.toFixed(2)} L${own.line.x.toFixed(2)},${own.line.y.toFixed(2)}`;
     m.barPieces.push({from: e.from, d: lit});
     m.spans.push({lo: Math.min(o, inward), hi: Math.max(o, inward), d: swung ? onBar(notePts) : piece,
@@ -876,44 +865,6 @@ function drawBarLineage(m, e, i){
                               style.noteAt, paint, style.noteBg);
   drawCalloutLeaders(e.from, e.to, notePts, paint);
   edgeHit(d, e.from, e.to);
-}
-
-/* The one arrow from the bar into the entry, carrying every colour. It has no
-   source entry: filtering one parent leaves it to the rest. */
-/* The lineage next to the junction runs on into it, covering the bar between
-   the seam and the foot. */
-function drawBarReach(m){
-  const {members, bounds, seam, junction} = m;
-  if(m.reachK < 0) return;
-  const k = m.reachK;
-  const e = members[k];
-  if(!e) return;
-  const style = edgeStyleFor(e.from, e.to);
-  /* Its end, if it has one, is at the junction, and the line stops
-     under it. */
-  const tail = m.barEnds.get(k);
-  const from = barPoint(m, seam), to = tail ? tail.line : barPoint(m, junction);
-  /* Drawn over the neighbour's stretch, it takes that stretch's shape (its
-     ripple). */
-  const j = junction > seam ? bounds.findIndex(r=> Math.abs(r.lo - seam) < 1e-6 && r.hi > seam)
-                            : bounds.findIndex(r=> Math.abs(r.hi - seam) < 1e-6 && r.lo < seam);
-  const under = j >= 0 ? m.stretches[j] : null;
-  /* …unless the lineage carrying it on is wavy itself: then its own ripple runs
-     on. */
-  const d = style.sinusoid
-    ? wavyPath([from, barPoint(m, junction)], 0, tail ? tail.cut : 0, true)
-    : (under && under.wavy)
-    ? wavyPath([under.land, under.bar], Math.hypot(under.land.x - to.x, under.land.y - to.y), 0, true)
-    : `M${from.x.toFixed(2)},${from.y.toFixed(2)} L${to.x.toFixed(2)},${to.y.toFixed(2)}`;
-  const attrs = {class:'edge struct amalgam-reach',
-                 d,
-                 stroke: amalgamMemberColor(e), 'data-from':e.from, 'data-to':e.to};
-  const dash = DASH_PATTERNS[style.dash];
-  if(dash) attrs['stroke-dasharray'] = dash;
-  edgePath(attrs, Object.assign({}, style, {sinusoid: false}), edgeLayer);
-  m.barPieces.push({from: e.from, d});
-  m.spans.push({lo: Math.min(seam, junction), hi: Math.max(seam, junction), d,
-                stroke: amalgamMemberColor(e), style, from: e.from});
 }
 
 /* A lineage that left the bar: one straight line from its port to the bar's end
@@ -993,7 +944,8 @@ function drawBarBeads(m, colors){
   const viaOf = (off)=> m.starts.filter(s=> (s.at - off) * (junction - off) < 0).map(s=> s.from);
   /* The grip on the bar goes in before the beads, which stay the last
      thing painted — they cover the seams — and take no pointer. */
-  drawBarGrip(b.id, barPoint(m, landings[0]), barPoint(m, landings[n-1]), ux);
+  const barHit = drawBarGrip(b.id, barPoint(m, landings[0]), barPoint(m, landings[n-1]), ux);
+  const hovered = [];
   /* A parent's landing bead swells while that parent is carried; each bead
      names whose landing it is. */
   const carriedHere = (nodeDragState && nodeDragState.moved && !nodeDragState.alongBar)
@@ -1014,12 +966,12 @@ function drawBarBeads(m, colors){
     ]);
     const lands = landsAt(jAt);
     const jointCarried = !!(lands && carriedHere && carriedHere.has(lands));
-    beadGround(jp, r, jointCarried);
-    el('circle', {class:'amalgam-bead amalgam-joint' + (jointCarried ? ' bead-carried' : ''),
+    const ground = beadGround(jp, r, jointCarried);
+    hovered.push({at: jp, els: [ground, el('circle', {class:'amalgam-bead amalgam-joint' + (jointCarried ? ' bead-carried' : ''),
                   cx:jp.x.toFixed(2), cy:jp.y.toFixed(2),
                   r, fill:solidInk(jointPaint), 'data-from':'', 'data-to':b.id, 'data-lands':lands,
                   'data-pair': members[i].from + '\u0000' + members[i+1].from,
-                  'data-via': viaOf(jAt).join('\u0000')}, edgeLayer);
+                  'data-via': viaOf(jAt).join('\u0000')}, edgeLayer)]});
   });
 
   /* A lineage running to the bar's end is marked there too, unless the
@@ -1029,13 +981,14 @@ function drawBarBeads(m, colors){
     const r = AMALGAM_JOINT_R;
     const paint = makeEdgeGradient(pair, [{x: at.x - ux*r, y: at.y - uy*r}, {x: at.x + ux*r, y: at.y + uy*r}]);
     const endCarried = !!(carriedHere && carriedHere.has(from));
-    beadGround(at, r, endCarried);
-    el('circle', {class:'amalgam-bead amalgam-joint' + (endCarried ? ' bead-carried' : ''),
+    const ground = beadGround(at, r, endCarried);
+    hovered.push({at, els: [ground, el('circle', {class:'amalgam-bead amalgam-joint' + (endCarried ? ' bead-carried' : ''),
                   cx:at.x.toFixed(2), cy:at.y.toFixed(2),
-                  r, fill:solidInk(paint), 'data-from':'', 'data-to':b.id, 'data-lands':from, 'data-pair': from + '\u0000' + to}, edgeLayer);
+                  r, fill:solidInk(paint), 'data-from':'', 'data-to':b.id, 'data-lands':from, 'data-pair': from + '\u0000' + to}, edgeLayer)]});
   });
+  if(barHit && hovered.length) beadsGrowUnder(barHit, hovered);
 
-  drawJunctionGrip(b.id, dimple, ux);
+  const junctionHit = drawJunctionGrip(b.id, dimple, ux);
   /* The merged arrow given an end of its own at the bar marks the joint
      itself, and a bead laid over it would hide it. */
   if(edgeStyleFor('', b.id).arrowIn) return;
@@ -1045,16 +998,35 @@ function drawBarBeads(m, colors){
     {x: dimple.x + ux*beadR, y: dimple.y + uy*beadR}
   ]);
   const carried = !!(nodeDragState && nodeDragState.moved && nodeDragState.alongBar && nodeDragState.node.id === b.id);
-  beadGround(dimple, beadR, carried);
-  el('circle', {class:'amalgam-bead amalgam-junction' + (carried ? ' bead-carried' : ''), cx:dimple.x.toFixed(2), cy:dimple.y.toFixed(2),
+  const ground = beadGround(dimple, beadR, carried);
+  const bead = el('circle', {class:'amalgam-bead amalgam-junction' + (carried ? ' bead-carried' : ''), cx:dimple.x.toFixed(2), cy:dimple.y.toFixed(2),
                 r:beadR, fill:solidInk(beadPaint), 'data-from':'', 'data-to':b.id}, edgeLayer);
+  if(junctionHit) beadsGrowUnder(junctionHit, [{at: dimple, els: [ground, bead]}], true);
+}
+/* A bead under a mouse swells, as a callout's point and a split do. The bar's
+   beads take no pointer, so the grip under them says which is pointed at. */
+function beadsGrowUnder(hit, beads, whole){
+  let now = null;
+  const show = b=>{
+    if(b === now) return;
+    if(now) now.els.forEach(c=> c.classList.remove('bead-hover'));
+    now = b;
+    if(b) b.els.forEach(c=> c.classList.add('bead-hover'));
+  };
+  hit.addEventListener('pointermove', ev=>{
+    if(ev.pointerType !== 'mouse') return;
+    if(whole) return show(beads[0]);
+    const p = clientToWorld(ev.clientX, ev.clientY);
+    show(beads.find(b=> Math.hypot(b.at.x - p.x, b.at.y - p.y) <= AMALGAM_JOINT_R + 4) || null);
+  });
+  hit.addEventListener('pointerleave', ()=> show(null));
 }
 /* How much of a lineage's start its own end gives up: an arrowhead's or a
    T's worth, as on any connector (see redrawEdges), or nothing. */
 function mergeMemberCutIn(style, port, fromId){
   // A bare end runs on under the border, as any connector's does.
   if(!style.arrowIn) return 0;
-  return endCutFor(style.teeIn, style.openIn, port, fromId);
+  return endCutFor(style.teeIn, style.openIn, port, fromId, headK(style));
 }
 /* A lineage's two ends: at its entry, ordinary; at the bar, barEnd (barEndOf).
    A T at the bar stands its gap off the bead. */
@@ -1062,14 +1034,14 @@ function drawMergeMemberEnds(e, style, pts, port, paint, tail){
   if(style.arrowIn && pts.length >= 2 && port){
     const tip = portTip(Object.assign({}, port, {x: pts[0].x, y: pts[0].y}));
     if(style.teeIn) drawTeeHead(arrowLayer, tip.x, tip.y, startAngleDeg(pts), paint, e.from, e.to,
-                                teeBack(port, e.from));
+                                teeBack(port, e.from), headK(style));
     else drawArrowHead(arrowLayerFor(port.ring, port), tip.x, tip.y, startAngleDeg(pts), paint,
-                       e.from, e.to, port.wavy ? e.from : null, port.ring || 0, style.openIn);
+                       e.from, e.to, port.wavy ? e.from : null, port.ring || 0, style.openIn, headK(style));
   }
   if(tail){
     /* With the lines, so the bar's beads, drawn after them, stand over it. */
-    const g = style.barEnd === 'tout' ? drawTeeHead(edgeLayer, tail.x, tail.y, tail.ang, paint, e.from, e.to, 0)
-      : drawArrowHead(edgeLayer, tail.x, tail.y, tail.ang, paint, e.from, e.to, null, 0, style.barEnd === 'oout');
+    const g = style.barEnd === 'tout' ? drawTeeHead(edgeLayer, tail.x, tail.y, tail.ang, paint, e.from, e.to, 0, headK(style))
+      : drawArrowHead(edgeLayer, tail.x, tail.y, tail.ang, paint, e.from, e.to, null, 0, style.barEnd === 'oout', headK(style));
     /* Marked as the end at the bar, lit with a picked bar (paintBarFocus). */
     g.classList.add('bar-end');
   }
@@ -1133,8 +1105,9 @@ function drawMergedArrow(b, stem, colors, ring, side){
      bar. */
   const headOut = os.arrow !== false, teeOut = headOut && os.teeOut;
   /* An open head has no base: its line runs on into the point, as on any connector. */
-  const cutOut = !headOut ? 0 : teeOut ? TEE_CUT + teeBack(head, b.id) : os.openOut ? OPEN_CUT : ARROW_TRIM;
-  const cutIn = !os.arrowIn ? 0 : os.teeIn ? TEE_CUT : os.openIn ? OPEN_CUT : ARROW_TRIM;
+  const k = headK(os);
+  const cutOut = !headOut ? 0 : endCutFor(teeOut, os.openOut, head, b.id, k);
+  const cutIn = !os.arrowIn ? 0 : os.teeIn ? teeCut(k) : (os.openIn ? OPEN_CUT : ARROW_TRIM) * k;
   let d, from;
   if(os.sinusoid){
     d = wavyPath(route, cutIn, cutOut, false, edgeCornerR(os));
@@ -1162,12 +1135,12 @@ function drawMergedArrow(b, stem, colors, ring, side){
   if(teeOut){
     const tip = portTip(head);
     drawTeeHead(arrowLayer, tip.x, tip.y, Math.atan2(head.y - from.y, head.x - from.x) * 180/Math.PI,
-                paint, '', b.id, teeBack(head, b.id));
-  } else if(headOut) drawAmalgamArrow(head, from.x, from.y, ring, paint, b.id, os.openOut);
+                paint, '', b.id, teeBack(head, b.id), k);
+  } else if(headOut) drawAmalgamArrow(head, from.x, from.y, ring, paint, b.id, os.openOut, k);
   if(os.arrowIn){
     const at = route[0];
-    if(os.teeIn) drawTeeHead(arrowLayer, at.x, at.y, startAngleDeg(route), paint, '', b.id, 0);
-    else drawArrowHead(arrowLayer, at.x, at.y, startAngleDeg(route), paint, '', b.id, null, 0, os.openIn);
+    if(os.teeIn) drawTeeHead(arrowLayer, at.x, at.y, startAngleDeg(route), paint, '', b.id, 0, k);
+    else drawArrowHead(arrowLayer, at.x, at.y, startAngleDeg(route), paint, '', b.id, null, 0, os.openIn, k);
   }
   /* The merged arrow's note and callouts wear its gradient too, not its first colour. */
   /* On the line as drawn: on a curve, the curve, not its route. */
@@ -1182,7 +1155,7 @@ function drawMergedArrow(b, stem, colors, ring, side){
 /* …as big as the bead is drawn, including when it grows while carried. The bead
    is solid ink. */
 function beadGround(at, r, carried){
-  el('circle', {class:'amalgam-bead-ground' + (carried ? ' bead-carried' : ''), cx:at.x.toFixed(2), cy:at.y.toFixed(2), r}, edgeLayer);
+  return el('circle', {class:'amalgam-bead-ground' + (carried ? ' bead-carried' : ''), cx:at.x.toFixed(2), cy:at.y.toFixed(2), r}, edgeLayer);
 }
 redrawEdges();
 
@@ -1276,6 +1249,7 @@ function drawBarGrip(id, a, z, ux){
     }
     openBarStretch(id, ev);
   });
+  return hit;
 }
 /* The junction is held like a callout's point: carried along the bar, the entry
    moving with it (`alongBar` in beginNodeDrag). */
@@ -1285,6 +1259,7 @@ function drawJunctionGrip(id, at, ux){
                             cx: at.x.toFixed(2), cy: at.y.toFixed(2), r: 7, 'data-amalgam': id}, edgeLayer);
   hit.addEventListener('mousedown', ev=> holdJunction(ev, id, ux));
   hit.addEventListener('click', ev=>{ ev.stopPropagation(); setBarFocus(id); });
+  return hit;
 }
 /* The junction taken in hand: the entry and its merged arrow follow it along
    the bar. A sum's operator is held the same way. */

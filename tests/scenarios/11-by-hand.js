@@ -508,3 +508,114 @@
     check('hands-on: the pointer is the pencil itself', /^url\(/.test(cursor) && / 4 20,/.test(cursor), cursor.slice(-40));
     await page.keyboard.press('Escape');
   });
+  await scenario("hands-on: a merge's dots swell under the mouse, and a split carried keeps its ports in sight", async () => {
+    const at = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      applyEdit(() => {
+        workingNodes = [['bA', 'A', null, null, null, null, {pos: [0, 0]}], ['bB', 'B', null, null, null, null, {pos: [200, 0]}],
+                        ['bC', 'C', null, null, null, null, {pos: [400, 0]}],
+                        ['bM', 'M', ['bA', 'bB', 'bC'], null, null, null, {merge: true, pos: [60, 220]}],
+                        ['sP', 'P', null, null, null, null, {pos: [700, 0]}], ['sS', '', 'sP', null, null, 'split', {pos: [700, 150]}],
+                        ['sC', 'Q', 'sS', null, null, null, {pos: [700, 300]}]];
+        refill(EDGE_STYLES, []);
+      });
+      rebuildChart(); await wait(200);
+      zoomToPatch(-60, -40, 820, 380); await wait(300);
+      const mid = q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+      return {joint: mid('#edgeLayer .amalgam-joint'), junction: mid('#edgeLayer .amalgam-junction'), split: mid('.node-split .bio-ring')};
+    });
+    const grown = q => page.evaluate(q => [...document.querySelectorAll(q)].map(c => c.getBoundingClientRect().width), q);
+    const joint0 = await grown('#edgeLayer .amalgam-joint');
+    await page.mouse.move(at.joint[0], at.joint[1]); await page.waitForTimeout(200);
+    const joint1 = await grown('#edgeLayer .amalgam-joint');
+    await page.mouse.move(at.junction[0], at.junction[1]); await page.waitForTimeout(200);
+    const junction = await page.evaluate(() => ({bead: document.querySelector('#edgeLayer .amalgam-junction').classList.contains('bead-hover'),
+      ground: [...document.querySelectorAll('#edgeLayer .amalgam-bead-ground.bead-hover')].length, joints: document.querySelectorAll('#edgeLayer .amalgam-joint.bead-hover').length}));
+    await page.mouse.move(at.junction[0] + 200, at.junction[1] + 120); await page.waitForTimeout(200);
+    const left = await page.evaluate(() => document.querySelectorAll('#edgeLayer .bead-hover').length);
+    check('hands-on: the bead under the mouse swells, and that one alone',
+          joint1.filter((w, i) => w > joint0[i] * 1.4).length === 1, JSON.stringify({joint0, joint1}));
+    check('hands-on: …the junction too, with the paper under it, and none stays swollen once the mouse has gone',
+          junction.bead && junction.ground === 1 && junction.joints === 0 && left === 0, JSON.stringify({junction, left}));
+    await page.mouse.move(at.split[0], at.split[1]); await page.waitForTimeout(150);
+    await page.mouse.down();
+    await page.mouse.move(at.split[0], at.split[1] + 20, {steps: 6}); await page.waitForTimeout(250);
+    const held = await page.evaluate(() => {
+      const g = document.querySelector('.node-split');
+      const dot = g.querySelector('.bio-ring').getBoundingClientRect();
+      const bands = [...g.querySelectorAll('.split-port .node-handle-band')].map(b => b.getBoundingClientRect());
+      return {dragging: g.classList.contains('dragging'), n: bands.length,
+              clear: bands.every(b => b.right < dot.left + 0.5 || b.left > dot.right - 0.5 || b.bottom < dot.top + 0.5 || b.top > dot.bottom - 0.5),
+              shown: [...g.querySelectorAll('.split-port .node-handle-band')].every(b => +getComputedStyle(b).opacity > 0)};
+    });
+    await page.mouse.up();
+    check('hands-on: a split in the hand keeps its four ports in sight, clear of its swollen dot',
+          held.dragging && held.n === 4 && held.clear && held.shown, JSON.stringify(held));
+  });
+  await scenario("hands-on: the selection frame's own bar, an outline clicked out corner by corner, and a chart that answers nothing while the frame is in the hand", async () => {
+    await page.evaluate(async () => {
+      applyEdit(() => {
+        workingNodes = [['oA', 'A', null, null, null, null, {pos: [0, 0]}], ['oB', 'B', null, null, null, null, {pos: [300, 0]}],
+                        ['oC', 'C', 'oA', null, null, null, {pos: [0, 260]}]];
+        refill(EDGE_STYLES, []);
+      });
+      rebuildChart(); deselect();
+      await new Promise(r => setTimeout(r, 150));
+      zoomToPatch(-150, -120, 600, 500);
+      await new Promise(r => setTimeout(r, 300));
+    });
+    const toS = (x, y) => page.evaluate(([x, y]) => { const b = svg.getBoundingClientRect(); return {x: b.left + x * vs + vx, y: b.top + y * vs + vy}; }, [x, y]);
+    const mid = q => page.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; }, q);
+    await page.click('#areaTool');
+    await page.waitForTimeout(350);
+    const bar = await page.evaluate(() => {
+      const b = document.getElementById('inkBar');
+      return {open: b.classList.contains('open') && b.dataset.tool === 'area',
+              words: [...b.querySelectorAll('.area-mode')].map(x => x.textContent),
+              shapes: [...b.querySelectorAll('.area-shape')].map(x => x.dataset.shape),
+              floating: !!document.getElementById('areaModes')};
+    });
+    check('hands-on: the selection frame opens its own bar under the toolbar, with Pick, Add and Subtract and a box or an outline',
+          bar.open && bar.words.join() === 'Pick,Add,Subtract' && bar.shapes.join() === 'rect,poly' && !bar.floating, JSON.stringify(bar));
+    const poly = await mid('#inkBar .area-shape[data-shape="poly"]');
+    await page.mouse.click(poly.x, poly.y);
+    // A triangle round A and B, clicked out, closed on its first corner.
+    const corners = [await toS(-200, -60), await toS(450, -60), await toS(180, 120)];
+    for(const c of corners){ await page.mouse.click(c.x, c.y); await page.waitForTimeout(400); }
+    const drawing = await page.evaluate(() => !!(selArea && selArea.drawing) && !!document.querySelector('.sel-area-frame.drawing'));
+    await page.mouse.click(corners[0].x, corners[0].y);
+    await page.waitForTimeout(150);
+    const closed = await page.evaluate(() => ({poly: selArea && selArea.poly && selArea.poly.length, drawing: selArea && selArea.drawing,
+                                               picked: [...multiSelection].sort().join(',')}));
+    check('hands-on: an outline is clicked out corner by corner and closed on its first, and takes what it touches',
+          drawing && closed.poly === 3 && !closed.drawing && closed.picked === 'oA,oB', JSON.stringify({drawing, closed}));
+    // The third corner pulled down over C; then a side's middle pulled out is a fourth.
+    const third = await toS(180, 120), to = await toS(-20, 330);
+    await page.mouse.move(third.x, third.y); await page.mouse.down(); await page.mouse.move(to.x, to.y, {steps: 5}); await page.mouse.up();
+    const grew = await page.evaluate(() => [...multiSelection].sort().join(','));
+    const m = await mid('.sel-area-mid[data-area="m0"]'), out = await toS(120, -160);
+    await page.mouse.move(m.x, m.y); await page.mouse.down(); await page.mouse.move(out.x, out.y, {steps: 5}); await page.mouse.up();
+    const four = await page.evaluate(() => selArea.poly.length);
+    await page.waitForTimeout(600);
+    const v = await mid('.sel-area-corner[data-area="v1"]');
+    await page.mouse.dblclick(v.x, v.y);
+    const three = await page.evaluate(() => selArea.poly.length);
+    check('hands-on: an outline\'s corner is carried, a side\'s middle pulled out is a new corner, and a corner double-clicked goes',
+          grew === 'oA,oB,oC' && four === 4 && three === 3, JSON.stringify({grew, four, three}));
+    // Nothing on the chart answers: no focus, no menu, no bar.
+    const a = await toS(40, 20);
+    await page.mouse.move(a.x, a.y); await page.waitForTimeout(250);
+    const hover = await page.evaluate(() => ({bar: !styleBar.hidden, free: freeMenu.classList.contains('open')}));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+    await page.click('#areaTool'); await page.waitForTimeout(200);
+    await page.mouse.click(a.x, a.y); await page.waitForTimeout(150);
+    await page.mouse.dblclick(a.x, a.y); await page.waitForTimeout(250);
+    await page.mouse.click(a.x, a.y, {button: 'right'}); await page.waitForTimeout(250);
+    const quiet = await page.evaluate(() => ({focus: selectedId, editing: !!document.querySelector('.node-editor-field, .node-editor:not([hidden])'),
+      bar: !styleBar.hidden, free: freeMenu.classList.contains('open'), edge: edgePopover.classList.contains('open')}));
+    check('hands-on: while the frame is in the hand an entry takes no focus and opens no bar or menu, hovered, clicked, double-clicked or right-clicked',
+          !hover.bar && !hover.free && quiet.focus !== 'oA' && !quiet.editing && !quiet.bar && !quiet.free && !quiet.edge, JSON.stringify({hover, quiet}));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(350);
+    const put = await page.evaluate(() => ({tool: areaToolOn, bar: document.getElementById('inkBar').classList.contains('open')}));
+    check('hands-on: …and put down, it takes its bar with it', !put.tool && !put.bar, JSON.stringify(put));
+  });

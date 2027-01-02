@@ -485,6 +485,8 @@
   .inkbar-keep{min-width:16px;width:16px;padding:0;border-style:dashed;}
   .inkbar .hex-box{height:16px;font-size:11px;width:76px;}
   .inkbar-sep{width:1px;height:11px;background:var(--line);margin:0 4px;flex:0 0 auto;}
+  .inkbar-word{padding:0 7px;}
+  .inkbar-btn.on{background:var(--accent);border-color:var(--accent);color:var(--paper, #fff);}
   /* The side tabs stand clear of the pencil's bar while it is out. */
   .side-tabs{transition:top 0.18s ease;}
   body.ink-bar-out .side-tabs{top:34px;}
@@ -989,14 +991,16 @@
   .sel-area-grip[data-area="ne"], .sel-area-grip[data-area="sw"]{cursor:nesw-resize;}
   .sel-area-grip[data-area="n"], .sel-area-grip[data-area="s"]{cursor:ns-resize;}
   .sel-area-grip[data-area="e"], .sel-area-grip[data-area="w"]{cursor:ew-resize;}
-  .area-modes{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:30;
-    display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;
-    background:var(--panel);box-shadow:var(--shadow);}
-  .area-modes[hidden]{display:none;}
-  .area-modes button{font:inherit;font-size:12px;padding:5px 10px;border:0;border-radius:6px;
-    background:transparent;color:var(--ink);cursor:pointer;}
-  .area-modes button.active{background:var(--accent);color:var(--paper, #fff);}
+  .sel-area-frame.drawing{fill:none;}
+  .sel-area-corner{cursor:move;}
+  .sel-area-corner.closes{fill:var(--accent);}
+  .sel-area-mid{opacity:0.7;cursor:copy;}
   body.area-tool #canvas{cursor:crosshair;}
+  /* Nothing on the chart answers the pointer while the frame is in the hand. */
+  body.area-tool #viewport > :not(.sel-area){pointer-events:none;}
+  /* …but for what it has picked, which the hand still carries, without its grips. */
+  body.area-tool #viewport .node.selected{pointer-events:auto;}
+  body.area-tool .node.selected :is(.node-handles, .node-handle, .node-resize, .node-rotate, .node-copy-link){visibility:hidden;pointer-events:none;}
   .marquee{
     fill:rgba(194,59,34,0.08);
     stroke:var(--accent);
@@ -1139,7 +1143,7 @@
      little heavier than a lone connector and butt together squarely. */
   /* An amalgam's bar is its members' tails end to end; butt caps keep the
      colours meeting on their seams. */
-  .edge.amalgam-member, .edge.amalgam-reach{stroke-linecap:butt;opacity:1;}
+  .edge.amalgam-member{stroke-linecap:butt;opacity:1;}
   /* A control row that has nothing to decide here. */
   /* An inert row (an amalgam's shared arrowhead): plain cursor, no hover. */
   .style-choice.disabled{opacity:0.4;}
@@ -1150,9 +1154,9 @@
      look refused in the same way. */
   .style-choice button:disabled{opacity:0.4;cursor:default;}
   .style-choice button:disabled:hover{color:var(--ink-dim);border-color:var(--line);}
-  .edge.amalgam-out{stroke-width:2.2;opacity:1;}
+  .edge.amalgam-out{stroke-width:calc(2.2px * var(--ew, 1));opacity:1;}
   /* Lit by the same half as other lines (2.2 → 3.3). */
-  .edge.amalgam-out.lit{stroke-width:3.3;}
+  .edge.amalgam-out.lit{stroke-width:calc(3.3px * var(--ew, 1));}
   /* A merge's bar, to take hold of: a click picks it out, a carry moves it
      along the merged arrow (see drawBarGrip). The cursor says which way it
      will go; picked out, the bar wears the glow a picked connector does. */
@@ -1199,7 +1203,7 @@
      rules above pin the bar and the merged arrow to full strength so they
      read as one solid line; that must not also make them the only thing
      on the chart that refuses to step back. */
-  .edge.amalgam-member.dim, .edge.amalgam-reach.dim, .edge.amalgam-out.dim{opacity:0.05;}
+  .edge.amalgam-member.dim, .edge.amalgam-out.dim{opacity:0.05;}
   /* A lineage's way through to the junction is seen only while it is lit
      — see drawAmalgam. */
   .edge.amalgam-through{stroke-linecap:butt;}
@@ -1236,21 +1240,23 @@
   /* An open head is the line's own two strokes, at the line's weight. */
   /* Both heads are their sides stroked (drawArrowHead); a filled one is closed and filled too. */
   /* A head's ends are cut square; a line set to round corners rounds them too. */
-  .edge-arrow > path{stroke-width:1.6;stroke-linejoin:miter;stroke-miterlimit:4;stroke-linecap:butt;}
+  .edge-arrow > path{stroke-width:calc(1.6px * var(--ew, 1));stroke-linejoin:miter;stroke-miterlimit:4;stroke-linecap:butt;}
   .edge-arrow.edge-open.edge-round > path{stroke-linecap:round;stroke-linejoin:round;}
-  .edge-arrow.lit > path{stroke-width:2.4;}
+  .edge-arrow.lit > path{stroke-width:calc(2.4px * var(--ew, 1));}
   .edge-arrow.lit, .amalgam-bead.lit{opacity:1;}
-  /* A merge's junction and a split swell only while carried, about their own
-     middle. */
-  /* The transition is on the dot so it shrinks back smoothly. A split also
-     grows under the pointer; a junction only in the hand. */
+  /* A merge's beads and a split swell about their own middle while carried
+     or under the mouse; the transition is on the dot so it shrinks back
+     smoothly. */
   .amalgam-bead, .node-split > circle:not(.split-hit):not(.node-hover-pad){
     transform-box:fill-box;transform-origin:center;transition:transform 90ms ease-out;
   }
-  .amalgam-bead.bead-carried, .node-split.dragging > circle:not(.split-hit):not(.node-hover-pad),
+  .amalgam-bead.bead-carried, .amalgam-bead.bead-hover, .node-split.dragging > circle:not(.split-hit):not(.node-hover-pad),
   /* A split in focus keeps its size, so its ports stay in sight. */
   .node-split:not(.selected):hover > circle:not(.split-hit):not(.node-hover-pad){transform:scale(1.6);} /* SPLIT_HOVER_GROW */
   body.read-only .node-split:hover > circle:not(.split-hit):not(.node-hover-pad){transform:none;}
+  /* Its ports step out with the swollen dot, so they stay in sight. */
+  .split-ports{transform-box:fill-box;transform-origin:center;transition:transform 90ms ease-out;}
+  .node-split.dragging .split-ports, .node-split:not(.selected):hover .split-ports{transform:scale(1.6);}
 
 
   /* ---------- The side tabs: tags, references and the legend ----------
@@ -3488,7 +3494,7 @@
   .amalgam-bead{pointer-events:none;}
   .amalgam-bead-ground{fill:var(--field,var(--paper));stroke:none;pointer-events:none;
     transform-box:fill-box;transform-origin:center;transition:transform 90ms ease-out;}
-  .amalgam-bead-ground.bead-carried{transform:scale(1.6);}
+  .amalgam-bead-ground.bead-carried, .amalgam-bead-ground.bead-hover{transform:scale(1.6);}
 
   /* ---- callouts ------------------------------------------------------
      The card is an entry; only the leader is here, its stroke set per element
@@ -4191,7 +4197,7 @@
     .topbar-stats{display:none;}
     /* The tools are a toolbar of their own, as on a wide screen: the
        bar's last row, its whole width, under a hairline. */
-    .toolrow{grid-column:1 / -1;margin:1px -10px -7px;padding:5px 10px;gap:3px;min-width:0;
+    .toolrow{grid-column:1 / -1;margin:1px -10px -6px;padding:5px 10px;gap:3px;min-width:0;
       border-top:1px solid var(--line);}
     .tool-btn{width:30px;height:28px;}
     .toolrow-sep{margin:0 2px;}
@@ -4730,17 +4736,16 @@ body.read-only img, body.read-only video, .media-viewer img{-webkit-touch-callou
 .minimap-float:not([hidden]){animation:veil-in .2s ease;}
 .minimap-float[hidden].leaving{display:flex !important;pointer-events:none;animation:veil-out .14s ease forwards;}
 /* Centred by a transform, so it only fades. */
-.area-modes:not([hidden]), .media-viewer:not([hidden]){animation:veil-in .16s ease;}
+.media-viewer:not([hidden]){animation:veil-in .16s ease;}
 .media-viewer[hidden].leaving{display:flex !important;pointer-events:none;animation:veil-out .14s ease forwards;}
 .picture-player:not([hidden]){animation:menu-rise .15s cubic-bezier(.2,.8,.2,1);}
 .picture-player[hidden].leaving{display:flex !important;pointer-events:none;animation:menu-lift .12s ease forwards;}
-.area-modes[hidden].leaving{display:flex !important;pointer-events:none;animation:veil-out .14s ease forwards;}
 @media (prefers-reduced-motion: reduce){
   .about-overlay, .about-overlay > *, .ask-overlay, .ask-overlay > *, .crop-overlay, .edge-popover, .file-popover, .tb-drop, .studio-panel{animation:none !important;}
   .tb-drop[hidden].leaving, .studio-panel[hidden].leaving, .tag-menu[hidden].leaving, .bg-menu[hidden].leaving, .touch-menu[hidden].leaving,
-  .style-bar[hidden].leaving, .minimap-float[hidden].leaving, .area-modes[hidden].leaving, .media-viewer[hidden].leaving, .picture-player[hidden].leaving{display:none !important;}
+  .style-bar[hidden].leaving, .minimap-float[hidden].leaving, .media-viewer[hidden].leaving, .picture-player[hidden].leaving{display:none !important;}
   .sticker-picker.leaving{display:none;}
-  .minimap-float, .area-modes, .style-bar, .sticker-picker, .media-viewer, .picture-player{animation:none !important;}
+  .minimap-float, .style-bar, .sticker-picker, .media-viewer, .picture-player{animation:none !important;}
   :where(button, [role="button"], .icon-btn, .node-style-btn){transition:none;}
   .style-bar-drop-list, .file-popover, .free-menu, .edge-popover, .tag-menu, .bg-menu, .touch-menu, .tb-drop,
   .key-icon-menu, .key-add-menu{animation:none !important;}

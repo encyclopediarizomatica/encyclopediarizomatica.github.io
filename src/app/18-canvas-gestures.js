@@ -499,8 +499,9 @@ svg.addEventListener('pointerdown', ev=>{
 /* When the hand last carried the chart (pan or wheel); hover right after is the
    chart sliding, not the pointer arriving (chartUnderHand). */
 let chartCarriedAt = -1e9;
+/* …or the selection frame is in the hand, when the chart opens nothing. */
 function chartUnderHand(){
-  return dragging || !!marqueeState || performance.now() - chartCarriedAt < 180;
+  return dragging || !!marqueeState || performance.now() - chartCarriedAt < 180 || document.body.classList.contains('area-tool');
 }
 svg.addEventListener('wheel', e=>{
   // In another page the wheel scrolls that page; Ctrl (and a pinch, which says Ctrl) zooms.

@@ -6,6 +6,21 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.47.18 — "Drawn round" (2027-01-02)
+
+- The selection frame's Pick, Add and Subtract are on its own bar under the toolbar, as the pencil's are, rather than floating over the chart.
+- The selection frame can be an outline: choose it on the frame's bar and click its corners one by one, closing it on the first corner, with a double click or Enter. Its corners are carried, the dot in the middle of a side pulled out is a new corner, and a corner pressed twice goes.
+- While the selection frame is in the hand nothing on the chart answers the pointer: an entry or a line takes no focus and opens no bar, card or menu.
+- A picked merge's glow follows a wavy parent's own waves, with no paper-coloured wave cut out of it.
+
+## 0.47.17 — "Each its own stretch" (2027-01-02)
+
+- A merge's bar is drawn stretch by stretch, each parent's from where it lands to the next parent or the junction, in its own style and weight. A wavy or heavier parent no longer carries its look along the bar past the others to the junction, and nothing shows under a stretch restyled.
+- A heavier line has heavier ends: its head or T grows back from the entry or the bar it meets rather than over it. So does a merge's own arrow and a sum's, whose line now takes its weight too.
+- On a computer a merge's junction and the dots where its parents meet on the bar swell under the mouse, as a split and a callout's point do.
+- A split keeps its ports in sight while it is carried or pointed at: they step out with its swollen dot rather than hiding under it.
+- On a phone the toolbar has its hairline under it again, with the pencil's bar out or not.
+
 ## 0.47.16 — "One window" (2027-01-02)
 
 - Signing in opens one window, GitHub's, rather than a page of the service's own asking whether to remember the account before it. "Remember me" is a box beside Sign in in the menu, ticked unless it was left unticked last time: kept, the next sign-in goes straight through without asking which account; not, GitHub asks each time and the sign-in ends with the browser. After Sign out GitHub asks which account.

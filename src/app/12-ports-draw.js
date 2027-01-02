@@ -125,12 +125,12 @@ function trimForHeads(pts, headIn, headOut, portIn, portOut, cutIn, cutOut){
   return out;
 }
 // The merged arrow of an amalgam, which has no single source entry.
-function drawAmalgamArrow(port, cx, cy, ring, paint, toId, open){
+function drawAmalgamArrow(port, cx, cy, ring, paint, toId, open, k){
   const tip = portTip(port);
   /* Cut off at the border it arrives at, like any head. */
   drawArrowHead(arrowLayerFor(ring, port), tip.x, tip.y,
                 Math.atan2(port.y - cy, port.x - cx) * 180/Math.PI, paint, '', toId,
-                (port && port.wavy) ? toId : null, (port && port.ring) || 0, open);
+                (port && port.wavy) ? toId : null, (port && port.ring) || 0, open, k);
 }
 /* Everything outside an entry's outline, as a clip: heads are drawn over the
    entry and cut there, so on a ripple they stop exactly at the border. */
@@ -207,13 +207,16 @@ function rgbaOf(color){
 }
 /* Both heads are one drawing: the two sides, stroked, set in by half their
    stroke so their outer edge is the filled head's (OPEN_INSET); a filled
-   head closes them with its base and fills them. */
-function drawArrowHead(parent, x, y, angleDeg, fill, from, to, clipTo, clipRing, open){
+   head closes them with its base and fills them. `k`, the line's weight,
+   grows the head back from its tip, so it never reaches over the border. */
+function drawArrowHead(parent, x, y, angleDeg, fill, from, to, clipTo, clipRing, open, k){
   fill = solidInk(fill);
+  k = k || 1;
   const a = angleDeg * Math.PI / 180;
-  const cos = Math.cos(a), sin = Math.sin(a);
+  const cos = k * Math.cos(a), sin = k * Math.sin(a);
   const at = (lx, ly)=> `${(x + lx*cos - ly*sin).toFixed(2)},${(y + lx*sin + ly*cos).toFixed(2)}`;
   const attrs = {class: open ? 'edge-arrow edge-open' : 'edge-arrow', 'data-from': from || '', 'data-to': to || ''};
+  if(k !== 1) attrs.style = `--ew:${k};`;
   const clip = clipTo ? outsideClipId(clipTo, clipRing || 0) : null;
   if(clip) attrs['clip-path'] = `url(#${clip})`;
   const g = el('g', attrs, parent);
@@ -234,29 +237,33 @@ const OPEN_TRIANGLE = (()=>{
 /* What an end gives up of its line: an open head has no base to stop at,
    so its line runs on into the point. */
 const OPEN_CUT = 2 * OPEN_INSET;
-function endCutFor(tee, open, port, id){
-  return tee ? TEE_CUT + teeBack(port, id) : open ? OPEN_CUT : headCut(port);
+function endCutFor(tee, open, port, id, k){
+  return tee ? teeCut(k) + teeBack(port, id) : (open ? OPEN_CUT : headCut(port)) * (k || 1);
 }
+/* A line's weight, which its ends grow by. */
+function headK(style){ return (style && style.weight) || 1; }
 /* A T: a bar across the line, standing TEE_GAP off the border (the story stops
    short of what it points at). Filled, so gradients paint it like heads. */
 /* Gap counted from the border's outer edge (see teeBack). */
 const TEE_GAP = 2.5, TEE_W = 2, TEE_HALF = ARROW_HALF + 1;
 /* How much of its line a T gives up: the gap, and the bar's near half, so
    the line ends inside the bar and not a hair short of it. */
-const TEE_CUT = TEE_GAP + TEE_W / 2;
+function teeCut(k){ return TEE_GAP + TEE_W * (k || 1) / 2; }
 /* `back`: how far the port is inside the outermost border's outer edge. */
 function teeBack(port, id){
   const n = nodes.get(id);
   return portClearance(port) + (n ? borderHalfOf(n) : NODE_BORDER_W / 2);
 }
-function drawTeeHead(parent, x, y, angleDeg, fill, from, to, back){
+/* A heavier line's T is thicker and wider, grown away from the border. */
+function drawTeeHead(parent, x, y, angleDeg, fill, from, to, back, k){
   fill = solidInk(fill);
+  k = k || 1;
   const a = angleDeg * Math.PI / 180;
   const cos = Math.cos(a), sin = Math.sin(a);
   const at = (lx, ly)=> `${(x + lx*cos - ly*sin).toFixed(2)},${(y + lx*sin + ly*cos).toFixed(2)}`;
   const g = el('g', {class:'edge-arrow edge-tee', 'data-from': from || '', 'data-to': to || ''}, parent);
-  const near = -TEE_GAP - (back || 0), far = near - TEE_W;
-  el('path', {d:`M${at(near,-TEE_HALF)} L${at(near,TEE_HALF)} L${at(far,TEE_HALF)} L${at(far,-TEE_HALF)} z`, fill}, g);
+  const near = -TEE_GAP - (back || 0), far = near - TEE_W * k, half = TEE_HALF * k;
+  el('path', {d:`M${at(near,-half)} L${at(near,half)} L${at(far,half)} L${at(far,-half)} z`, fill}, g);
   return g;
 }
 // The direction an arrowhead at the START should point: back out of the

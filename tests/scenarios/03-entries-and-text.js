@@ -924,8 +924,8 @@
       }
       return false;
     }));
-    /* A bead sits on every seam that is a real hand-over: three for four
-       lineages, and none of them on the same pixel as another. */
+    /* A bead sits on every hand-over but the one under the junction's own:
+       two for four lineages, and none of them on the same pixel as another. */
     const joints = document.querySelectorAll('.amalgam-joint[data-to="bsm"]').length;
     applyEdit(()=>{ workingNodes = before; });
     rebuildChart(); await new Promise(r=> setTimeout(r, 400));
@@ -933,7 +933,7 @@
   });
   check('every lineage owns a real stretch of the bar, wherever the entry sits',
         barSplit.everyTurns && barSplit.reverses === false, JSON.stringify(barSplit));
-  check('and a bead sits on every seam between them', barSplit.joints === 3,
+  check('and a bead sits on every hand-over between them but the junction\'s', barSplit.joints === 2,
         String(barSplit.joints));
   /* The middle of the bar is not one of them. It is where an evenly spaced
      merge puts all of its seams at once, and a dot in the centre of a
@@ -3731,19 +3731,17 @@
     const merge = ()=>{
       const drops = [...document.querySelectorAll('#edgeLayer path.edge')]
         .filter(p=> p.dataset.to === 'sam' && /^sp\d$/.test(p.dataset.from || '') &&
-                    !p.classList.contains('amalgam-reach') && !p.classList.contains('amalgam-through'))
+                    !p.classList.contains('amalgam-through'))
         .map(p=>{ const a = p.getPointAtLength(0);
                   return p.dataset.from + '@' + Math.round(a.x) + ',' + Math.round(a.y); })
         .sort().join(' ');
       const bar = amalgamBars.get('sam');
       const j = document.querySelector('#edgeLayer .amalgam-junction');
-      const d = document.querySelector('.callout-leader[data-id="sco"] .leader-dot');
-      const n = nodes.get('sco');
       return [drops,
               bar ? Math.round(bar.lo) + ':' + Math.round(bar.hi) : '?',
-              j ? Math.round(+j.getAttribute('cy')) : '?',
-              d ? Math.round(+d.getAttribute('cx')) + ',' + Math.round(+d.getAttribute('cy')) : '?',
-              n ? Math.round(n.x) + ',' + Math.round(n.y) : '?'].join(' | ');
+              /* A callout on a lineage rides it, and the stretch next to the
+                 junction ends there, so the callout is not asked to hold. */
+              j ? Math.round(+j.getAttribute('cy')) : '?'].join(' | ');
     };
     const first = merge();
     const seen = [];
@@ -3956,9 +3954,9 @@
         await wait(520);
         rows.push(look());
       }
-      // The seams, the bar's span and the callout are the same every time.
-      const held = rows.every(r=> r.span === rows[0].span && r.seams === rows[0].seams &&
-                                  r.dot === rows[0].dot);
+      /* The seams and the bar's span are the same every time; the callout's
+         dot keeps to its lineage, whose stretch ends at the junction. */
+      const held = rows.every(r=> r.span === rows[0].span && r.seams === rows[0].seams);
       /* And the stem leaves from in front of the entry, every time. It was
          briefly allowed to settle onto the nearest lineage's landing so
          the two would share one bead; that moved the foot of the merged
@@ -4215,7 +4213,7 @@
     await wait(520);
     return out;
   });
-  check('a merge’s seams and its callout stand still as the entry moves',
+  check('a merge’s seams stand still as the entry moves',
         r37.mergeHeld, r37.mergeRows);
   check('while the merged arrow leaves the bar in front of the entry',
         r37.juncFollows, r37.mergeRows);
@@ -4604,12 +4602,9 @@
       workingNodes.push(['bdM','Merge',['bdA','bdB','bdC'],null,null,null,{merge:true, pos:[40,80]}]);
     });
     await wait(900);
-    /* Every seam on the bar is marked, whatever the colours meeting there:
-       a bead says which lineage hands the bar over to which, and three
-       lineages have two of those. 0.9.17 skipped the ones where the two
-       colours matched, which on a chart of default ink took every bead off
-       every bar. What the clearance below removes is the ONE seam the
-       junction bead is already standing on. */
+    /* Every hand-over on the bar is marked, whatever the colours meeting
+       there: three lineages have two, and the one the junction bead stands
+       on needs no other. */
     out.beadsSameColour = document.querySelectorAll('.amalgam-joint[data-to="bdM"]').length;
     applyEdit(()=>{
       const t = workingNodes.find(e=> e[0] === 'bdC');
@@ -4780,13 +4775,10 @@
   check('picking a portrait out does not thicken its rim', r40.ringWidthHeld, r40.ringWidth);
   check('a decoration redrawn mid-performance carries on from where it was',
         r40.livelyOn && r40.phaseKept, r40.phaseNumbers);
-  /* Evenly spaced lineages hand the bar over at one and the same place —
-     its middle — so all of this merge's seams land there. A bead there
-     marks a real change of colour and nothing else: with three lineages of
-     one colour it marks nothing and is not drawn, and the middle itself is
-     shown only as a guide, while the entry is being lined up on it. */
-  check('the merge beads the middle of its bar only where the colour changes',
-        r40.beadsSameColour === 0 && r40.beadsOneChange === 1 && r40.beadsOnTheSeam === 0,
+  /* A lineage hands the bar over where the next one lands, or at the
+     junction, whose own bead marks it; the middle is only a guide. */
+  check('the merge beads each landing a lineage hands over at, whatever the colours, and none under its junction',
+        r40.beadsSameColour === 1 && r40.beadsOneChange === 1 && r40.beadsOnTheSeam === 0,
         JSON.stringify({same:r40.beadsSameColour, changed:r40.beadsOneChange,
                         onSeam:r40.beadsOnTheSeam}));
   check('and its entry goes past the end of its bar, which stays where it was',
@@ -6454,7 +6446,7 @@
     });
     await wait(500);
     const memberD = (f)=>{
-      const p = document.querySelector(`#edgeLayer path.amalgam-member:not(.amalgam-reach)[data-from="${f}"][data-to="wmM"]`);
+      const p = document.querySelector(`#edgeLayer path.amalgam-member[data-from="${f}"][data-to="wmM"]`);
       return p ? p.getAttribute('d') : '';
     };
     /* A middle lineage owns a stretch of bar after its turn: the last run
@@ -6472,19 +6464,41 @@
       return (d.match(/M/g) || []).length >= 2 && /C/.test(tail(d));
     });
     out.wavyBarAt = JSON.stringify(middle.map(f=> tail(memberD(f)).slice(0, 60)));
-    /* The reach into the junction lies on the line beneath it, wavy or not. */
+    /* Each lineage's look is its own stretch's: one made wavy waves on its
+       stretch alone, and none is drawn over another's. */
     {
-      const reach = document.querySelector('#edgeLayer path.amalgam-reach');
-      out.reachOnWave = !reach || /C/.test(reach.getAttribute('d') || '');
-      /* …and lights with its own lineage. */
-      if(reach){
-        selectNode(reach.dataset.from);
-        await wait(240);
-        out.reachLit = reach.isConnected ? reach.classList.contains('lit')
-          : !!document.querySelector('#edgeLayer path.amalgam-reach.lit');
-        deselect();
-        await wait(150);
-      } else out.reachLit = true;
+      applyEdit(()=>{
+        ['wmB','wmC','wmD'].forEach(f=> setEdgeStyleOverride(f, 'wmM',
+          Object.assign({}, edgeStyleFor(f, 'wmM'), {sinusoid:false})));
+        setEdgeStyleOverride('wmC', 'wmM', Object.assign({}, edgeStyleFor('wmC', 'wmM'), {weight: 3}));
+      });
+      await wait(400);
+      const rec = amalgamBars.get('wmM');
+      const st = (rec && rec.stretches || []).slice().sort((p, q)=> p.lo - q.lo);
+      out.ownStretches = JSON.stringify(st);
+      const apart = st.length === 4 && st.every((r, i)=> i === 0 || r.lo >= st[i-1].hi - 0.01);
+      const plain = ['wmB','wmD'].every(f=> !/C/.test(tail(memberD(f))));
+      const heavy = [...document.querySelectorAll('#edgeLayer path.amalgam-member[data-to="wmM"]')]
+        .filter(p=> /--ew:3/.test(p.getAttribute('style') || '')).map(p=> p.dataset.from);
+      /* A picked bar's glow lies on the wavy end lineage's own ripple, so no
+         paper shows beside the line. */
+      setBarFocus('wmM'); await wait(120);
+      const line = document.querySelector('#edgeLayer path.amalgam-member[data-from="wmA"][data-to="wmM"]');
+      const glows = [...document.querySelectorAll('#edgeLayer .amalgam-bar-focus')];
+      const glow = glows.find(g=> { const L = g.getTotalLength(), q = g.getPointAtLength(L / 2);
+        return line && line.isPointInStroke(new DOMPoint(q.x, q.y)); }) || null;
+      let off = 0;
+      if(glow && line){
+        const L = glow.getTotalLength();
+        for(let k = 0; k <= 40; k++){ const q = glow.getPointAtLength(L * k / 40);
+          if(!line.isPointInStroke(new DOMPoint(q.x, q.y))) off++; }
+      }
+      out.glowOnRipple = !!glow && off <= 2;
+      out.glowOff = off;
+      setBarFocus(null); await wait(80);
+      out.ownLook = apart && plain && /C/.test(tail(memberD('wmA'))) &&
+        heavy.length > 0 && heavy.every(f=> f === 'wmC') &&
+        !document.querySelector('#edgeLayer path.amalgam-reach');
     }
 
     /* A bead stands on a disc of paper, so a bead stepped back with the
@@ -6570,8 +6584,9 @@
   check('the gap between two words is the width of a space', rS.wordGapIsASpace, rS.gaps);
   check('the inline editor keeps the line the entry draws its words on', rS.fieldKeepsLine, rS.fieldLine);
   check('a wavy lineage waves along its stretch of the bar too', rS.wavyBar, rS.wavyBarAt);
-  check('the reach into the junction lies on the line beneath it, and lights with its lineage',
-        rS.reachOnWave && rS.reachLit);
+  check('each lineage\'s look, wavy or heavy, keeps to its own stretch of the bar',
+        rS.ownLook, rS.ownStretches);
+  check('…and a picked bar\'s glow follows a wavy lineage\'s own ripple', rS.glowOnRipple, String(rS.glowOff));
   check('an amalgam\'s dots stand on paper, so nothing shows through them',
         rS.beadsGrounded && rS.groundsOpaque);
   check('a corner pulled inward stops where the words are a pixel inside the border',
@@ -8928,7 +8943,7 @@
       r.focusStops = focus.some(f=> Math.hypot(f[f.length - 2] - lineEnd[0], f[f.length - 1] - lineEnd[1]) < 0.05);
       r.focusPastLine = focus.some(f=> f.length >= 4 && [0, f.length - 2].some(k=> {
         const dLine = Math.hypot(f[k] - lineEnd[0], f[k + 1] - lineEnd[1]);
-        return dLine > 0.05 && dLine < TEE_CUT + AMALGAM_BEAD_R + 0.5 && Math.abs(f[1] - lineEnd[1]) < 0.05 && Math.abs(f[0] - f[2]) > 0 &&
+        return dLine > 0.05 && dLine < teeCut(1) + AMALGAM_BEAD_R + 0.5 && Math.abs(f[1] - lineEnd[1]) < 0.05 && Math.abs(f[0] - f[2]) > 0 &&
                Math.min(f[0], f[2]) < lineEnd[0] && Math.max(f[0], f[2]) > lineEnd[0] + 0.05;
       }));
       r.teeLit = !!document.querySelector('.edge-tee.bar-end.bar-picked[data-from="q15_a"]');
