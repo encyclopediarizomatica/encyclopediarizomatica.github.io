@@ -11,61 +11,61 @@
       "calls": 37,
       "changes": 4,
       "styled": 3,
-      "ms": 64
+      "ms": 67
     },
     "carry 1 with a mouse": {
-      "calls": 214072,
+      "calls": 214075,
       "changes": 49,
       "styled": 108,
-      "ms": 98
-    },
-    "carry 20 with a mouse": {
-      "calls": 256106,
-      "changes": 178,
-      "styled": 192,
       "ms": 114
     },
+    "carry 20 with a mouse": {
+      "calls": 256108,
+      "changes": 178,
+      "styled": 192,
+      "ms": 129
+    },
     "carry 100 with a mouse": {
-      "calls": 426235,
+      "calls": 426236,
       "changes": 684,
       "styled": 534,
-      "ms": 158
+      "ms": 179
     },
     "drop 20 carried": {
-      "calls": 2986400,
-      "changes": 13428,
-      "styled": 2900,
-      "ms": 636
+      "calls": 2986368,
+      "changes": 13426,
+      "styled": 1874,
+      "ms": 739
     },
     "pick one entry": {
       "calls": 8318,
       "changes": 351,
-      "styled": 833,
-      "ms": 73
+      "styled": 723,
+      "ms": 95
     },
     "add one to 100 picked": {
-      "calls": 5917,
+      "calls": 5916,
       "changes": 77,
-      "styled": 133,
-      "ms": 48
+      "styled": 132,
+      "ms": 49
     },
     "recolour an entry": {
-      "calls": 446556,
+      "calls": 446558,
       "changes": 5402,
       "styled": 1386,
-      "ms": 228
+      "ms": 277
     },
     "undo an edit": {
-      "calls": 469641,
+      "calls": 469643,
       "changes": 5109,
       "styled": 714,
-      "ms": 217
+      "ms": 254
     },
     "rebuild the whole chart": {
-      "calls": 416367,
+      "calls": 416369,
       "changes": 5039,
       "styled": 838,
-      "ms": 208
+      "ms": 236
     }
   }
 }

@@ -656,7 +656,7 @@ What they decided, which is what a change has to know:
   before it is applied (`hopsOverTheirLines`). A write that changes nothing
   still restyles, so each is compared first. A class on a layer restyles
   every line in it: `no-fade` comes off only once redrawing has stopped
-  (`silenceEdgeFade`), and a split keeps its tints (`splitTints`).
+  for some frames (`silenceEdgeFade`), and a split keeps its tints (`splitTints`).
   `tools/perf.js --why` says what each step changed; a trace with
   `invalidationTracking` says what the browser restyled and why.
 - **Not worth doing, measured:** the A\* lattice's

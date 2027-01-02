@@ -855,7 +855,7 @@ came off the two line layers two frames after a redraw and went on again
 with the next, and a class on a layer sends the browser through every
 line in it. Beside it, a kept line lost and got back its fading by a
 hidden tag, and every split's tints were made again. Now `no-fade` stays
-on until redrawing has stopped for 250 ms, and both the others are kept:
+on until redrawing has stopped for eight frames, and both the others are kept:
 
 | scenario | styled before → after |
 | --- | --- |

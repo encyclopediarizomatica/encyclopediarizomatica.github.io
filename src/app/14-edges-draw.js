@@ -85,21 +85,21 @@ function edgeIsStepBack(from, to){
    without the transition suppressed, every dimmed line flared on each redraw. */
 /* Lifted only once redrawing has stopped a while: a carry redraws every
    frame or two, and each lift and return restyled every line on the chart. */
-let edgeFadeFrame = 0, edgeFadeSince = 0;
-const EDGE_FADE_QUIET_MS = 250;
+let edgeFadeFrame = 0, edgeFadeQuiet = 0;
+/* Counted in frames rather than time, so what a gesture costs does not
+   depend on how fast the machine draws it (tools/perf.js). */
+const EDGE_FADE_QUIET_FRAMES = 8;
 function silenceEdgeFade(){
-  edgeFadeSince = performance.now();
+  edgeFadeQuiet = 0;
   if(!edgeLayer.classList.contains('no-fade')) edgeLayer.classList.add('no-fade');
   if(!arrowLayer.classList.contains('no-fade')) arrowLayer.classList.add('no-fade');
   if(edgeFadeFrame) return;
   const lift = ()=>{
     edgeFadeFrame = requestAnimationFrame(()=>{
-      edgeFadeFrame = requestAnimationFrame(()=>{
-        if(performance.now() - edgeFadeSince < EDGE_FADE_QUIET_MS){ lift(); return; }
-        edgeFadeFrame = 0;
-        edgeLayer.classList.remove('no-fade');
-        arrowLayer.classList.remove('no-fade');
-      });
+      if(++edgeFadeQuiet < EDGE_FADE_QUIET_FRAMES){ lift(); return; }
+      edgeFadeFrame = 0;
+      edgeLayer.classList.remove('no-fade');
+      arrowLayer.classList.remove('no-fade');
     });
   };
   lift();
