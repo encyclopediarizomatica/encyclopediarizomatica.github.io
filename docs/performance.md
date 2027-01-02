@@ -846,3 +846,28 @@ What is styled still, with almost nothing written, is what the browser
 styles of the lines as a whole each frame; calls (about 210 thousand a
 frame) are the walk over every line, which is what comes next.
 
+### What the browser restyled for nothing (0.47.14)
+
+With almost nothing written, a carry's frame still had the browser style
+about 2 000 elements. A trace with the `invalidationTracking` category
+named them: `no-fade`, the class that keeps a redrawn line from fading in,
+came off the two line layers two frames after a redraw and went on again
+with the next, and a class on a layer sends the browser through every
+line in it. Beside it, a kept line lost and got back its fading by a
+hidden tag, and every split's tints were made again. Now `no-fade` stays
+on until redrawing has stopped for 250 ms, and both the others are kept:
+
+| scenario | styled before → after |
+| --- | --- |
+| carry 1 with a mouse | 1 994 → 108 |
+| carry 20 with a mouse | 2 044 → 193 |
+| carry 100 with a mouse | 2 241 → 534 |
+| recolour an entry | 3 185 → 1 386 |
+| undo an edit | 2 561 → 714 |
+| rebuild the whole chart | 2 550 → 838 |
+
+In the headless browser, which paints without a graphics card, steps shown
+a second while carrying on the 360-entry chart went 22 → 25 for one entry
+and 13.7 → 15.7 for twenty: what is left there is painting, which a
+machine with a graphics card does elsewhere.
+
