@@ -349,7 +349,7 @@ function buildInkBar(){
   const button = (cls, title, html, on, act)=>{
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'inkbar-btn ' + cls;
+    b.className = /^hex-square/.test(cls) ? cls : 'inkbar-btn ' + cls;
     b.title = title;
     b.innerHTML = html;
     b.classList.toggle('on', !!on);
@@ -360,36 +360,40 @@ function buildInkBar(){
     return b;
   };
   const sep = ()=> bar.appendChild(Object.assign(document.createElement('span'), {className: 'inkbar-sep'}));
-  INK_STYLE_PICKS.forEach(([v, title, glyph])=> button('inkbar-style', title,
-    `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${glyph}</svg>`,
-    inkStyle === v, ()=>{
-      inkStyle = v;
-      try{ localStorage.setItem('rizomatica.inkStyle', v); }catch(e){}
-      buildInkBar();
-    }).dataset.style = v);
-  sep();
-  WEIGHT_TIMES.forEach(k=> button('inkbar-weight', 'The pencil ' + weightLabel(k) + ' as heavy',
-    strokeLabel(weightLabel(k), 9), inkWidth === k * INK_WIDTH, ()=>{
-      inkWidth = k * INK_WIDTH;
-      try{ localStorage.setItem('rizomatica.inkWidth', String(inkWidth)); }catch(e){}
-      buildInkBar();
-    }).dataset.width = String(k * INK_WIDTH));
+  const glyphOf = (g)=> `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${g}</svg>`;
+  /* How it writes and how heavy: two lists, each showing its pick. */
+  const style = INK_STYLE_PICKS.find(x=> x[0] === inkStyle) || INK_STYLE_PICKS[0];
+  button('inkbar-drop inkbar-style-drop', 'How the pencil writes: ' + style[1], glyphOf(style[2]), false, b=>
+    openTbDrop(b, INK_STYLE_PICKS.map(([v, title, g])=> ({value: v, title, html: `<span class="ink-drop-item">${glyphOf(g)}${escapeHtml(title.split(':')[0])}</span>`})),
+      inkStyle, v=>{
+        inkStyle = v;
+        try{ localStorage.setItem('rizomatica.inkStyle', v); }catch(e){}
+        buildInkBar();
+      }));
+  const heavy = WEIGHT_TIMES.find(k=> inkWidth === k * INK_WIDTH) || 1;
+  button('inkbar-drop inkbar-weight-drop', 'The pencil ' + weightLabel(heavy) + ' as heavy', strokeLabel(weightLabel(heavy), 9), false, b=>
+    openTbDrop(b, WEIGHT_TIMES.map(k=> ({value: String(k * INK_WIDTH), title: 'The pencil ' + weightLabel(k) + ' as heavy', html: strokeLabel(weightLabel(k), 9)})),
+      String(inkWidth), v=>{
+        inkWidth = +v;
+        try{ localStorage.setItem('rizomatica.inkWidth', String(inkWidth)); }catch(e){}
+        buildInkBar();
+      }, 'weights'));
   sep();
   /* The colour it writes in, pressed to type another; then the kept ones,
      pressed to write in, right-pressed to let go; and + to keep this one. */
-  const now = button('inkbar-colour inkbar-now', (inkColour || 'Its own ink') + ' — press to type a colour', '', true, b=>{
+  const now = button('hex-square inkbar-colour inkbar-now' + (inkColour ? '' : ' inherited'), (inkColour || 'Its own ink') + ' — press to type a colour', '', true, b=>{
     openHexBox(b, {value: inkColour || '', placeholder: inkColour || '#20242b', swatch: inkColour, onCommit: v=> setPenColour(v ? v.toLowerCase() : null)});
   });
-  now.style.setProperty('--swatch', inkColour || 'var(--ink)');
+  now.style.background = inkColour || 'var(--ink)';
   const kept = savedInkColours();
   kept.forEach(c=>{
-    const b = button('inkbar-colour inkbar-kept', c + ' — press to write in it, right-press to let it go', '', c === inkColour, ()=> setPenColour(c));
-    b.style.setProperty('--swatch', c);
+    const b = button('hex-square inkbar-colour inkbar-kept', c + ' — press to write in it, right-press to let it go', '', c === inkColour, ()=> setPenColour(c));
+    b.style.background = c;
     b.dataset.colour = c;
     b.addEventListener('contextmenu', ev=>{ ev.preventDefault(); ev.stopPropagation(); keepInkColours(kept.filter(x=> x !== c)); });
   });
   if(inkColour && !kept.includes(inkColour) && kept.length < INK_SAVED_MAX){
-    button('inkbar-colour inkbar-keep', 'Keep this colour on the bar', '+', false, ()=> keepInkColours(kept.concat([inkColour])));
+    button('inkbar-keep', 'Keep this colour on the bar', '+', false, ()=> keepInkColours(kept.concat([inkColour])));
   }
 }
 /* Out with the pencil, back in when it is put down. */
@@ -400,7 +404,11 @@ function syncInkBar(){
   if(open === bar.classList.contains('open')) return;
   clearTimeout(syncInkBar.timer);
   bar.setAttribute('aria-hidden', open ? 'false' : 'true');
+  // The side tabs step down out from under it.
+  document.body.classList.toggle('ink-bar-out', open);
   if(open){
+    // Out, it stays out: the phone's bar comes back and is not swiped away (followWithPhoneBar).
+    if(setPhoneBarHidden.level) setPhoneBarHidden(0);
     buildInkBar();
     bar.classList.remove('leaving');
     bar.classList.add('open');

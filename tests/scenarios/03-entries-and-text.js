@@ -10124,6 +10124,20 @@
       check('on a phone the wordmark and the search hold still while the bar folds', ph.tops.length === 1, JSON.stringify(ph.tops));
       check('on a phone the side menu\'s key is at the right, the chart\'s state by Save',
             ph.menuRight && ph.stateBeside, JSON.stringify(ph.detail));
+      const held = await pp.evaluate(async ()=>{
+        const wait = ms=> new Promise(ok=> setTimeout(ok, ms));
+        setPhoneBarHidden(1); await wait(500);
+        setInkTool('pen'); await wait(500);
+        const back = setPhoneBarHidden.level || 0;
+        document.body.classList.add('touch-input');
+        dragging = true; followWithPhoneBar();
+        for(let k = 0; k < 20; k++){ vy -= 20; followWithPhoneBar(); }
+        dragging = false;
+        const level = setPhoneBarHidden.level || 0;
+        setInkTool(null);
+        return {back, level};
+      });
+      check('on a phone the pencil\'s bar brings the bar back and a swipe no longer folds it', held.back === 0 && held.level === 0, JSON.stringify(held));
     } finally {
       await phone.close();
     }
@@ -10840,4 +10854,26 @@
     });
     check('a heavier or double border grows a card and a figure about their middles',
           Object.values(out).every(r => r.moved < 0.05 && r.grew > 1), JSON.stringify(out));
+  });
+  await scenario("a cut figure card sized by hand grows as words are typed into it", async () => {
+    const out = await page.evaluate(async () => {
+      const c = document.createElement('canvas'); c.width = 30; c.height = 20;
+      c.getContext('2d').fillRect(0, 0, 30, 20);
+      const pic = c.toDataURL('image/png');
+      const res = {};
+      for(const fig of ['decision', 'preparation']){
+        const size = lines => {
+          const words = Array(lines).fill('Line of words').join('\n');
+          workingNodes = [['gc', words, null, null, null, null, {pos: [0, 0], card: true, cardCut: true, image: pic, figure: fig, size: [120, 60]}],
+                          ['gu', words, null, null, null, null, {pos: [600, 0], card: true, cardCut: true, image: pic, figure: fig}]];
+          rebuildChart();
+          const a = nodes.get('gc'), b = nodes.get('gu');
+          return {h: Math.round(a.h), w: Math.round(a.w), unsizedH: Math.round(b.h), unsizedW: Math.round(b.w)};
+        };
+        res[fig] = [size(1), size(6)];
+      }
+      return res;
+    });
+    check('a sized cut figure card is never lower or narrower than the same words take unsized',
+          Object.values(out).every(([one, six]) => six.h > one.h && six.h >= six.unsizedH - 1 && six.w >= six.unsizedW - 1), JSON.stringify(out));
   });
