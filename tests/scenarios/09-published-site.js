@@ -99,11 +99,11 @@
     if(u.pathname === '/suggestions/open') return reply(200, {suggestions: []});
     if(u.pathname === '/chart-at'){ api.chartAtAsked = u.search; return r.fulfill({status: 200, headers: cors, contentType: 'application/json', body: '{"nodes": [{"id": "a", "label": "Then"}]}'}); }
     if(u.pathname === '/login'){
-      // What the real service does at the end of a sign-in, minus GitHub
-      // and its "Remember me" page, ticked unless api.remember says not.
+      // What the real service does at the end of a sign-in, minus GitHub:
+      // remembered unless the page said remember=0.
       (api.logins = api.logins || []).push(u.searchParams.get('remember'));
       return r.fulfill({status: 200, contentType: 'text/html', body:
-        `<script>opener.postMessage({rizomaticaSession:'good-session', rizomaticaRemember:${api.remember !== false}, rizomaticaNonce:${JSON.stringify(u.searchParams.get('nonce'))}}, ${JSON.stringify(SITE_ORIGIN)}); close();</script>`});
+        `<script>opener.postMessage({rizomaticaSession:'good-session', rizomaticaRemember:${u.searchParams.get('remember') !== '0'}, rizomaticaNonce:${JSON.stringify(u.searchParams.get('nonce'))}}, ${JSON.stringify(SITE_ORIGIN)}); close();</script>`});
     }
     api.asked++;
     if(SESSIONS.indexOf(q.headers()['authorization']) < 0) return reply(401, {error: 'not signed in.'});
@@ -721,8 +721,8 @@
   const out = await site.evaluate(() => ({readOnly: readOnlyView, stored: localStorage.getItem('rizomatica.site.session')}));
   check('signing out makes the tab a reader again', out.readOnly && out.stored === null, JSON.stringify(out));
 
-  /* "Remember me": not ticked, the session lasts as long as the browser and
-     the next sign-in asks again; ticked, it is kept and goes straight through. */
+  /* Not remembered, the session lasts as long as the browser and the next
+     sign-in asks again; remembered, it is kept and goes straight through. */
   const signInAgain = async () => {
     const p = c.waitForEvent('page');
     await site.evaluate(() => document.getElementById('ownerBtn').click());
@@ -731,19 +731,21 @@
     return site.evaluate(() => ({kept: localStorage.getItem('rizomatica.site.session'), brief: sessionStorage.getItem('rizomatica.site.session'),
                                  said: localStorage.getItem('rizomatica.site.remember'), readOnly: readOnlyView}));
   };
-  api.remember = false;
+  const box = await site.evaluate(() => ({shown: !document.getElementById('rememberRow').hidden, ticked: document.getElementById('rememberBox').checked}));
+  check('signed out, "Remember me" is a box beside Sign in, ticked', box.shown && box.ticked, JSON.stringify(box));
+  await site.evaluate(() => { document.getElementById('rememberBox').checked = false; });
   const rmBrief = await signInAgain();
-  check('signed in without "Remember me", the session is kept only for this browser session',
+  check('signed in with the box unticked, the session is kept only for this browser session',
         rmBrief.brief === 'good-session' && rmBrief.kept === null && rmBrief.said === '0', JSON.stringify(rmBrief));
-  api.remember = true;
+  check('and the box is not shown while signed in', await site.evaluate(() => document.getElementById('rememberRow').hidden));
   await site.evaluate(() => document.getElementById('ownerBtn').click());
   const rmKept = await signInAgain();
-  check('and with it, it is kept, and so is the choice',
+  check('ticked again after Sign out, it is kept, and so is the choice',
         rmKept.kept === 'good-session' && rmKept.brief === null && rmKept.said === '1', JSON.stringify(rmKept));
   await site.evaluate(() => forgetSiteSession());
   await signInAgain();
-  check('a remembered sign-in that ran out signs in again without asking, and one after Sign out asks',
-        api.logins.slice(-3).join() === ',,1', JSON.stringify(api.logins));
+  check('unticked it says so, a remembered sign-in that ran out signs in again without asking, and one after Sign out asks',
+        api.logins.slice(-3).join() === '0,,1', JSON.stringify(api.logins));
   await site.evaluate(() => document.getElementById('ownerBtn').click());
   check('Sign out forgets the choice', await site.evaluate(() => localStorage.getItem('rizomatica.site.remember')) === null);
   check('and none of it raised an error', errs.length === 0, errs.join(' | '));

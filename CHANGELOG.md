@@ -6,6 +6,10 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.47.16 — "One window" (2027-01-02)
+
+- Signing in opens one window, GitHub's, rather than a page of the service's own asking whether to remember the account before it. "Remember me" is a box beside Sign in in the menu, ticked unless it was left unticked last time: kept, the next sign-in goes straight through without asking which account; not, GitHub asks each time and the sign-in ends with the browser. After Sign out GitHub asks which account.
+
 ## 0.47.15 — "Over the chart" (2027-01-02)
 
 - The pencil's bar lies over the chart under the toolbar, so it comes and goes smoothly and nothing under it moves. How the pencil writes and how heavy are two lists on it, its keys are the toolbar's a size down, and its colours are the page's squares.
