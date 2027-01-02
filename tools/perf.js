@@ -176,6 +176,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await frame();
     const s = setup ? await setup() : null;
     await frame(); await sleep(150);
+    /* A redraw lets lines fade again some frames later (silenceEdgeFade):
+       each step but a carry's, which redraws every frame, waits for it, so
+       the restyle falls in the same step on every machine. */
+    const quiet = () => page.waitForFunction(() => !edgeFadeFrame);
+    const settle = !name.startsWith('carry');
+    await quiet();
     await calls();
     const c0 = await page.evaluate(() => { window.__changed.clear(); return window.__changes; });
     let ms = 0;
@@ -184,6 +190,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         const t0 = Date.now();
         await step(k, s);
         await frame();
+        if(settle) await quiet();
         ms += Date.now() - t0;
       }
     });

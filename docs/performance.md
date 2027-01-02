@@ -862,9 +862,10 @@ on until redrawing has stopped for eight frames, and both the others are kept:
 | carry 1 with a mouse | 1 994 → 108 |
 | carry 20 with a mouse | 2 044 → 193 |
 | carry 100 with a mouse | 2 241 → 534 |
-| recolour an entry | 3 185 → 1 386 |
-| undo an edit | 2 561 → 714 |
-| rebuild the whole chart | 2 550 → 838 |
+
+An edit still styles 2 200–3 000, because its lines fade back in once
+redrawing stops; `tools/perf.js` waits for that in every step but a
+carry's, so the count falls in the same step on every machine.
 
 In the headless browser, which paints without a graphics card, steps shown
 a second while carrying on the 360-entry chart went 22 → 25 for one entry
