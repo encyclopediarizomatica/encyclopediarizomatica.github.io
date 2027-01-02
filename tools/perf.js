@@ -176,10 +176,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await frame();
     const s = setup ? await setup() : null;
     await frame(); await sleep(150);
-    /* A redraw lets lines fade again some frames later (silenceEdgeFade):
-       each step but a carry's, which redraws every frame, waits for it, so
-       the restyle falls in the same step on every machine. */
-    const quiet = () => page.waitForFunction(() => !edgeFadeFrame);
+    /* What a step sets going later (the lines' fade, silenceEdgeFade; a
+       drawer's transition) is waited for in every step but a carry's, which
+       redraws every frame, so it falls in the same step on every machine. */
+    const quiet = async () => { await page.waitForFunction(() => !edgeFadeFrame); await sleep(300); await frame(); };
     const settle = !name.startsWith('carry');
     await quiet();
     await calls();
