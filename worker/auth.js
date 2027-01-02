@@ -80,49 +80,23 @@ export async function login(env, url){
   // deliver it elsewhere.
   if(list(env.ALLOWED_ORIGINS).indexOf(origin) < 0) return page('<p>This sign-in is only for the chart\'s own site.</p>', 400);
   if(back && back !== origin && back.indexOf(origin + '/') !== 0) return page('<p>That return address is not the chart\'s site.</p>', 400);
-  /* "Remember me" is asked here, once: the page passes remember=1 while it
-     keeps a remembered sign-in. Remembered, GitHub signs in the browser's
-     account at once; not, it asks which, and the page keeps the session only
-     until the browser is closed. */
-  const said = url.searchParams.getAll('remember');
-  if(!said.length) return rememberPage(url);
-  const remember = said.includes('1');
-  /* An account picked on that page is named to GitHub; "another" is chosen there. */
-  const named = url.searchParams.has('login') ? url.searchParams.get('login') : null;
+  /* One window, GitHub's. A sign-in is remembered on this device; the page
+     passes remember=1 while it keeps one, and GitHub signs in the browser's
+     account at once. Otherwise (the first time, or after Sign out) GitHub
+     asks which account. */
+  const straight = url.searchParams.getAll('remember').includes('1');
   /* The page's own random word, handed back with the session: a page takes
      a session only with the word it sent, so a link carrying someone
      else's session, or the end of someone else's sign-in, signs nobody in. */
   const nonce = url.searchParams.get('nonce') || '';
   if(nonce && !SIGN_IN_NONCE.test(nonce)) return page('<p>That sign-in link is not the chart\'s.</p>', 400);
-  const state = await seal(env, 'state', {origin, back, as, remember, nonce, exp: Date.now() + STATE_MINUTES * 60000});
+  const state = await seal(env, 'state', {origin, back, as, remember: true, nonce, exp: Date.now() + STATE_MINUTES * 60000});
   const to = new URL('https://github.com/login/oauth/authorize');
   to.searchParams.set('client_id', env.GITHUB_CLIENT_ID);
   to.searchParams.set('redirect_uri', url.origin + '/callback');
   to.searchParams.set('state', state);
-  if(named && GITHUB_LOGIN.test(named)) to.searchParams.set('login', named);
-  else if(!remember || named !== null) to.searchParams.set('prompt', 'select_account');
+  if(!straight) to.searchParams.set('prompt', 'select_account');
   return Response.redirect(to.toString(), 302);
-}
-
-const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
-/* Asked before an account is: the box is ticked first, then the account the
-   page has seen on this device picked, or another chosen at GitHub. */
-function rememberPage(url){
-  const accounts = String(url.searchParams.get('accounts') || '').split(',').filter(a => GITHUB_LOGIN.test(a)).slice(0, 6);
-  const kept = [...url.searchParams].filter(([k]) => k !== 'remember' && k !== 'accounts' && k !== 'login')
-    .map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join('');
-  const picks = accounts.map(a => `<button name="login" value="${esc(a)}"><img src="https://github.com/${esc(a)}.png?size=64" alt="" width="28" height="28">${esc(a)}</button>`).join('');
-  return page(`<style>body{font:16px/1.5 system-ui,sans-serif;max-width:22em;margin:3em auto;padding:0 1em}
-    label{display:flex;gap:.5em;align-items:center;margin-bottom:1em}
-    button{font:inherit;display:flex;gap:.6em;align-items:center;width:100%;padding:.45em .8em;margin-top:.5em;
-      border:1px solid #ccc;border-radius:8px;background:#f6f6f6;cursor:pointer;text-align:left}
-    button:hover{border-color:#c23b22}img{border-radius:50%}</style>
-    <form method="get" action="/login">${kept}<input type="hidden" name="remember" value="0">
-    <label><input type="checkbox" name="remember" value="1"> Remember this account</label>
-    ${picks}<button name="login" value="">${accounts.length ? 'Another account' : 'Sign in with GitHub'}</button></form>
-    <p><small>Remembered, the next sign-in uses this account without asking, and you stay signed in after the browser is closed.</small></p>`,
-    200, "default-src 'none'; style-src 'unsafe-inline'; img-src https://github.com https://avatars.githubusercontent.com; " +
-    "form-action 'self' https://github.com; frame-ancestors 'none'");
 }
 
 export async function callback(env, url){

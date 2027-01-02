@@ -6,6 +6,10 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.47.16 — "One window" (2027-01-02)
+
+- Signing in opens one window, GitHub's, rather than a page of the service's own asking whether to remember the account before it. A sign-in is remembered on this device: the next goes straight through without asking which account, and the one after Sign out asks at GitHub.
+
 ## 0.47.14 — "Nothing restyled for nothing" (2027-01-02)
 
 - A carry no longer makes the browser restyle every line on the chart each frame: the guard that keeps a redrawn line from fading in now stays on while the redrawing goes on, rather than coming off and on again every frame, and a kept line keeps its fading by a hidden tag, as a split keeps its tints. Carrying one entry on a chart of 400 restyles 108 elements a frame rather than 1 994.

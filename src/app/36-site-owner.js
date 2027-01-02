@@ -30,9 +30,10 @@ let siteEditor = false;
    session opens nothing else; see worker/index.js. */
 let siteReader = null;
 
-/* "Remember me", as the service's sign-in page last said it: '1' kept, and
-   the next sign-in goes straight through; '0' the session lives only as long
-   as the browser does. */
+/* '1' once a sign-in is kept on this device: the next goes straight
+   through, with no window asking which account. Sign out forgets it, so the
+   one after asks at GitHub. '0' (a sign-in kept only while the browser is
+   open) is still honoured for a session kept that way. */
 const SITE_REMEMBER_KEY = 'rizomatica.site.remember';
 function siteRememberSaid(){
   try{ return localStorage.getItem(SITE_REMEMBER_KEY); }catch(e){ return null; }
@@ -57,19 +58,6 @@ function setSiteSession(token){
     sessionStorage.removeItem(SITE_SESSION_KEY);
     if(token) (brief ? sessionStorage : localStorage).setItem(SITE_SESSION_KEY, token);
   }catch(e){}
-}
-/* The GitHub accounts signed in from this browser, newest first: the
-   service's sign-in page offers them to pick from. */
-const SITE_ACCOUNTS_KEY = 'rizomatica.site.accounts';
-function accountsSeenHere(){
-  try{
-    const v = JSON.parse(localStorage.getItem(SITE_ACCOUNTS_KEY) || '[]');
-    return Array.isArray(v) ? v.filter(a=> typeof a === 'string' && /^[A-Za-z0-9-]{1,39}$/.test(a)).slice(0, 6) : [];
-  }catch(e){ return []; }
-}
-function accountSeenHere(login){
-  if(!/^[A-Za-z0-9-]{1,39}$/.test(login || '')) return;
-  try{ localStorage.setItem(SITE_ACCOUNTS_KEY, JSON.stringify([login].concat(accountsSeenHere().filter(a=> a !== login)).slice(0, 6))); }catch(e){}
 }
 function rememberedOwner(){
   try{ return localStorage.getItem(SITE_OWNER_KEY) || null; }catch(e){ return null; }
@@ -272,7 +260,6 @@ async function checkSiteOwner(){
     if(sitePending) setSaveState('err', SITE_SIGN_IN_TO_SEND);
     return false;
   }
-  if(res.ok && me && me.login) accountSeenHere(me.login);
   if(res.ok && me && me.owner === false && !me.editor && me.login){
     siteReader = me.login;
     updateOwnerBtn();
@@ -343,9 +330,8 @@ function signInNonceOk(said){
   return ok;
 }
 function siteSignIn(as){
-  const seen = accountsSeenHere();
   const base = SITE_API + '/login?origin=' + encodeURIComponent(location.origin) + (as === 'reader' ? '&as=reader' : '')
-    + (siteRememberSaid() === '1' ? '&remember=1' : seen.length ? '&accounts=' + encodeURIComponent(seen.join(',')) : '')
+    + (siteRememberSaid() === '1' ? '&remember=1' : '')
     + '&nonce=' + newSignInNonce();
   const w = window.open(base, 'rizomatica-sign-in', 'width=520,height=720');
   if(w) return;
