@@ -6,6 +6,13 @@ chart's own About panel; both are generated from `VERSION_LOG` in
 
 Releases before 0.9.0 were not numbered.
 
+## 0.47.18 — "Drawn round" (2027-01-02)
+
+- The selection frame's Pick, Add and Subtract are on its own bar under the toolbar, as the pencil's are, rather than floating over the chart.
+- The selection frame can be an outline: choose it on the frame's bar and click its corners one by one, closing it on the first corner, with a double click or Enter. Its corners are carried, the dot in the middle of a side pulled out is a new corner, and a corner pressed twice goes.
+- While the selection frame is in the hand nothing on the chart answers the pointer: an entry or a line takes no focus and opens no bar, card or menu.
+- A picked merge's glow follows a wavy parent's own waves, with no paper-coloured wave cut out of it.
+
 ## 0.47.17 — "Each its own stretch" (2027-01-02)
 
 - A merge's bar is drawn stretch by stretch, each parent's from where it lands to the next parent or the junction, in its own style and weight. A wavy or heavier parent no longer carries its look along the bar past the others to the junction, and nothing shows under a stretch restyled.

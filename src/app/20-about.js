@@ -3,9 +3,15 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.47.17';
+const APP_VERSION = '0.47.18';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.47.18', date:'2027-01-02', title:'Drawn round', notes:[
+'The selection frame\'s Pick, Add and Subtract are on its own bar under the toolbar, as the pencil\'s are, rather than floating over the chart.',
+'The selection frame can be an outline: choose it on the frame\'s bar and click its corners one by one, closing it on the first corner, with a double click or Enter. Its corners are carried, the dot in the middle of a side pulled out is a new corner, and a corner pressed twice goes.',
+'While the selection frame is in the hand nothing on the chart answers the pointer: an entry or a line takes no focus and opens no bar, card or menu.',
+'A picked merge\'s glow follows a wavy parent\'s own waves, with no paper-coloured wave cut out of it.',
+]},
   {v:'0.47.17', date:'2027-01-02', title:'Each its own stretch', notes:[
 'A merge\'s bar is drawn stretch by stretch, each parent\'s from where it lands to the next parent or the junction, in its own style and weight. A wavy or heavier parent no longer carries its look along the bar past the others to the junction, and nothing shows under a stretch restyled.',
 'A heavier line has heavier ends: its head or T grows back from the entry or the bar it meets rather than over it. So does a merge\'s own arrow and a sum\'s, whose line now takes its weight too.',
@@ -604,7 +610,7 @@ const VERSION_LOG = [
   ]},
   {v:'0.28.1', date:'2026-11-26', title:'The last stretch', notes:[
 'When an entry with corners set by hand is carried, the stretch that grows or shrinks is the last one running the way it is carried, the one nearest the other entry; the corners before it go along. The short stretch out of the carried entry keeps its length, where in 0.28.0 it was the one that grew.',
-'The selection frame\'s sides and corners are taken by a finger as well as by the pointer, anywhere along a side and over an entry too; a phone\'s press used to carry the whole frame instead. While the frame is in the hand, Pick, Add and Take away say what the next frame does, for a screen with no Shift or Alt.',
+'The selection frame\'s sides and corners are taken by a finger as well as by the pointer, anywhere along a side and over an entry too; a phone\'s press used to carry the whole frame instead. While the frame is in the hand, Pick, Add and Subtract say what the next frame does, for a screen with no Shift or Alt.',
 'A reading put on with nothing selected goes over the word the caret is in, and pressed again in or just after a reading it puts the caret in that reading: it no longer adds «word». A new reading is shown as a dashed box to type into, and the caret goes there; where a browser will not keep a caret in a reading, a small box over the word takes the reading instead.',
 'A card cut to its picture is met on its left and right sides at its body, spread over the words, and its tabs stand on the body rather than over the picture.',
 'Taking the picture off a card leaves the card\'s body: a height set by hand loses the picture\'s band instead of keeping it as empty paper over the words.',

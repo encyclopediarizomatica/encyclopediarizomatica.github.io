@@ -8343,19 +8343,19 @@
       const tool = await pp.evaluate(()=>{ const b = document.getElementById('areaTool').getBoundingClientRect(); return {x: b.x + b.width / 2, y: b.y + b.height / 2}; });
       await pp.touchscreen.tap(tool.x, tool.y);
       await wait(150);
-      const modes = await pp.evaluate(()=> !document.getElementById('areaModes').hidden);
+      const modes = await pp.evaluate(()=>{ const b = document.getElementById('inkBar'); return b.classList.contains('open') && b.dataset.tool === 'area'; });
       await drag(await toS(69980, 69980), await toS(70040, 70040));
       const first = await pp.evaluate(()=> [...multiSelection].sort().join(',') || selectedId);
       // The east side, a few pixels off its grip, as a finger lands.
       const e = await pp.evaluate(()=>{ const g = document.querySelector('.sel-area-grip[data-area="e"]').getBoundingClientRect(); return {x: g.x + g.width / 2 + 6, y: g.y + g.height / 2 + 5}; });
       await drag(e, {x: e.x + 110, y: e.y});
       const wider = await pp.evaluate(()=> [...multiSelection].sort().join(','));
-      const addBtn = await pp.evaluate(()=>{ const b = document.querySelector('#areaModes [data-mode="add"]').getBoundingClientRect(); return {x: b.x + b.width / 2, y: b.y + b.height / 2}; });
+      const addBtn = await pp.evaluate(()=>{ const b = document.querySelector('#inkBar [data-mode="add"]').getBoundingClientRect(); return {x: b.x + b.width / 2, y: b.y + b.height / 2}; });
       await pp.touchscreen.tap(addBtn.x, addBtn.y);
       await wait(100);
       await drag(await toS(70260, 69980), await toS(70320, 70040));
       const added = await pp.evaluate(()=> [...multiSelection].sort().join(','));
-      check('on a phone the frame\'s side is pulled by a finger, and Add stands in for Shift',
+      check('on a phone the frame\'s side is pulled by a finger, and Add on the tool\'s own bar stands in for Shift',
             modes && first === 'pf0' && wider === 'pf0,pf1' && added === 'pf0,pf1,pf2',
             JSON.stringify([modes, first, wider, added]));
     } finally {

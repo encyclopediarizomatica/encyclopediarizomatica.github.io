@@ -346,6 +346,8 @@ function buildInkBar(){
   const bar = document.getElementById('inkBar');
   if(!bar) return;
   bar.textContent = '';
+  bar.dataset.tool = 'pen';
+  bar.setAttribute('aria-label', 'The pencil');
   const button = (cls, title, html, on, act)=>{
     const b = document.createElement('button');
     b.type = 'button';
@@ -397,10 +399,16 @@ function buildInkBar(){
   }
 }
 /* Out with the pencil, back in when it is put down. */
+/* The third bar is the pencil's or the selection frame's, whichever is in the hand. */
 function syncInkBar(){
   const bar = document.getElementById('inkBar');
   if(!bar) return;
-  const open = inkTool === 'pen' && !readOnlyView;
+  const tool = readOnlyView ? null : inkTool === 'pen' ? 'pen' : areaToolOn ? 'area' : null;
+  const open = !!tool;
+  if(open && bar.classList.contains('open') && bar.dataset.tool !== tool){
+    if(tool === 'area') buildAreaBar(); else buildInkBar();
+    return;
+  }
   if(open === bar.classList.contains('open')) return;
   clearTimeout(syncInkBar.timer);
   bar.setAttribute('aria-hidden', open ? 'false' : 'true');
@@ -409,7 +417,7 @@ function syncInkBar(){
   if(open){
     // Out, it stays out: the phone's bar comes back and is not swiped away (followWithPhoneBar).
     if(setPhoneBarHidden.level) setPhoneBarHidden(0);
-    buildInkBar();
+    if(tool === 'area') buildAreaBar(); else buildInkBar();
     bar.classList.remove('leaving');
     bar.classList.add('open');
     return;

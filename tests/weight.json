@@ -1,6 +1,6 @@
 {
   "$comment": "What a reader downloads, gzipped, in bytes, and every change of it with why. Read and written by tools/weight.py; held by tests/build_guard.py both ways (see tools/weight.py).",
-  "reader": 234764,
+  "reader": 235345,
   "page": 21531,
   "ledger": [
     {
@@ -360,6 +360,13 @@
       "reader": 234764,
       "page": 21531,
       "why": "0.47.13 (plan step, 2027-01-01): a carry's frame leaves kept lines, their hops, defs and arrowhead clips as they stand (withPickState, unhopKept, settleCarriedDefs, freeDefId, headClips, hopsOverTheirLines in memory)"
+    },
+    {
+      "date": "2027-01-02",
+      "version": "0.47.18",
+      "reader": 235345,
+      "page": 21531,
+      "why": "0.47.17-0.47.18 (lists, 2027-01-02): a merge's bar drawn stretch by stretch with heads grown by weight, and the selection frame's bar shared with the pencil's, an outline's test for strokes, and no hover while the frame is in the hand"
     }
   ]
 }
