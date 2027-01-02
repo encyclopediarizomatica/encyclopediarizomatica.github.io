@@ -3,9 +3,16 @@
    ------------------------------------------------------------------ */
 /* This page's version, shown in About; the log below, newest first, is the only
    record and also generates CHANGELOG.md. */
-const APP_VERSION = '0.47.14';
+const APP_VERSION = '0.47.15';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
+  {v:'0.47.15', date:'2027-01-02', title:'Over the chart', notes:[
+'The pencil\'s bar lies over the chart under the toolbar, so it comes and goes smoothly and nothing under it moves. How the pencil writes and how heavy are two lists on it, its keys are the toolbar\'s a size down, and its colours are the page\'s squares.',
+'A hairline parts the pencil\'s bar from the toolbar above it.',
+'The tabs down the left edge step down while the pencil\'s bar is out, so it never covers them.',
+'On a phone the pencil\'s bar brings the top bar back, and a swipe no longer folds them while it is out.',
+'A figure cut to its picture and sized by hand grows with the words typed into it, as an unsized one does, rather than letting them run past its outline.',
+]},
   {v:'0.47.14', date:'2027-01-02', title:'Nothing restyled for nothing', notes:[
 'A carry no longer makes the browser restyle every line on the chart each frame: the guard that keeps a redrawn line from fading in now stays on while the redrawing goes on, rather than coming off and on again every frame, and a kept line keeps its fading by a hidden tag, as a split keeps its tints. Carrying one entry on a chart of 400 restyles 108 elements a frame rather than 1 994.',
 ]},

@@ -283,6 +283,7 @@ function followWithPhoneBar(){
   if(!moved || !dragging || !document.body.classList.contains('touch-input')) return;
   if(!f.narrow) f.narrow = window.matchMedia('(max-width: 720px)');
   if(!f.narrow.matches) return;
+  if(inkBarOut()){ f.run = 0; return; }
   /* Only a mostly vertical carry counts. */
   if(Math.abs(moved) < 2 * Math.abs(across)) return;
   // A run of moves the same way, so a finger that wavers does not flicker it.
@@ -294,6 +295,11 @@ function followWithPhoneBar(){
   else if(f.run > 28) setPhoneBarHidden(0);
 }
 var PHONE_BAR_SECOND = 160;
+/* The pencil's bar, while it is out, holds the bars above it where they are. */
+function inkBarOut(){
+  const bar = document.getElementById('inkBar');
+  return !!bar && bar.classList.contains('open');
+}
 /* How much of the bar is put away: 0 none, 1 the upper part, 2 the toolbar too.
    true and false are 2 and 0. */
 function setPhoneBarHidden(hide){
