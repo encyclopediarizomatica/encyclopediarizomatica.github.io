@@ -279,6 +279,7 @@ function imageAspect(src){
         ? probe.naturalHeight / probe.naturalWidth : 0;
       if(!r || imgAspects.get(src) === r) return;
       imgAspects.set(src, r);
+      drawEpoch++;
       requestAnimationFrame(()=>{ try{ rebuildChart(); }catch(e){ caughtFault('rebuildChart', e); } });
     };
     probe.onerror = ()=>{};
@@ -674,9 +675,62 @@ function nearlyTheSame(a, b){
   const x = a.match(num) || [], y = b.match(num) || [];
   return x.length === y.length && x.every((v, i)=> Math.abs(v - y[i]) <= 0.25);
 }
+/* What an entry's drawing reads besides the chart's entries: the rest of
+   the chart, the view, and what the page has learned of pictures and faces since
+   (drawEpoch, moved wherever that lands). */
+var drawEpoch = 0;
+function entryWorldKey(){
+  try{
+    return JSON.stringify([drawEpoch, readOnlyView, document.documentElement.getAttribute('data-theme'), vs,
+      typeof lodLevel === 'undefined' ? 0 : lodLevel, EDGE_STYLES, TAG_CATS, REFS, STICKERS, MEDIA,
+      JSON.stringify(SETTINGS, (k, v)=> k === 'ink' ? undefined : v)]);
+  } catch(e){ return null; }
+}
 function entryInputKey(n){
   if(isLinkNode(n)) return null;
+  if(passInputKeys && passInputKeys.has(n.id)) return passInputKeys.get(n.id);
   try{ return JSON.stringify(n); } catch(e){ return null; }
+}
+/* A pass's keys, taken before anything is drawn: an entry's own, and of
+   everything upstream of it (a merge or a sum wears its inputs' colours) and
+   what it leads to, but for where those stand, which no drawing reads. */
+let passInputKeys = null;
+function inputKeysOf(list){
+  const own = new Map(), still = new Map(), down = new Map(), chain = new Map();
+  const unplaced = (k, v)=> k === 'x' || k === 'y' ? undefined : v;
+  list.forEach(n=>{
+    try{
+      own.set(n.id, isLinkNode(n) ? null : JSON.stringify(n));
+      still.set(n.id, keyHash(JSON.stringify(n, unplaced)));
+    } catch(e){ own.set(n.id, null); still.set(n.id, ''); }
+  });
+  list.forEach(n=> (n.parents || []).forEach(p=>{ if(!down.has(p)) down.set(p, []); down.get(p).push(n.id); }));
+  const up = (id, seen)=>{
+    if(chain.has(id)) return chain.get(id);
+    if(seen.has(id) || !still.has(id)) return '';
+    seen.add(id);
+    const k = keyHash(still.get(id) + (nodes.get(id).parents || []).map(p=> up(p, seen)).join(''));
+    chain.set(id, k);
+    return k;
+  };
+  const keys = new Map();
+  list.forEach(n=>{
+    const o = own.get(n.id);
+    keys.set(n.id, o === null ? null : o + '\u0000' + (n.parents || []).map(p=> up(p, new Set([n.id]))).join('')
+      + '\u0000' + (down.get(n.id) || []).map(c=> still.get(c)).join(''));
+  });
+  return keys;
+}
+/* A short stand-in for a long key (cyrb53). */
+function keyHash(str){
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for(let i = 0; i < str.length; i++){
+    const c = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36) + ':' + str.length;
 }
 function drawOrKeep(n, kept, draw, still){
   const old = kept.get(n.id);
@@ -2575,8 +2629,16 @@ if(only){
 if(!arraysOnly){
   const kept = drawnEntries;
   drawnEntries = new Map();
-  [...nodes.values()].filter(n=> !isArrayNode(n))
-    .sort((a,b)=> (a.z||0) - (b.z||0)).forEach(n=> drawOrKeep(n, kept, drawOne, !!(opts && opts.still)));
+  /* A pass in the same world as the last asks each entry's key too, as one
+     that moved entries does. */
+  const world = entryWorldKey();
+  const still = !!(opts && opts.still) || (world !== null && world === entryWorldKey.last);
+  entryWorldKey.last = world;
+  passInputKeys = inputKeysOf([...nodes.values()]);
+  try{
+    [...nodes.values()].filter(n=> !isArrayNode(n))
+      .sort((a,b)=> (a.z||0) - (b.z||0)).forEach(n=> drawOrKeep(n, kept, drawOne, still));
+  } finally { passInputKeys = null; }
   settleEntryLayers();
 }
 /* The arrays last, once every entry in them has its size, and innermost

@@ -767,3 +767,82 @@ Same bench as above, frames in which the carried entry moved, for 3 s:
 | --- | --- | --- | --- |
 | 20 entries | 9.7 /s (33 ms) | 13.0 /s (20 ms) | 12.3 /s |
 | 100 entries | 6.3 /s (55 ms) | 8.0 /s (34 ms) | 8.0 /s |
+
+## What each gesture and edit makes the program do
+
+`tools/perf.js`, 1 January 2027: a chart of 400 entries (lineages that
+merge, tags, notes, lines of several looks), Chromium at 1400×900, the
+view at 0.55 so entries are drawn as themselves. Per step of each
+scenario, each step waited for its frame:
+
+| scenario | calls | changes | styled |
+| --- | --- | --- | --- |
+| pan the view | 49 | 4 | 2 |
+| zoom with the wheel | 37 | 4 | 3 |
+| carry 1 with a mouse | 386 363 | 3 380 | 2 677 |
+| carry 20 with a mouse | 432 933 | 3 498 | 2 792 |
+| carry 100 with a mouse | 609 991 | 3 970 | 3 003 |
+| drop 20 carried | 3 746 927 | 15 851 | 3 600 |
+| pick one entry | 8 319 | 351 | 1 048 |
+| add one to 100 picked | 5 919 | 77 | 136 |
+| recolour an entry | 1 095 223 | 13 386 | 3 909 |
+| undo an edit | 831 807 | 6 304 | 3 281 |
+| rebuild the whole chart | 1 069 172 | 13 146 | 3 270 |
+
+Calls are every call of a page function, from V8's precise coverage;
+changes are what a MutationObserver sees; styled is the elements the
+trace's style passes gave a style. Run twice, every count came out the
+same to the unit.
+
+What it says: a frame that carries one entry calls 386 thousand functions
+and writes 3 380 things into the document, a third of what a whole
+rebuild does, because every frame walks every line of the chart. Carrying
+a hundred costs little more than carrying one. That walk, not the size of
+what moved, is what the next steps take away, and this record is how
+each of them shows it did.
+
+### Entries kept by their inputs, connector looks by their ends (0.47.12)
+
+The same stand, after a whole pass learned to keep the entries whose
+inputs had not changed (their own record, what feeds them, what they lead
+to, the rest of the chart and the view), and connector looks were found
+by their two ends rather than by reading the list through for each:
+
+| scenario | calls | changes | styled |
+| --- | --- | --- | --- |
+| carry 1 with a mouse | 206 264 | 3 380 | 2 677 |
+| carry 20 with a mouse | 248 367 | 3 498 | 2 792 |
+| carry 100 with a mouse | 419 377 | 3 970 | 3 003 |
+| drop 20 carried | 2 987 981 | 15 851 | 3 600 |
+| recolour an entry | 446 973 | 6 617 | 3 909 |
+| undo an edit | 470 090 | 6 341 | 3 281 |
+| rebuild the whole chart | 416 817 | 6 270 | 3 270 |
+
+The look lookups were half of every frame of a carry: "a Map for
+`edgeStyleFor`" had stood among the things measured not worth doing, by
+time on a small chart; counted on 400 entries it was 180 thousand calls a
+frame. What is left in a carry's frame is the walk over every line
+(`redrawEdges`), which the next step takes away.
+
+### What a carry's frame leaves as it stands (0.47.13)
+
+Counted by kind (`tools/perf.js --why`), a frame carrying one entry wrote
+3 380 things, nearly all into lines it kept undrawn: 1 081 class writes
+on lines and 683 on arrowheads (their "dim" taken off by putting the
+kept look back and put on again by the pick), 684 clips under arrowheads
+and gradients taken out and put back, 222 hops written back over the
+same hops, and 173 lines moved to stand over what they cross and moved
+back. Each now stays as it stands:
+
+| scenario | changes before → after | styled before → after |
+| --- | --- | --- |
+| carry 1 with a mouse | 3 380 → 53 | 2 677 → 1 994 |
+| carry 20 with a mouse | 3 498 → 181 | 2 792 → 2 044 |
+| carry 100 with a mouse | 3 970 → 688 | 3 003 → 2 241 |
+| drop 20 carried | 15 851 → 13 430 | 3 600 → 2 900 |
+| recolour an entry | 6 617 → 5 405 | 3 909 → 3 185 |
+
+What is styled still, with almost nothing written, is what the browser
+styles of the lines as a whole each frame; calls (about 210 thousand a
+frame) are the walk over every line, which is what comes next.
+

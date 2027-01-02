@@ -345,6 +345,10 @@ jobs:
       - name: Compare the pictures
         run: node tests/snapshots.js
 
+      # What each gesture and edit makes the program do, against tests/perf.json.
+      - name: Hold the work to its record
+        run: node tools/perf.js
+
       - name: Keep what was drawn
         if: failure()
         uses: actions/upload-artifact@v6

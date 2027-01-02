@@ -1,0 +1,71 @@
+{
+  "entries": 400,
+  "scenarios": {
+    "pan the view": {
+      "calls": 49,
+      "changes": 4,
+      "styled": 2,
+      "ms": 49
+    },
+    "zoom with the wheel": {
+      "calls": 37,
+      "changes": 4,
+      "styled": 3,
+      "ms": 64
+    },
+    "carry 1 with a mouse": {
+      "calls": 213638,
+      "changes": 53,
+      "styled": 1994,
+      "ms": 109
+    },
+    "carry 20 with a mouse": {
+      "calls": 255721,
+      "changes": 181,
+      "styled": 2044,
+      "ms": 123
+    },
+    "carry 100 with a mouse": {
+      "calls": 426663,
+      "changes": 688,
+      "styled": 2241,
+      "ms": 154
+    },
+    "drop 20 carried": {
+      "calls": 2989065,
+      "changes": 13430,
+      "styled": 2900,
+      "ms": 595
+    },
+    "pick one entry": {
+      "calls": 8318,
+      "changes": 351,
+      "styled": 1048,
+      "ms": 63
+    },
+    "add one to 100 picked": {
+      "calls": 5918,
+      "changes": 77,
+      "styled": 131,
+      "ms": 44
+    },
+    "recolour an entry": {
+      "calls": 447905,
+      "changes": 5405,
+      "styled": 3185,
+      "ms": 215
+    },
+    "undo an edit": {
+      "calls": 470989,
+      "changes": 5113,
+      "styled": 2561,
+      "ms": 221
+    },
+    "rebuild the whole chart": {
+      "calls": 417715,
+      "changes": 5042,
+      "styled": 2550,
+      "ms": 199
+    }
+  }
+}

@@ -161,6 +161,35 @@ function staleDetour(pts, then, now){
 /* …and is not drawn at all while it would come out the same: drawing every
    connector each frame of a carry was most of a phone's frame. */
 var carriedDefs = null;     // the last pass's defs, by id, while a carry draws
+let keptDefs = new Set();    // …and those of them a drawing kept undrawn claimed
+/* What a carry's pass leaves of the last one's defs: the claimed, unless the
+   pass made its own of the same name. Left standing rather than taken out and
+   put back, which restyles every line that wears one. */
+function settleCarriedDefs(){
+  if(!carriedDefs) return;
+  const old = new Set(carriedDefs.values()), made = new Set();
+  for(let c = edgeDefs.firstChild; c; c = c.nextSibling) if(!old.has(c) && c.id) made.add(c.id);
+  carriedDefs.forEach((c, id)=>{ if(!keptDefs.has(id) || made.has(id)) c.remove(); });
+  keptDefs = new Set();
+}
+/* A def made again this pass takes the name from the last pass's, which goes:
+   what is asked by that name (sweepColourAt, solidInk) is the new one. */
+function freeDefId(id){
+  const old = carriedDefs.get(id);
+  if(!old) return;
+  old.remove();
+  carriedDefs.delete(id);
+  keptDefs.delete(id);
+}
+/* Whether a line steps back or is lit is the pick's (paintSelectionHighlight,
+   which every carry frame runs), so putting a kept line's look back leaves it. */
+const PICK_STATE = ['dim', 'lit'];
+function withPickState(elm, cls){
+  const keep = PICK_STATE.filter(k=> elm.classList.contains(k));
+  if(!keep.length || cls === null) return cls;
+  const own = cls.split(/\s+/);
+  return own.concat(keep.filter(k=> !own.includes(k))).join(' ');
+}
 var carryShifts = new Map(); // a connector's key -> the step its kept drawing is moved by, this pass
 var carryPlateNow = null;    // a carry of everything, moving the layers rather than drawing (carryPlate)
 /* A merge is kept likewise (heldRoute): while none of its entries is carried
@@ -241,7 +270,7 @@ function keepEdgeDrawings(pass){
         if(!m.has(at)) m.set(at, []);
         m.get(at).push(p);
         ['class', 'style'].forEach((a, k)=>{
-          const v = old.attrs[i][k];
+          const v = k ? old.attrs[i][k] : withPickState(p, old.attrs[i][k]);
           if(v === null){ if(p.hasAttribute(a)) p.removeAttribute(a); }
           else if(p.getAttribute(a) !== v) p.setAttribute(a, v);
         });
@@ -295,17 +324,18 @@ function keepEdgeDrawings(pass){
     const follow = e=>{ const list = after[i].get(e); if(list) list.forEach(p=> want.push(p)); };
     follow(pass.start[i]);
     for(let e = pass.start[i].nextSibling; e; e = e.nextSibling){ want.push(swap.get(e) || e); follow(e); }
+    hopsOverTheirLines(want);
     const keep = new Set(want);
     for(let e = L.firstChild; e;){ const next = e.nextSibling; if(!keep.has(e)) L.removeChild(e); e = next; }
     let cur = L.firstChild;
     want.forEach(p=>{ if(p === cur) cur = cur.nextSibling; else L.insertBefore(p, cur); });
   });
-  hopsOverTheirLines();
   // What this pass did to its own drawings is what they are now.
   touchedEdgeDrawings.clear();
   watchEdgeDrawings(true);
 }
-function redrawEdges(){
+function redrawEdges(){ return withStyleIndex(drawEdgesNow); }
+function drawEdgesNow(){
   // Drawn where the entries stand, so not inside layers a carry has moved.
   if(carryPlateNow) dropCarryPlate();
   /* The connectors this pass draws without the bends they were given;
@@ -326,9 +356,9 @@ function redrawEdges(){
     const next = c.nextSibling;
     /* The sheet clipping faded lines under heads is rewritten only when it
        changes (clipLinesUnderHeads): replacing a stylesheet restyles the page. */
-    if(c !== headClipSheet){
+    if(c !== headClipSheet && !headClipEls.has(c)){
       if(carriedDefs && c.id) carriedDefs.set(c.id, c);
-      edgeDefs.removeChild(c);
+      else edgeDefs.removeChild(c);
     }
     c = next;
   }
@@ -557,10 +587,12 @@ function redrawEdges(){
   /* The chart can do without them: the button beside the guides turns
      them off for everyone who reads it (SETTINGS.hops). */
   drawHops(SETTINGS.hops === false ? [] : hopLines);
+  unhopKept();
   syncHopsToggle();
   hideTakenOwnPorts(ports);
   endRoutePass();
   keepEdgeDrawings(pass);
+  settleCarriedDefs();
   paintSplitDots();
   clipLinesUnderHeads();
   flushPendingCallouts();
@@ -600,6 +632,24 @@ const HOP_R = 4.5, HOP_R_DOUBLE = 6;
 const HOP_MIN_ANGLE = 35;          // degrees between the two lines
 const HOP_R_LEAST = 1.5;           // the smallest arch drawn where a whole one has no room
 let hoppedLines = [];
+/* A line a carry keeps undrawn is put back as it was drawn but for its hops,
+   which stay while this pass seats its own: a line that hops again is
+   written once, and only one that hops no more goes back to its plain path. */
+const HOP_ATTRS = ['d', 'data-hops', 'data-hops-over'];
+var unhopLater = new Map();
+function unhopKept(){
+  if(!unhopLater.size) return;
+  const hopped = new Set();
+  hoppedLines.forEach(rec=>{ hopped.add(rec.line.el); if(rec.line.inner) hopped.add(rec.line.inner); });
+  unhopLater.forEach((plain, elm)=>{
+    if(hopped.has(elm)) return;
+    plain.forEach((v, a)=>{
+      if(v === null){ if(elm.hasAttribute(a)) elm.removeAttribute(a); }
+      else if(elm.getAttribute(a) !== v) elm.setAttribute(a, v);
+    });
+  });
+  unhopLater = new Map();
+}
 /* A route's points without repeats and without those on a straight run between
    their neighbours: such a point is no turn, and a crossing beside it must not be kept off it. */
 function straightRun(all){
@@ -844,38 +894,54 @@ function seatHops(line, hops, r){
   showHops(rec, list);
 }
 /* The arch is over the line it crosses, so a line with hops is drawn just
-   after the last line it crosses; once the layers stand in their order
-   (keepEdgeDrawings), so a kept drawing and a fresh one stand alike. */
-function hopsOverTheirLines(){
+   after the last line it crosses: seated in the order keepEdgeDrawings is
+   about to give a layer, so a layer that stands so already is not moved. */
+function hopsOverTheirLines(want){
+  const at = new Map(want.map((e, i)=> [e, i]));
+  const lines = new Map();
+  want.forEach(e=>{
+    if(!e.classList || !e.classList.contains('edge')) return;
+    const k = (e.dataset.from || '') + '\u0000' + (e.dataset.to || '');
+    if(!lines.has(k)) lines.set(k, []);
+    lines.get(k).push(e);
+  });
   hoppedLines.forEach(rec=>{
-    const line = rec.line, parent = line.el && line.el.parentNode;
-    if(!parent) return;
-    const mine = [line.el, line.inner].filter(Boolean);
-    let after = null;
+    const line = rec.line;
+    if(!line.el || !at.has(line.el)) return;
+    const mine = [line.el, line.inner].filter(e=> e && at.has(e));
+    let after = -1;
     rec.list.forEach(h=>{
       const tos = h.overTo.split('\u0001');
       h.overFrom.split('\u0001').forEach((fr, i)=>{
-        parent.querySelectorAll(`:scope > .edge[data-from="${cssEscape(fr)}"][data-to="${cssEscape(tos[i])}"]`).forEach(o=>{
-          const last = o.classList.contains('dbl-outer') && o.nextElementSibling ? o.nextElementSibling : o;
-          if(!after || (after.compareDocumentPosition(last) & 4 /* following */)) after = last;
+        (lines.get(fr + '\u0000' + tos[i]) || []).forEach(o=>{
+          let k = at.get(o);
+          if(o.classList.contains('dbl-outer') && k + 1 < want.length) k++;
+          after = Math.max(after, k);
         });
       });
     });
-    if(after && !mine.includes(after) && !(line.el.compareDocumentPosition(after) & 2 /* preceding */))
-      mine.reduce((at, e)=>{ parent.insertBefore(e, at.nextSibling); return e; }, after);
+    if(after < 0 || mine.includes(want[after]) || after < at.get(line.el)) return;
+    const from = at.get(mine[0]), mark = want[after];
+    mine.forEach(e=> want.splice(want.indexOf(e, from), 1));
+    const to = want.indexOf(mark, from) + 1;
+    want.splice(to, 0, ...mine);
+    for(let k = from; k < to + mine.length; k++) at.set(want[k], k);
   });
 }
 function showHops(rec, shown){
   const key = shown.map(h=> rec.list.indexOf(h)).join(',');
   if(rec.shown === key) return;
   rec.shown = key;
-  const d = rec.build(shown);
-  rec.line.el.setAttribute('d', d);
-  if(rec.line.inner) rec.line.inner.setAttribute('d', d);
+  const d = rec.build(shown), over = shown.map(h=> h.overTo).join('\u0002');
+  /* A line kept from the last pass often has these already: a write that
+     changes nothing still restyles it. */
+  const set = (e, a, v)=>{ if(e.getAttribute(a) !== String(v)) e.setAttribute(a, v); };
+  set(rec.line.el, 'd', d);
+  if(rec.line.inner) set(rec.line.inner, 'd', d);
   if(rec.line.el.dataset.fitDash) fitDashOn(rec.line.el, rec.line.el.dataset.fitDash);
   /* What the hops are over, for whoever asks the line (the suite does). */
-  rec.line.el.dataset.hops = shown.length;
-  rec.line.el.dataset.hopsOver = shown.map(h=> h.overTo).join('\u0002');
+  set(rec.line.el, 'data-hops', shown.length);
+  set(rec.line.el, 'data-hops-over', over);
 }
 function syncHopsToggle(){
   const b = document.getElementById('hopsToggle');
@@ -906,13 +972,17 @@ function clipLinesUnderHeads(){
     if(!d.trim()) return;
     heads.set(key, (heads.get(key) || '') + ' ' + d);
   });
-  if(!heads.size){ if(headClipSheet){ headClipSheet.remove(); headClipSheet = null; } return; }
+  if(!heads.size){
+    if(headClipSheet){ headClipSheet.remove(); headClipSheet = null; }
+    headClips.forEach(c=> c.remove()); headClips.clear();
+    return;
+  }
   const q = v=> '"' + String(v).replace(/[\\"]/g, '\\$&').replace(/\n/g, '\\a ') + '"';
-  const rules = [];
-  let i = 0;
+  const rules = [], used = new Set();
   heads.forEach((d, key)=>{
     const [from, to] = key.split('\u0000');
-    const id = 'headclip-' + (i++);
+    const id = defId('headclip', key);
+    used.add(key);
     /* The clip is the line's own box: one as wide as the plane cost ~60 ms a
        fade. */
     const drawn = drawnRoutes.get(calloutEdgeKey(from, to));
@@ -928,11 +998,21 @@ function clipLinesUnderHeads(){
       const m = 40;
       box = ['M', x0 - m, y0 - m, 'H', x1 + m, 'V', y1 + m, 'H', x0 - m, 'Z'].join(' ');
     }
-    const clip = el('clipPath', {id, clipPathUnits: 'userSpaceOnUse'}, edgeDefs);
-    el('path', {d: box + ' ' + d, 'clip-rule': 'evenodd'}, clip);
+    /* Kept from pass to pass and rewritten only when its shape moves: a clip
+       made again restyles every line that wears it. */
+    let clip = headClips.get(key);
+    if(!clip || !clip.isConnected || clip.id !== id){
+      if(clip) clip.remove();
+      clip = el('clipPath', {id, clipPathUnits: 'userSpaceOnUse'}, edgeDefs);
+      el('path', {'clip-rule': 'evenodd'}, clip);
+      headClips.set(key, clip); headClipEls.add(clip);
+    }
+    const shape = box + ' ' + d;
+    if(clip.firstChild.getAttribute('d') !== shape) clip.firstChild.setAttribute('d', shape);
     const at = `[data-from=${q(from)}][data-to=${q(to)}]`;
     rules.push(`.edge.dim${at}, .edge.tag-hidden${at}{clip-path:url(#${id});}`);
   });
+  headClips.forEach((c, key)=>{ if(!used.has(key)){ c.remove(); headClips.delete(key); } });
   const text = rules.join('\n');
   if(!headClipSheet || !headClipSheet.isConnected){
     headClipSheet = document.createElementNS('http://www.w3.org/2000/svg', 'style');
@@ -941,3 +1021,4 @@ function clipLinesUnderHeads(){
   } else if(headClipSheet.textContent !== text) headClipSheet.textContent = text;
 }
 var headClipSheet = null;
+var headClips = new Map(), headClipEls = new WeakSet();

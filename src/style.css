@@ -461,7 +461,7 @@
      Laid over the chart under the bar, so coming and going moves nothing else. */
   .topbar{position:relative;}
   .inkbar{display:none;position:absolute;left:0;right:0;top:100%;height:20px;margin:0;padding:0 18px;box-sizing:border-box;
-    align-items:center;gap:4px;overflow:hidden;border-bottom:1px solid var(--line);background:var(--panel);z-index:1;}
+    align-items:center;gap:4px;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel);z-index:1;}
   .inkbar.open, .inkbar.leaving{display:flex;}
   .inkbar.open{animation:inkbar-in 0.18s ease both;}
   .inkbar.leaving{animation:inkbar-in 0.17s ease reverse both;pointer-events:none;}

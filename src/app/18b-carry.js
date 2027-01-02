@@ -155,21 +155,16 @@ function carryMayWait(pass, key, list, hopLines, prevDefs){
   for(const want of pendingCallouts.values()) if(ends.some(([f, t])=> want.to === t && (!f || want.from === f))) return false;
   const layers = EDGE_LAYERS();
   if(!old.pieces.every(p=> p.isConnected && layers.includes(p.parentNode) && !touchedEdgeDrawings.has(p))) return false;
-  const missing = defsOfDrawing(old).filter(id=> !document.getElementById(id));
-  if(!prevDefs || missing.some(id=> !prevDefs.has(id))) return false;
-  missing.forEach(id=>{
-    edgeDefs.appendChild(prevDefs.get(id));
-    const owner = edgeDefKeys.get(id);
-    if(owner && !owner[0].has(owner[1])) owner[0].set(owner[1], id);
-  });
+  if(!takeBackDefs(old, prevDefs)) return false;
   if(list){
     c.routes.forEach(r=> r.segs.forEach(g=> registerRoutedSegments([{x: g.x1, y: g.y1}, {x: g.x2, y: g.y2}])));
   } else {
     const [f, t] = ends[0], ck = calloutEdgeKey(f, t), r = drawnRoutes.get(ck);
     if(r && r.pts && edgeStyleFor(f, t).routing !== 'straight') registerRoutedSegments(r.pts);
     if(c.ignored) redrawEdges.ignored.add(ck);
-    restoreAttrs(c.line, c.plain);
-    if(c.inner && c.innerPlain) restoreAttrs(c.inner, c.innerPlain);
+    const hopped = c.line.hasAttribute('data-hops');
+    restoreAttrs(c.line, c.plain, hopped);
+    if(c.inner && c.innerPlain) restoreAttrs(c.inner, c.innerPlain, hopped);
     if(c.hop) hopLines.push(c.hop);
   }
   b.st.needs.set(key, b.need.get(key));
@@ -764,8 +759,32 @@ function defsOfDrawing(rec){
   if(!c.refs) c.refs = [...new Set([...rec.sig.matchAll(/url\(#([^)"'\s]+)\)/g)].map(m=> m[1]).concat(c.made || []))];
   return c.refs;
 }
-function restoreAttrs(elm, list){
+/* A kept drawing's defs are the last pass's, which stand until the pass ends
+   (settleCarriedDefs): each is claimed, or it must have been drawn again. */
+function takeBackDefs(rec, prevDefs){
+  if(!prevDefs) return false;
+  const ids = defsOfDrawing(rec);
+  if(ids.some(id=> !prevDefs.has(id) && !document.getElementById(id))) return false;
+  ids.forEach(id=>{
+    if(!prevDefs.has(id)) return;
+    keptDefs.add(id);
+    const owner = edgeDefKeys.get(id);
+    if(owner && !owner[0].has(owner[1])) owner[0].set(owner[1], id);
+  });
+  return true;
+}
+function restoreAttrs(elm, list, hopped){
   const want = new Map(list);
+  if(want.has('class')) want.set('class', withPickState(elm, want.get('class')));
+  /* A hopped line keeps its hops until this pass's are seated (unhopKept). */
+  if(hopped){
+    const plain = new Map(HOP_ATTRS.map(a=> [a, want.has(a) ? want.get(a) : null]));
+    unhopLater.set(elm, plain);
+    HOP_ATTRS.forEach(a=> want.delete(a));
+    [...elm.attributes].forEach(a=>{ if(!want.has(a.name) && !HOP_ATTRS.includes(a.name)) elm.removeAttribute(a.name); });
+    want.forEach((v, k)=>{ if(elm.getAttribute(k) !== v) elm.setAttribute(k, v); });
+    return;
+  }
   [...elm.attributes].forEach(a=>{ if(!want.has(a.name)) elm.removeAttribute(a.name); });
   want.forEach((v, k)=>{ if(elm.getAttribute(k) !== v) elm.setAttribute(k, v); });
 }
@@ -784,16 +803,11 @@ function keepCarriedDrawing(pass, key, e, held, portRec, hopLines, prevDefs){
   for(const want of pendingCallouts.values()) if(want.from === e.from && want.to === e.to) return false;
   const layers = EDGE_LAYERS();
   if(!old.pieces.every(p=> p.isConnected && layers.includes(p.parentNode) && !touchedEdgeDrawings.has(p))) return false;
-  const missing = defsOfDrawing(old).filter(id=> !document.getElementById(id));
-  if(!prevDefs || missing.some(id=> !prevDefs.has(id))) return false;
-  missing.forEach(id=>{
-    edgeDefs.appendChild(prevDefs.get(id));
-    const owner = edgeDefKeys.get(id);
-    if(owner && !owner[0].has(owner[1])) owner[0].set(owner[1], id);
-  });
+  if(!takeBackDefs(old, prevDefs)) return false;
   if(c.ignored) redrawEdges.ignored.add(ck);
-  restoreAttrs(c.line, c.plain);
-  if(c.inner && c.innerPlain) restoreAttrs(c.inner, c.innerPlain);
+  const hopped = c.line.hasAttribute('data-hops');
+  restoreAttrs(c.line, c.plain, hopped);
+  if(c.inner && c.innerPlain) restoreAttrs(c.inner, c.innerPlain, hopped);
   if(T) shiftCarriedDrawing(old, c, T, ck, hopLines);
   else if(c.hop) hopLines.push(c.hop);
   pass.seen.set(key, n + 1);
@@ -826,13 +840,7 @@ function keepCarriedAmalgam(pass, key, list, ports, prevDefs){
      }))) return false;
   const layers = EDGE_LAYERS();
   if(!old.pieces.every(p=> p.isConnected && layers.includes(p.parentNode) && !touchedEdgeDrawings.has(p))) return false;
-  const missing = defsOfDrawing(old).filter(id=> !document.getElementById(id));
-  if(!prevDefs || missing.some(id=> !prevDefs.has(id))) return false;
-  missing.forEach(id=>{
-    edgeDefs.appendChild(prevDefs.get(id));
-    const owner = edgeDefKeys.get(id);
-    if(owner && !owner[0].has(owner[1])) owner[0].set(owner[1], id);
-  });
+  if(!takeBackDefs(old, prevDefs)) return false;
   const dx = T ? T.x : 0, dy = T ? T.y : 0;
   c.routes.forEach(r=> r.segs.forEach(g=> registerRoutedSegments([{x: g.x1 + dx, y: g.y1 + dy}, {x: g.x2 + dx, y: g.y2 + dy}])));
   if(T){ moveDrawing(old, c, T); c.sigD = undefined; }

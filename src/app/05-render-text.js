@@ -8,6 +8,7 @@ const NS = 'http://www.w3.org/2000/svg';
 function el(tag, attrs, parent){
   const e = document.createElementNS(NS, tag);
   for(const k in attrs) e.setAttribute(k, attrs[k]);
+  if(carriedDefs && parent === edgeDefs && attrs && attrs.id) freeDefId(attrs.id);
   if(parent) parent.appendChild(e);
   return e;
 }
@@ -330,6 +331,7 @@ function fontsLanded(){
   noteAlongCache.clear();
   /* The block cache too, cleared here together. */
   blockCache.clear();
+  drawEpoch++;
   if(nodes && nodes.size) rebuildChart();
 }
 /* Whether a cached width would now differ: `ready` and `loadingdone` also fire
