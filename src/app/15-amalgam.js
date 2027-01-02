@@ -102,13 +102,13 @@ function splitInks(n){
   all.forEach(c=>{ if(out[out.length - 1] !== c) out.push(c); });
   return out.length ? out : [own || 'var(--ink)'];
 }
+var splitTints = new WeakMap();
 /* After the lines are drawn: a split's dot takes its arriving colour, and each
    line leaving in another colour tints it from the side it joins. */
 function paintSplitDots(){
   edgeLayer && document.querySelectorAll('.node.node-split').forEach(g=>{
     const n = nodes.get(g.dataset.id), dot = g.querySelector(':scope > .bio-ring');
     if(!n || !dot) return;
-    g.querySelectorAll(':scope > .split-tint').forEach(t=> t.remove());
     const cx = n.x + n.w / 2, cy = n.y + n.h / 2, r = Math.max(1, n.w / 2);
     const side = (pts)=>{
       const q = pts.find(p=> Math.hypot(p.x - cx, p.y - cy) > r * 0.6);
@@ -122,17 +122,30 @@ function paintSplitDots(){
        with (the stylesheet's 2 unless the drawing set its own), so the tints
        below cover all of it and no edge of the arriving colour shows. */
     const reach = r + (parseFloat(dot.style.strokeWidth) || 2) / 2;
-    dot.setAttribute('r', reach.toFixed(2));
-    dot.style.fill = base;
-    dot.style.stroke = 'none';
+    if(dot.getAttribute('r') !== reach.toFixed(2)) dot.setAttribute('r', reach.toFixed(2));
+    if(dot.style.fill !== base) dot.style.fill = base;
+    if(dot.style.stroke !== 'none') dot.style.stroke = 'none';
     const joins = (n.children || []).map(id=>{
       const route = drawnRoutes.get(calloutEdgeKey(n.id, id));
       return {ink: solidInk(edgeEndColor(n.id, id, 'in')), at: route && route.pts ? side(route.pts) : null};
     }).filter((j, i, all)=> j.ink && j.at && !all.slice(i + 1).some(k=> k.at && Math.hypot(k.at.x - j.at.x, k.at.y - j.at.y) < r * 0.5));
+    /* Tinted as it was last pass: kept, with its gradients, rather than made
+       again, which restyles the entry and everything beside it. */
+    const gids = joins.map((j, i)=> j.ink === base ? null : defId('split-tint-', n.id + ':' + i));
+    const sig = JSON.stringify([reach.toFixed(2), base, cx.toFixed(2), cy.toFixed(2),
+      joins.map((j, i)=> gids[i] && [gids[i], j.ink, j.at.x.toFixed(2), j.at.y.toFixed(2)])]);
+    const tints = g.querySelectorAll(':scope > .split-tint');
+    if(splitTints.get(dot) === sig && tints.length === gids.filter(Boolean).length &&
+       gids.every(id=> !id || document.getElementById(id))){
+      if(carriedDefs) gids.forEach(id=>{ if(id) keptDefs.add(id); });
+      return;
+    }
+    splitTints.set(dot, sig);
+    tints.forEach(t=> t.remove());
     let last = dot;
     joins.forEach((j, i)=>{
       if(j.ink === base) return;
-      const gid = defId('split-tint-', n.id + ':' + i);
+      const gid = gids[i];
       const grad = el('radialGradient', {id: gid, gradientUnits: 'userSpaceOnUse',
                                          cx: j.at.x.toFixed(2), cy: j.at.y.toFixed(2), r: (reach * 1.6).toFixed(2)}, edgeDefs);
       el('stop', {offset: '25%', 'stop-color': j.ink}, grad);

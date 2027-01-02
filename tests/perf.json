@@ -2,70 +2,70 @@
   "entries": 400,
   "scenarios": {
     "pan the view": {
-      "calls": 49,
+      "calls": 53,
       "changes": 4,
       "styled": 2,
-      "ms": 49
+      "ms": 367
     },
     "zoom with the wheel": {
-      "calls": 37,
+      "calls": 41,
       "changes": 4,
       "styled": 3,
-      "ms": 64
+      "ms": 383
     },
     "carry 1 with a mouse": {
-      "calls": 213638,
-      "changes": 53,
-      "styled": 1994,
-      "ms": 109
+      "calls": 214074,
+      "changes": 49,
+      "styled": 108,
+      "ms": 95
     },
     "carry 20 with a mouse": {
-      "calls": 255721,
-      "changes": 181,
-      "styled": 2044,
-      "ms": 123
+      "calls": 255352,
+      "changes": 178,
+      "styled": 193,
+      "ms": 108
     },
     "carry 100 with a mouse": {
-      "calls": 426663,
-      "changes": 688,
-      "styled": 2241,
-      "ms": 154
+      "calls": 426243,
+      "changes": 684,
+      "styled": 534,
+      "ms": 153
     },
     "drop 20 carried": {
-      "calls": 2989065,
-      "changes": 13430,
-      "styled": 2900,
-      "ms": 595
+      "calls": 2986414,
+      "changes": 13428,
+      "styled": 2963,
+      "ms": 1037
     },
     "pick one entry": {
-      "calls": 8318,
+      "calls": 5279,
       "changes": 351,
-      "styled": 1048,
-      "ms": 63
+      "styled": 729,
+      "ms": 365
     },
     "add one to 100 picked": {
-      "calls": 5918,
+      "calls": 5912,
       "changes": 77,
-      "styled": 131,
-      "ms": 44
+      "styled": 127,
+      "ms": 352
     },
     "recolour an entry": {
-      "calls": 447905,
+      "calls": 446587,
       "changes": 5405,
       "styled": 3185,
-      "ms": 215
+      "ms": 632
     },
     "undo an edit": {
-      "calls": 470989,
-      "changes": 5113,
-      "styled": 2561,
-      "ms": 221
+      "calls": 453787,
+      "changes": 5108,
+      "styled": 2563,
+      "ms": 614
     },
     "rebuild the whole chart": {
-      "calls": 417715,
+      "calls": 411333,
       "changes": 5042,
       "styled": 2550,
-      "ms": 199
+      "ms": 598
     }
   }
 }
