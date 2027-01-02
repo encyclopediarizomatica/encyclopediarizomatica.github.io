@@ -83,18 +83,26 @@ function edgeIsStepBack(from, to){
 
 /* A redrawn connector is born at full strength and dimmed a moment later;
    without the transition suppressed, every dimmed line flared on each redraw. */
-let edgeFadeFrame = 0;
+/* Lifted only once redrawing has stopped a while: a carry redraws every
+   frame or two, and each lift and return restyled every line on the chart. */
+let edgeFadeFrame = 0, edgeFadeQuiet = 0;
+/* Counted in frames rather than time, so what a gesture costs does not
+   depend on how fast the machine draws it (tools/perf.js). */
+const EDGE_FADE_QUIET_FRAMES = 8;
 function silenceEdgeFade(){
-  edgeLayer.classList.add('no-fade');
-  arrowLayer.classList.add('no-fade');
-  if(edgeFadeFrame) cancelAnimationFrame(edgeFadeFrame);
-  edgeFadeFrame = requestAnimationFrame(()=>{
+  edgeFadeQuiet = 0;
+  if(!edgeLayer.classList.contains('no-fade')) edgeLayer.classList.add('no-fade');
+  if(!arrowLayer.classList.contains('no-fade')) arrowLayer.classList.add('no-fade');
+  if(edgeFadeFrame) return;
+  const lift = ()=>{
     edgeFadeFrame = requestAnimationFrame(()=>{
+      if(++edgeFadeQuiet < EDGE_FADE_QUIET_FRAMES){ lift(); return; }
       edgeFadeFrame = 0;
       edgeLayer.classList.remove('no-fade');
       arrowLayer.classList.remove('no-fade');
     });
-  });
+  };
+  lift();
 }
 /* While an entry is carried, unrelated connectors keep their routes: routing is
    order-sensitive and would otherwise make them flicker between near-equal
@@ -181,9 +189,10 @@ function freeDefId(id){
   carriedDefs.delete(id);
   keptDefs.delete(id);
 }
-/* Whether a line steps back or is lit is the pick's (paintSelectionHighlight,
-   which every carry frame runs), so putting a kept line's look back leaves it. */
-const PICK_STATE = ['dim', 'lit'];
+/* Whether a line steps back, is lit or is faded by a hidden tag is the pick's
+   and the tags' (paintSelectionHighlight, applyVisibility, which every carry
+   frame runs), so putting a kept line's look back leaves it. */
+const PICK_STATE = ['dim', 'lit', 'tag-hidden'];
 function withPickState(elm, cls){
   const keep = PICK_STATE.filter(k=> elm.classList.contains(k));
   if(!keep.length || cls === null) return cls;
@@ -592,8 +601,8 @@ function drawEdgesNow(){
   hideTakenOwnPorts(ports);
   endRoutePass();
   keepEdgeDrawings(pass);
-  settleCarriedDefs();
   paintSplitDots();
+  settleCarriedDefs();
   clipLinesUnderHeads();
   flushPendingCallouts();
   // The bend handles stand on the route that has just been drawn.
@@ -793,8 +802,10 @@ function drawHops(lines){
      whose partner cannot hop there hops alone. */
   const better = (a, b)=> a.rank !== b.rank ? a.rank > b.rank : a.full !== b.full ? a.full :
     a.level !== b.level ? a.level : a.room !== b.room ? a.room > b.room : a.key < b.key;
+  const byPair = new Map();
+  cands.forEach(q=>{ const k = q.key + '\u0000' + q.other; if(!byPair.has(k)) byPair.set(k, []); byPair.get(k).push(q); });
   const wins = cands.filter(a=>{
-    const b = cands.find(q=> q.key === a.other && q.other === a.key && Math.abs(q.x - a.x) < 2 && Math.abs(q.y - a.y) < 2);
+    const b = (byPair.get(a.other + '\u0000' + a.key) || []).find(q=> Math.abs(q.x - a.x) < 2 && Math.abs(q.y - a.y) < 2);
     return !b || better(a, b);
   });
   const byLine = new Map();

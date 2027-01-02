@@ -404,6 +404,8 @@ function syncInkBar(){
   if(open === bar.classList.contains('open')) return;
   clearTimeout(syncInkBar.timer);
   bar.setAttribute('aria-hidden', open ? 'false' : 'true');
+  // The side tabs step down out from under it.
+  document.body.classList.toggle('ink-bar-out', open);
   if(open){
     // Out, it stays out: the phone's bar comes back and is not swiped away (followWithPhoneBar).
     if(setPhoneBarHidden.level) setPhoneBarHidden(0);

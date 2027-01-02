@@ -176,6 +176,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await frame();
     const s = setup ? await setup() : null;
     await frame(); await sleep(150);
+    /* What a step sets going later (the lines' fade, silenceEdgeFade; a
+       drawer's transition) is waited for in every step but a carry's, which
+       redraws every frame, so it falls in the same step on every machine. */
+    const quiet = async () => { await page.waitForFunction(() => !edgeFadeFrame); await sleep(300); await frame(); };
+    const settle = !name.startsWith('carry');
+    await quiet();
     await calls();
     const c0 = await page.evaluate(() => { window.__changed.clear(); return window.__changes; });
     let ms = 0;
@@ -184,6 +190,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         const t0 = Date.now();
         await step(k, s);
         await frame();
+        if(settle) await quiet();
         ms += Date.now() - t0;
       }
     });

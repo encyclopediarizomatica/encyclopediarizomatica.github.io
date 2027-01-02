@@ -395,6 +395,8 @@
     check('hands-on: the pencil in the hand brings out a bar of its own under the toolbar, half its height', out === 'inkbar-in' && opened, String(out));
     const topOpen = await canvasTop();
     check('hands-on: the pencil\'s bar lies over the chart, so coming out it moves nothing under it', Math.abs(topOpen - topBefore) < 0.5, `${topBefore} → ${topOpen}`);
+    const tabsClear = await until(() => document.getElementById('sideTabs').getBoundingClientRect().top >= document.getElementById('inkBar').getBoundingClientRect().bottom + 4);
+    check('hands-on: …and the side tabs step down clear of it', tabsClear, 'covered');
     await page.locator('#inkBar .inkbar-weight-drop').click();
     const listed = await page.locator('.tb-drop.weights .tb-drop-item').count();
     await page.locator('.tb-drop .tb-drop-item[data-value="5"]').click();

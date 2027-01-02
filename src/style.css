@@ -483,6 +483,9 @@
   .inkbar-keep{min-width:16px;width:16px;padding:0;border-style:dashed;}
   .inkbar .hex-box{height:16px;font-size:11px;width:76px;}
   .inkbar-sep{width:1px;height:11px;background:var(--line);margin:0 4px;flex:0 0 auto;}
+  /* The side tabs stand clear of the pencil's bar while it is out. */
+  .side-tabs{transition:top 0.18s ease;}
+  body.ink-bar-out .side-tabs{top:34px;}
   .tool-btn{
     position:relative;width:30px;height:28px;padding:0;flex:0 0 auto;
     display:inline-flex;align-items:center;justify-content:center;
@@ -4197,6 +4200,7 @@
     .search-results{max-height:min(320px, 55dvh);}
 
     .side-tabs{top:8px;bottom:8px;}
+    body.ink-bar-out .side-tabs{top:28px;}
     /* A drawer is as wide as on a wide screen, never wider than the screen
        beside the tabs. */
     .side-tab-body{width:min(252px, calc(100vw - 46px));}
