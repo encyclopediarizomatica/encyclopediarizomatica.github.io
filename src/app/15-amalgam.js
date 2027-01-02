@@ -823,12 +823,21 @@ function drawBarLineage(m, e, i){
   // A gradient runs the length of the lineage, bar stretch and all.
   const paint = lineagePaint(e, style, notePts, color);
   if(bar){
-    const piece = style.sinusoid ? wavyPath([land, bar], 0, 0, true)
-      : `M${land.x.toFixed(2)},${land.y.toFixed(2)} L${bar.x.toFixed(2)},${bar.y.toFixed(2)}`;
+    /* An end lineage waves round its turn onto the bar in one ripple, so its
+       piece of bar is that ripple from the landing on, in step with the line. */
+    const rippleOn = (cut)=>{
+      const wave = style.sinusoid && onEnd ? wavyPoints(joined, cutIn, cut) : null;
+      if(!wave) return null;
+      let k = 0, best = Infinity;
+      wave.forEach((q, j)=>{ const dd = Math.hypot(q.bx - land.x, q.by - land.y); if(dd < best){ best = dd; k = j; } });
+      return wave.length - k > 1 ? smoothPath(wave.slice(k), false) : null;
+    };
+    const piece = rippleOn(own ? own.cut : 0) || (style.sinusoid ? wavyPath([land, bar], 0, 0, true)
+      : `M${land.x.toFixed(2)},${land.y.toFixed(2)} L${bar.x.toFixed(2)},${bar.y.toFixed(2)}`);
     /* Lit as far as the line goes, not to the bar point, so no white notch
        shows in the glow. */
     const lit = swung ? onBar(curveThrough(joined, CURVE_STEP))
-      : !own ? piece : style.sinusoid ? wavyPath([land, bar], 0, own.cut, true)
+      : !own || (style.sinusoid && onEnd) ? piece : style.sinusoid ? wavyPath([land, bar], 0, own.cut, true)
       : `M${land.x.toFixed(2)},${land.y.toFixed(2)} L${own.line.x.toFixed(2)},${own.line.y.toFixed(2)}`;
     m.barPieces.push({from: e.from, d: lit});
     m.spans.push({lo: Math.min(o, inward), hi: Math.max(o, inward), d: swung ? onBar(notePts) : piece,

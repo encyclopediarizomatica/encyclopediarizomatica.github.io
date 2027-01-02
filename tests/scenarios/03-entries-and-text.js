@@ -6480,6 +6480,22 @@
       const plain = ['wmB','wmD'].every(f=> !/C/.test(tail(memberD(f))));
       const heavy = [...document.querySelectorAll('#edgeLayer path.amalgam-member[data-to="wmM"]')]
         .filter(p=> /--ew:3/.test(p.getAttribute('style') || '')).map(p=> p.dataset.from);
+      /* A picked bar's glow lies on the wavy end lineage's own ripple, so no
+         paper shows beside the line. */
+      setBarFocus('wmM'); await wait(120);
+      const line = document.querySelector('#edgeLayer path.amalgam-member[data-from="wmA"][data-to="wmM"]');
+      const glows = [...document.querySelectorAll('#edgeLayer .amalgam-bar-focus')];
+      const glow = glows.find(g=> { const L = g.getTotalLength(), q = g.getPointAtLength(L / 2);
+        return line && line.isPointInStroke(new DOMPoint(q.x, q.y)); }) || null;
+      let off = 0;
+      if(glow && line){
+        const L = glow.getTotalLength();
+        for(let k = 0; k <= 40; k++){ const q = glow.getPointAtLength(L * k / 40);
+          if(!line.isPointInStroke(new DOMPoint(q.x, q.y))) off++; }
+      }
+      out.glowOnRipple = !!glow && off <= 2;
+      out.glowOff = off;
+      setBarFocus(null); await wait(80);
       out.ownLook = apart && plain && /C/.test(tail(memberD('wmA'))) &&
         heavy.length > 0 && heavy.every(f=> f === 'wmC') &&
         !document.querySelector('#edgeLayer path.amalgam-reach');
@@ -6570,6 +6586,7 @@
   check('a wavy lineage waves along its stretch of the bar too', rS.wavyBar, rS.wavyBarAt);
   check('each lineage\'s look, wavy or heavy, keeps to its own stretch of the bar',
         rS.ownLook, rS.ownStretches);
+  check('…and a picked bar\'s glow follows a wavy lineage\'s own ripple', rS.glowOnRipple, String(rS.glowOff));
   check('an amalgam\'s dots stand on paper, so nothing shows through them',
         rS.beadsGrounded && rS.groundsOpaque);
   check('a corner pulled inward stops where the words are a pixel inside the border',
