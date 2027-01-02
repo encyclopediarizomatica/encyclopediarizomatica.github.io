@@ -30,10 +30,10 @@ let siteEditor = false;
    session opens nothing else; see worker/index.js. */
 let siteReader = null;
 
-/* '1' once a sign-in is kept on this device: the next goes straight
-   through, with no window asking which account. Sign out forgets it, so the
-   one after asks at GitHub. '0' (a sign-in kept only while the browser is
-   open) is still honoured for a session kept that way. */
+/* "Remember me", as the box beside Sign in said at the last sign-in: '1'
+   kept, and the next goes straight through; '0' the session lives only as
+   long as the browser does, and each sign-in asks at GitHub. Sign out
+   forgets it. */
 const SITE_REMEMBER_KEY = 'rizomatica.site.remember';
 function siteRememberSaid(){
   try{ return localStorage.getItem(SITE_REMEMBER_KEY); }catch(e){ return null; }
@@ -136,6 +136,8 @@ const SIGN_OUT_DOOR_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" aria-
   '<path d="M13 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21H13"/><path d="M13 3l5 1.6v14.8L13 21z" fill="currentColor" fill-opacity="0.18"/>' +
   '<circle cx="15.2" cy="12.4" r="0.9" fill="currentColor" stroke="none"/></svg>';
 const ownerAvatar = document.getElementById('ownerAvatar');
+const rememberRow = document.getElementById('rememberRow');
+const rememberBox = document.getElementById('rememberBox');
 const ownerFace = document.getElementById('ownerFace');
 if(ownerAvatar) ownerAvatar.addEventListener('error', ()=>{ ownerAvatar.hidden = true; placeOwnerBtn(); });
 /* The side menu's head: the face and who it is, or nobody yet. */
@@ -162,6 +164,10 @@ function updateOwnerBtn(){
     ownerAvatar.title = who ? `Signed in as ${who}` : '';
   }
   placeOwnerBtn();
+  if(rememberRow){
+    rememberRow.hidden = ownerBtn.hidden || !!who;
+    if(rememberBox && !who) rememberBox.checked = siteRememberSaid() !== '0';
+  }
   ownerBtn.title = siteOwner && siteEditor
     ? `Signed in as ${siteOwner}, who edits the chart with its owner. Sign out to see the chart as readers do.`
     : siteOwner
@@ -331,7 +337,7 @@ function signInNonceOk(said){
 }
 function siteSignIn(as){
   const base = SITE_API + '/login?origin=' + encodeURIComponent(location.origin) + (as === 'reader' ? '&as=reader' : '')
-    + (siteRememberSaid() === '1' ? '&remember=1' : '')
+    + (rememberBox && !rememberBox.checked ? '&remember=0' : siteRememberSaid() === '1' ? '&remember=1' : '')
     + '&nonce=' + newSignInNonce();
   const w = window.open(base, 'rizomatica-sign-in', 'width=520,height=720');
   if(w) return;

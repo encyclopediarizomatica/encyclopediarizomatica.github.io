@@ -80,17 +80,20 @@ export async function login(env, url){
   // deliver it elsewhere.
   if(list(env.ALLOWED_ORIGINS).indexOf(origin) < 0) return page('<p>This sign-in is only for the chart\'s own site.</p>', 400);
   if(back && back !== origin && back.indexOf(origin + '/') !== 0) return page('<p>That return address is not the chart\'s site.</p>', 400);
-  /* One window, GitHub's. A sign-in is remembered on this device; the page
-     passes remember=1 while it keeps one, and GitHub signs in the browser's
-     account at once. Otherwise (the first time, or after Sign out) GitHub
-     asks which account. */
-  const straight = url.searchParams.getAll('remember').includes('1');
+  /* One window, GitHub's: "Remember me" is a box on the site's page.
+     remember=1 while the page keeps a remembered sign-in, and GitHub signs
+     in the browser's account at once; remember=0 not to keep it; neither
+     (the first time, or after Sign out) keeps it. Every way but the first
+     GitHub asks which account. */
+  const said = url.searchParams.getAll('remember');
+  const remember = said[said.length - 1] !== '0';
+  const straight = said[said.length - 1] === '1';
   /* The page's own random word, handed back with the session: a page takes
      a session only with the word it sent, so a link carrying someone
      else's session, or the end of someone else's sign-in, signs nobody in. */
   const nonce = url.searchParams.get('nonce') || '';
   if(nonce && !SIGN_IN_NONCE.test(nonce)) return page('<p>That sign-in link is not the chart\'s.</p>', 400);
-  const state = await seal(env, 'state', {origin, back, as, remember: true, nonce, exp: Date.now() + STATE_MINUTES * 60000});
+  const state = await seal(env, 'state', {origin, back, as, remember, nonce, exp: Date.now() + STATE_MINUTES * 60000});
   const to = new URL('https://github.com/login/oauth/authorize');
   to.searchParams.set('client_id', env.GITHUB_CLIENT_ID);
   to.searchParams.set('redirect_uri', url.origin + '/callback');

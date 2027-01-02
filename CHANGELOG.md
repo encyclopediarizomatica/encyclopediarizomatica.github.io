@@ -8,7 +8,7 @@ Releases before 0.9.0 were not numbered.
 
 ## 0.47.16 — "One window" (2027-01-02)
 
-- Signing in opens one window, GitHub's, rather than a page of the service's own asking whether to remember the account before it. A sign-in is remembered on this device: the next goes straight through without asking which account, and the one after Sign out asks at GitHub.
+- Signing in opens one window, GitHub's, rather than a page of the service's own asking whether to remember the account before it. "Remember me" is a box beside Sign in in the menu, ticked unless it was left unticked last time: kept, the next sign-in goes straight through without asking which account; not, GitHub asks each time and the sign-in ends with the browser. After Sign out GitHub asks which account.
 
 ## 0.47.14 — "Nothing restyled for nothing" (2027-01-02)
 

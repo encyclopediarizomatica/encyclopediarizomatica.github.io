@@ -7,7 +7,7 @@ const APP_VERSION = '0.47.16';
 const APP_NAME = 'Rizomatica API';
 const VERSION_LOG = [
   {v:'0.47.16', date:'2027-01-02', title:'One window', notes:[
-'Signing in opens one window, GitHub\'s, rather than a page of the service\'s own asking whether to remember the account before it. A sign-in is remembered on this device: the next goes straight through without asking which account, and the one after Sign out asks at GitHub.'
+'Signing in opens one window, GitHub\'s, rather than a page of the service\'s own asking whether to remember the account before it. "Remember me" is a box beside Sign in in the menu, ticked unless it was left unticked last time: kept, the next sign-in goes straight through without asking which account; not, GitHub asks each time and the sign-in ends with the browser. After Sign out GitHub asks which account.'
 ]},
   {v:'0.47.14', date:'2027-01-02', title:'Nothing restyled for nothing', notes:[
 'A carry no longer makes the browser restyle every line on the chart each frame: the guard that keeps a redrawn line from fading in now stays on while the redrawing goes on, rather than coming off and on again every frame, and a kept line keeps its fading by a hidden tag, as a split keeps its tints. Carrying one entry on a chart of 400 restyles 108 elements a frame rather than 1 994.',

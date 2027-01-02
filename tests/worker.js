@@ -662,18 +662,22 @@ const diffLines = (a, b) => { const A = a.split('\n'), B = new Set(b.split('\n')
   check('a reader is signed in as the browser\'s GitHub account, not asked to choose one', !!rto && !rto.searchParams.has('prompt'),
         rto && rto.toString());
   check('and so is the owner', !!to && !to.searchParams.has('prompt'), to && to.toString());
-  /* One window, GitHub's: the service asks nothing of its own. */
+  /* One window, GitHub's: "Remember me" is the site's box, and the service
+     asks nothing of its own. */
   r = await call('/login?as=reader&accounts=one-reader&origin=' + encodeURIComponent(SITE));
   const gto = r.status === 302 ? new URL(r.headers.get('Location')) : null;
   check('a sign-in goes straight to GitHub, with no page of the service\'s own before it',
         !!gto && gto.origin === 'https://github.com' && gto.searchParams.get('prompt') === 'select_account' && !gto.searchParams.has('login'),
         r.status + ' ' + (gto && gto.toString()));
-  r = await call('/login?as=reader&remember=0&origin=' + encodeURIComponent(SITE));
-  const fto = r.status === 302 ? new URL(r.headers.get('Location')) : null;
-  check('not yet remembered, GitHub asks which account', !!fto && fto.searchParams.get('prompt') === 'select_account', String(r.status));
-  r = await call(`/callback?code=code-reader&state=${fto && fto.searchParams.get('state')}`);
+  r = await call(`/callback?code=code-reader&state=${gto && gto.searchParams.get('state')}`);
   let rmhtml = await r.text();
   check('and the sign-in it ends is remembered', /"rizomaticaRemember":true/.test(rmhtml) && /rizomatica-remember=1/.test(rmhtml));
+  r = await call('/login?as=reader&remember=0&origin=' + encodeURIComponent(SITE));
+  const fto = r.status === 302 ? new URL(r.headers.get('Location')) : null;
+  check('not to be remembered, GitHub asks which account', !!fto && fto.searchParams.get('prompt') === 'select_account', String(r.status));
+  r = await call(`/callback?code=code-reader&state=${fto && fto.searchParams.get('state')}`);
+  rmhtml = await r.text();
+  check('and the page is told not to keep the session past the browser', /"rizomaticaRemember":false/.test(rmhtml) && !/rizomatica-remember=1/.test(rmhtml));
   r = await call('/login?as=reader&remember=1&origin=' + encodeURIComponent(SITE));
   const kto = r.status === 302 ? new URL(r.headers.get('Location')) : null;
   r = await call(`/callback?code=code-reader&state=${kto && kto.searchParams.get('state')}`);
